@@ -74,7 +74,7 @@
                               <td>{{ row.due_date|date:"M j, Y" }}</td>
                               <td>{{ row.charge.description }}</td>
                               <td>{{ row.charge_type }}</td>
-                              <td>{{ row.bucket }}{% if row.unknown %} (unknown){% endif %}</td>
+                              <td>{% if row.unknown %}Unknown{% else %}{{ row.bucket|capfirst }}{% endif %}</td>
                               <td class="text-right">{{ row.open|money }}</td>
                             </tr>
                           {% endfor %}
@@ -107,7 +107,7 @@
                 <td>{{ row.charge_type }}</td>
                 <td>{{ row.due_date|date:"M j, Y" }}</td>
                 <td>{{ row.charge.description }}</td>
-                <td>{{ row.bucket }}{% if row.unknown %} (unknown){% endif %}</td>
+                <td>{% if row.unknown %}Unknown{% else %}{{ row.bucket|capfirst }}{% endif %}</td>
                 <td class="text-right">{{ row.open|money }}</td>
               </tr>
             {% empty %}
