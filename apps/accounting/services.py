@@ -167,6 +167,10 @@ def post_manual_journal(*, source_key, posted_on, lines, memo, actor, property=N
 
 
 def _income_account(charge) -> ChartAccount:
+    if charge.kind == "POST_TENANCY":
+        # The reason code decides the income account: damage and cleaning are recovery
+        # income, unpaid rent is rent, and the rest are other income (E6).
+        return mapping(f"charge.POST_TENANCY.{charge.post_tenancy_reason or 'OTHER'}")
     if charge.kind == "NNN":
         return mapping("charge.NNN")
     if charge.kind == "RESPONSIBILITY":

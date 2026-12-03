@@ -22,12 +22,14 @@ from apps.leases.models import FinancialCutover, Lease, LeaseAccountStatus, Leas
 from apps.ledger.models import (
     SCHEDULED_KINDS,
     Charge,
+    ChargeEvidence,
     ChargeKind,
     ChargeState,
     Direction,
     Payment,
     PaymentKind,
     PaymentStatus,
+    PostTenancyReason,
 )
 from apps.responsibilities.models import PropertyResponsibility
 
@@ -1089,17 +1091,25 @@ def refuse_if_account_settled(lease: Lease) -> None:
         raise ValidationError(NOT_SETTLED)
 
 
-def refuse_if_not_chargeable(lease: Lease) -> None:
+def refuse_if_not_chargeable(lease: Lease, *, post_tenancy: bool = False) -> None:
     """Raise unless this tenancy may take a new obligation (P4-Q1, P4-Q3).
 
     The rule lives here rather than in a screen, because the ledger screen is not the only
     caller: `manage.py generate_rent_charges` is another, and Phase 12 may put it on a
     schedule. A screen-only guard is how the ended-lease hole appeared.
 
-    The post-tenancy extension (P4-E6) will relax exactly this: a remedial charge carrying a
-    reason code, its lease clause and its evidence, on a tenancy that has ended.
+    The post-tenancy extension (P4-E6) relaxes exactly this: a remedial charge carrying a
+    reason code, its lease clause and its evidence, on a tenancy that has ended. It is the
+    one branch added to the rule, and it still refuses a settled account.
     """
     refuse_if_account_settled(lease)
+    if post_tenancy:
+        if lease.status != LeaseStatus.ENDED:
+            raise ValidationError(
+                "A post-tenancy charge is raised after a tenancy ends. While it is running, "
+                "use a one-time charge."
+            )
+        return
     reason = charge_refusal(lease)
     if reason is not None:
         raise ValidationError(reason)
@@ -1310,19 +1320,23 @@ def create_charge(
     kind: str = ChargeKind.MANUAL,
     opening: bool = False,
     direction: str = Direction.INCREASE,
+    post_tenancy_reason: str = "",
+    lease_clause: str = "",
+    evidence: tuple = (),
 ) -> Charge:
     """A one-off charge — a repair recharge, a key replacement, a partial month.
 
-    Refused on a tenancy that is not running (P4-Q3). Until a charge can carry its evidence
-    (Phase 6, P4-E6), a debt discovered after a tenancy ends is billed by reopening the
-    tenancy, so the record says why.
+    Refused on a tenancy that is not running (P4-Q3), with two deliberate exceptions:
+    ``opening=True`` places a brought-forward balance while the tenancy still needs its
+    starting account (ADR-028 D4), and a ``POST_TENANCY`` charge carries its just cause onto
+    a tenancy that has ended (E6, P4-E6) — a reason code, the lease clause it rests on, and
+    staff-only evidence filed against the tenancy. Nothing else relaxes the rule, and a
+    settled account takes neither.
 
-    ``opening=True`` is the one deliberate exception (ADR-028 D4): the reviewed starting
-    account creates the brought-forward line while the tenancy still *needs its starting
-    account*, which is the act that places it. It is still refused on a draft, an ended
-    tenancy or a settled account — the P4-Q3/E6 hole stays closed — and it records the
-    ``CHARGE_CREATED`` event like every other charge.
+    ``evidence`` is a sequence of ``documents.Document`` rows; it is required for every
+    post-tenancy reason except unpaid rent, where the ledger itself is the evidence.
     """
+    evidence = tuple(document for document in evidence if document is not None)
     if opening:
         refuse_if_account_settled(lease)
         if lease.status != LeaseStatus.ACTIVE:
@@ -1333,9 +1347,29 @@ def create_charge(
             raise ValidationError("An opening charge must be greater than zero.")
         if direction not in (Direction.INCREASE, Direction.DECREASE):
             raise ValidationError("An opening charge moves the balance up or down.")
+    elif kind == ChargeKind.POST_TENANCY:
+        refuse_if_not_chargeable(lease, post_tenancy=True)
+        if post_tenancy_reason not in PostTenancyReason.values:
+            raise ValidationError(
+                {"post_tenancy_reason": "Say what this post-tenancy charge is for."}
+            )
+        if not (lease_clause or "").strip():
+            raise ValidationError({"lease_clause": "Quote the lease clause this charge rests on."})
+        if post_tenancy_reason != PostTenancyReason.UNPAID_RENT and not evidence:
+            raise ValidationError({"evidence": "File the evidence for this charge and attach it."})
+        for document in evidence:
+            if document.lease_id != lease.pk or document.tenant_visible:
+                raise ValidationError(
+                    {"evidence": "Choose staff-only documents filed against this tenancy."}
+                )
+        direction = Direction.INCREASE
     else:
         refuse_if_not_chargeable(lease)
         direction = Direction.INCREASE
+        if post_tenancy_reason or lease_clause or evidence:
+            raise ValidationError(
+                "Only a post-tenancy charge carries a reason code, a lease clause and evidence."
+            )
     charge = Charge(
         lease=lease,
         kind=kind,
@@ -1344,9 +1378,18 @@ def create_charge(
         amount=amount,
         due_date=due_date,
         aging_unknown=opening,
+        post_tenancy_reason=(post_tenancy_reason if kind == ChargeKind.POST_TENANCY else ""),
+        lease_clause=lease_clause if kind == ChargeKind.POST_TENANCY else "",
         created_by=actor if getattr(actor, "is_authenticated", False) else None,
     )
     charge.save()
+    if kind == ChargeKind.POST_TENANCY:
+        for document in evidence:
+            ChargeEvidence.objects.create(
+                charge=charge,
+                document=document,
+                added_by=_actor(actor),
+            )
     record(
         actor,
         AuditAction.CHARGE_CREATED,
@@ -1355,7 +1398,13 @@ def create_charge(
         summary=f"{charge.get_kind_display()} added: {description} ({amount})",
         amount=amount,
         due_date=due_date,
-        source="starting account" if opening else "manual charge",
+        source=(
+            "starting account"
+            if opening
+            else ("post-tenancy charge" if kind == ChargeKind.POST_TENANCY else "manual charge")
+        ),
+        reason=post_tenancy_reason if kind == ChargeKind.POST_TENANCY else "",
+        evidence_count=len(evidence) if kind == ChargeKind.POST_TENANCY else 0,
     )
     from apps.accounting.services import post_charge
 

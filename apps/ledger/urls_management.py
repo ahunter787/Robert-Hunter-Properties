@@ -43,6 +43,11 @@ urlpatterns = [
     ),
     path("leases/<int:pk>/charges/new/", views.ChargeCreateView.as_view(), name="charge-create"),
     path(
+        "leases/<int:pk>/post-tenancy-charge/new/",
+        views.PostTenancyChargeCreateView.as_view(),
+        name="post-tenancy-charge",
+    ),
+    path(
         "leases/<int:pk>/payments/new/",
         views.PaymentCreateView.as_view(),
         name="payment-create",

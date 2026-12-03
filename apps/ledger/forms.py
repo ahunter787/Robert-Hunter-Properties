@@ -14,11 +14,13 @@ from apps.common.forms import StyledModelForm
 from apps.documents.models import Document
 from apps.ledger.models import (
     Charge,
+    ChargeKind,
     DepositKind,
     Direction,
     Payment,
     PaymentMethod,
     PaymentStatus,
+    PostTenancyReason,
 )
 
 #: The methods a deposit can arrive or leave by.
@@ -45,6 +47,53 @@ class ChargeForm(StyledModelForm):
         if amount < Decimal("0.01"):
             raise forms.ValidationError("An amount must be at least one cent.")
         return amount
+
+
+class PostTenancyChargeForm(StyledModelForm):
+    """A remedial charge raised after a tenancy ends, with its just cause (E6)."""
+
+    evidence = forms.ModelMultipleChoiceField(
+        queryset=Document.objects.none(),
+        required=False,
+        label="Evidence",
+        help_text="Staff-only documents filed against this tenancy.",
+    )
+
+    class Meta:
+        model = Charge
+        fields = ["description", "amount", "due_date", "post_tenancy_reason", "lease_clause"]
+        widgets = {"due_date": forms.DateInput(attrs={"type": "date"})}
+        labels = {
+            "description": "What it is for",
+            "due_date": "Due date",
+            "post_tenancy_reason": "Reason code",
+            "lease_clause": "Lease clause",
+        }
+
+    def __init__(self, *args, lease=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        if lease is not None:
+            # The form is only ever the post-tenancy act, and the model validates the
+            # cause against the kind — so the instance must carry that kind before the
+            # ModelForm runs its model clean.
+            self.instance.kind = ChargeKind.POST_TENANCY
+            self.instance.lease = lease
+            self.fields["evidence"].queryset = Document.objects.filter(
+                lease=lease, tenant_visible=False
+            ).order_by("-document_date", "-pk")
+
+    def clean_amount(self):
+        amount = self.cleaned_data["amount"]
+        if amount < Decimal("0.01"):
+            raise forms.ValidationError("An amount must be at least one cent.")
+        return amount
+
+    def clean(self):
+        cleaned = super().clean()
+        reason = cleaned.get("post_tenancy_reason")
+        if reason and reason != PostTenancyReason.UNPAID_RENT and not cleaned.get("evidence"):
+            self.add_error("evidence", "File the evidence for this charge and attach it.")
+        return cleaned
 
 
 class AdjustmentForm(forms.Form):

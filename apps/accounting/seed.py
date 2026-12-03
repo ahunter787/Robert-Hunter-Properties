@@ -42,6 +42,12 @@ MAPPINGS = [
     ("charge.MAINTENANCE", "4300"),
     ("charge.OTHER", "4900"),
     ("charge.MANUAL", "4900"),
+    ("charge.POST_TENANCY.DAMAGE", "4350"),
+    ("charge.POST_TENANCY.CLEANING", "4350"),
+    ("charge.POST_TENANCY.UNPAID_RENT", "4000"),
+    ("charge.POST_TENANCY.NSF", "4900"),
+    ("charge.POST_TENANCY.EARLY_TERMINATION", "4900"),
+    ("charge.POST_TENANCY.OTHER", "4900"),
     ("charge.DEFAULT", "4900"),
     ("write_off", "5700"),
 ]

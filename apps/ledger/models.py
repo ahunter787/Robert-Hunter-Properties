@@ -130,7 +130,24 @@ class ChargeKind(models.TextChoices):
     OPENING = "OPENING", "Brought forward"
     RESPONSIBILITY = "RESPONSIBILITY", "Responsibility"
     MANUAL = "MANUAL", "Manual charge"
+    #: A remedial charge raised after a tenancy ends, carrying its just cause (E6).
+    POST_TENANCY = "POST_TENANCY", "Post-tenancy"
     ADJUSTMENT = "ADJUSTMENT", "Adjustment"
+
+
+class PostTenancyReason(models.TextChoices):
+    """Why a charge may be raised after a tenancy ends (E6, P4-E6).
+
+    The reason is the charge's just cause in a dispute: it says what the money is for, and
+    it decides which income account the charge posts to.
+    """
+
+    DAMAGE = "DAMAGE", "Damage"
+    CLEANING = "CLEANING", "Cleaning"
+    UNPAID_RENT = "UNPAID_RENT", "Unpaid rent"
+    NSF = "NSF", "Returned payment (NSF)"
+    EARLY_TERMINATION = "EARLY_TERMINATION", "Early termination"
+    OTHER = "OTHER", "Other"
 
 
 #: The kinds a tenancy raises from its own schedule — one per month, from the lease. These
@@ -222,6 +239,8 @@ class Charge(models.Model):
         "aging_unknown",
         "adjusts_id",
         "responsibility_id",
+        "post_tenancy_reason",
+        "lease_clause",
     )
 
     lease = models.ForeignKey(Lease, on_delete=models.PROTECT, related_name="charges")
@@ -257,6 +276,18 @@ class Charge(models.Model):
         max_length=200,
         blank=True,
         help_text="Why this entry exists. Required for adjustments.",
+    )
+    #: The just cause of a post-tenancy charge (E6). Empty on every other kind.
+    post_tenancy_reason = models.CharField(
+        max_length=20,
+        choices=PostTenancyReason.choices,
+        blank=True,
+        help_text="What a post-tenancy charge is for. Required on that kind.",
+    )
+    lease_clause = models.CharField(
+        max_length=200,
+        blank=True,
+        help_text="The lease clause a post-tenancy charge rests on. Required on that kind.",
     )
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -345,6 +376,19 @@ class Charge(models.Model):
                 raise ValidationError({"adjusts": "Say which charge this adjustment reduces."})
         elif self.adjusts is not None:
             raise ValidationError({"adjusts": "Only an adjustment corrects another charge."})
+        if self.kind == ChargeKind.POST_TENANCY:
+            if not self.post_tenancy_reason:
+                raise ValidationError(
+                    {"post_tenancy_reason": "Say what this post-tenancy charge is for."}
+                )
+            if not self.lease_clause:
+                raise ValidationError(
+                    {"lease_clause": "Quote the lease clause this charge rests on."}
+                )
+        elif self.post_tenancy_reason or self.lease_clause:
+            raise ValidationError(
+                "Only a post-tenancy charge carries a reason code and a lease clause."
+            )
         if self.amount is not None and self.amount < MINIMUM_AMOUNT:
             raise ValidationError({"amount": "An amount must be at least one cent."})
 
@@ -358,6 +402,53 @@ class Charge(models.Model):
     @property
     def is_reduction(self) -> bool:
         return self.direction == Direction.DECREASE
+
+
+class ChargeEvidence(models.Model):
+    """A document that supports a post-tenancy charge (E6).
+
+    Append-only, for the same reason the charges are: a disputed deduction is argued from
+    what was filed at the time, so the link is added and never edited or removed. A charge
+    whose evidence was wrong is reversed, and the reversal carries its own reason.
+    """
+
+    charge = models.ForeignKey(Charge, on_delete=models.PROTECT, related_name="evidence")
+    document = models.ForeignKey("documents.Document", on_delete=models.PROTECT, related_name="+")
+    added_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+    )
+    added_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ("pk",)
+        verbose_name = "charge evidence"
+        verbose_name_plural = "charge evidence"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["charge", "document"], name="charge_evidence_filed_once"
+            )
+        ]
+
+    def __str__(self) -> str:
+        return f"Evidence for charge {self.charge_id}: {self.document_id}"
+
+    def save(self, *args, **kwargs):
+        if self.pk is not None:
+            raise ValidationError(
+                "Charge evidence is never edited. File the document that supersedes it."
+            )
+        if ChargeEvidence.objects.filter(
+            charge_id=self.charge_id, document_id=self.document_id
+        ).exists():
+            raise ValidationError("That document is already filed as evidence for this charge.")
+        return super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValidationError("Charge evidence is never deleted. Reverse the charge instead.")
 
 
 class PaymentQuerySet(models.QuerySet):

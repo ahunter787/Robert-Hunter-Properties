@@ -29,6 +29,7 @@ from apps.ledger.forms import (
     AdjustmentForm,
     ChargeForm,
     PaymentForm,
+    PostTenancyChargeForm,
     ReversePaymentForm,
     VoidPaymentForm,
 )
@@ -91,6 +92,14 @@ class LeaseLedgerView(LeaseDetailView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context.update(workspace_context(self.request, self.object, section="ledger"))
+        context["post_tenancy_charges"] = (
+            self.object.charges.filter(kind=ChargeKind.POST_TENANCY)
+            .prefetch_related("evidence__document")
+            .order_by("due_date", "pk")
+        )
+        context["can_raise_post_tenancy_charge"] = (
+            self.object.status == "ENDED" and not self.object.is_settled
+        )
         return context
 
 
@@ -161,6 +170,55 @@ class ChargeCreateView(ManagerRequiredMixin, View):
         messages.success(
             request,
             f"One-time charge of ${charge.amount:,.2f} posted for {lease.unit.label}.",
+        )
+        return redirect("ledger:lease-ledger", pk=lease.pk)
+
+
+class PostTenancyChargeCreateView(ManagerRequiredMixin, View):
+    """Raise a remedial charge on an ended tenancy, with its just cause (E6)."""
+
+    template_name = "management/ledger_post_tenancy_charge_form.html"
+
+    def get(self, request, pk):
+        lease = _ledger_lease(pk)
+        return render(
+            request,
+            self.template_name,
+            {"lease": lease, "form": PostTenancyChargeForm(lease=lease)},
+        )
+
+    def post(self, request, pk):
+        lease = _ledger_lease(pk)
+        form = PostTenancyChargeForm(request.POST, lease=lease)
+        if not form.is_valid():
+            return render(request, self.template_name, {"lease": lease, "form": form})
+
+        data = form.cleaned_data
+        try:
+            charge = services.create_charge(
+                lease,
+                description=data["description"],
+                amount=data["amount"],
+                due_date=data["due_date"],
+                actor=request.user,
+                kind=ChargeKind.POST_TENANCY,
+                post_tenancy_reason=data["post_tenancy_reason"],
+                lease_clause=data["lease_clause"],
+                evidence=tuple(data["evidence"]),
+            )
+        except ValidationError as exc:
+            form.add_error(None, _explain(exc))
+            return render(request, self.template_name, {"lease": lease, "form": form})
+
+        logger.info(
+            "post-tenancy charge created pk=%s lease=%s by=%s",
+            charge.pk,
+            lease.pk,
+            request.user.pk,
+        )
+        messages.success(
+            request,
+            f"Post-tenancy charge of ${charge.amount:,.2f} posted for {lease.unit.label}.",
         )
         return redirect("ledger:lease-ledger", pk=lease.pk)
 

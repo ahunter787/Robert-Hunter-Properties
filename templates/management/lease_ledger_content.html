@@ -52,7 +52,24 @@
               {% endif %}
             </div>
           {% endif %}
-          {% if lease.status == "ENDED" %}<div class="mt-5 border-t border-surface-muted pt-4"><h3 class="text-sm font-semibold">Account status</h3><p class="mt-1 text-sm text-ink-muted">Occupancy ended {{ lease.stopped_on|date:"M j, Y" }}. Payments and corrections remain available until the account is settled.</p><div class="mt-3 flex flex-wrap gap-2"><a href="{% url 'ledger:move-out' lease.pk %}" class="rhp-btn rhp-btn-secondary">Move-out statement</a><a href="{% url 'leases:lease-settle' lease.pk %}" class="rhp-btn rhp-btn-secondary">Settle financial account</a></div></div>{% endif %}
+          {% if lease.status == "ENDED" %}<div class="mt-5 border-t border-surface-muted pt-4"><h3 class="text-sm font-semibold">Account status</h3><p class="mt-1 text-sm text-ink-muted">Occupancy ended {{ lease.stopped_on|date:"M j, Y" }}. Payments and corrections remain available until the account is settled.</p><div class="mt-3 flex flex-wrap gap-2"><a href="{% url 'ledger:move-out' lease.pk %}" class="rhp-btn rhp-btn-secondary">Move-out statement</a>{% if can_raise_post_tenancy_charge %}<a href="{% url 'ledger:post-tenancy-charge' lease.pk %}" class="rhp-btn rhp-btn-secondary">Raise a post-tenancy charge</a>{% endif %}<a href="{% url 'leases:lease-settle' lease.pk %}" class="rhp-btn rhp-btn-secondary">Settle financial account</a></div>
+            {% if post_tenancy_charges %}
+            <div class="mt-4">
+              <h4 class="text-sm font-semibold">Post-tenancy charges</h4>
+              <p class="mt-1 text-sm text-ink-muted">Each one carries its reason, the clause it rests on and the evidence filed with it.</p>
+              <ul class="mt-3 space-y-3 text-sm">
+                {% for charge in post_tenancy_charges %}
+                  <li>
+                    <span class="font-medium">{{ charge.get_post_tenancy_reason_display }}</span> — {{ charge.description }}
+                    <span class="text-ink-muted">· {{ charge.amount|money }}, due {{ charge.due_date|date:"M j, Y" }}</span>
+                    <p class="text-ink-muted">Clause: {{ charge.lease_clause }}</p>
+                    {% if charge.evidence.all %}<p class="text-ink-muted">Evidence: {% for item in charge.evidence.all %}<a class="rhp-link" href="{% url 'documents:download' item.document.pk %}">{{ item.document.title }}</a>{% if not forloop.last %} · {% endif %}{% endfor %}</p>{% else %}<p class="text-ink-muted">No attachment — the ledger is the evidence.</p>{% endif %}
+                  </li>
+                {% endfor %}
+              </ul>
+            </div>
+            {% endif %}
+          </div>{% endif %}
         {% endif %}
       </section>
 
