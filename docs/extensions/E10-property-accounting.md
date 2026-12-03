@@ -55,9 +55,11 @@ authoritative for its own question.
   `accounting_sync` and `accounting_status` commands; reviewed opening-balance batches.
 - **B2** — vendor bills and payments with AP control; deposit movements (received and returned —
   retention waits on E6).
-- **B3** — bank-account registry, CSV statement import, exact auto-matching and reconciliation.
+- **B3** — bank-account registry, CSV **and OFX** statement import, exact auto-matching, manual
+  matching (match or unmatch before reconciliation, audited) and reconciliation.
 - **B4** — income statement, balance sheet, cash flow, Schedule E summary, AR/AP aging and deposit
-  register, each with a CSV download.
+  register, each with a CSV download. AR aging has Summary and Detail views, filters, an **Unknown
+  age** column, and as-of reconstruction that proves against the AR control (ADR-037).
 - **B5** — closing, owner transactions, and checksummed accountant exports (journal CSV and plain-text
   journal).
 
@@ -71,8 +73,9 @@ managers (`apps/common/context_processors.py`). Every view is manager-gated; not
    the same account under ORS 90.300's 31-day return, Columbia Bank as the single operating account with
    a deposit and a savings account planned, and no CPA review. Still to collect before go-live: the
    filing entity, the real opening figures and the account numbers.
-2. **Bank matching and feeds.** CSV import, exact auto-matching and reconciliation exist. **Manual
-   matching and OFX/provider feeds do not** (`bank_csv.py` parses CSV only).
+2. **Bank matching and feeds.** CSV and OFX import, exact auto-matching, manual matching and
+   reconciliation all exist. A direct **provider feed or aggregator** does not — deliberately, until an
+   institution is chosen; the statement import is the bridge until then.
 3. **Retained deposits.** **E6** (post-tenancy charges with evidence) is built in development on
    `rhp-e6-post-tenancy`, so a withheld damage or cleaning portion can now be raised as a charge and the
    deposit applied against it (ADR-032 §9). It waits on owner review, not on code.
@@ -105,6 +108,8 @@ appears in the tenant portal.
 - Accounting is a development capability: it has never run against the real books, and go-live is a
   separate, explicitly confirmed initialization (item 5).
 - The screens have not been reviewed against the owner's plain-language vocabulary (item 7).
+- AR aging names the primary tenant; there is no business/company name field on a person or lease yet,
+  so a commercial tenant's trading name has nowhere to live (a possible follow-up extension).
 
 ## Recommended next order
 
