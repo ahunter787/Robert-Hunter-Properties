@@ -87,11 +87,24 @@ managers (`apps/common/context_processors.py`). Every view is manager-gated; not
    approved ([cutover initialization](../workflows/cutover-initialization.md)).
 6. **Superseded proposals.** Full-history migration and the prior-lease activity calculator were
    superseded for the initial cutover. They are history, not pending work.
-7. **The vocabulary walk is owed.** The owner's accounting audit note — *"I'm starting to get lost on the
-   technical jargon"* — is what E9 and E18 answered at the portal level; the accounting screens have not
-   yet been walked against that vocabulary and colour language.
+7. **The vocabulary walk is done** — see *Close-out* below. Three jargon renames remain as follow-ups.
 8. **The Plane description was stale.** RHPDEV-124 carried a stub that predated B1–B5; this record
    replaces it.
+
+## Close-out — the vocabulary walk
+
+The accounting screens were walked against the [approved financial vocabulary](../design/financial-vocabulary.md)
+and the owner's own audit note (*"getting lost on the technical jargon"*). What the walk found:
+
+| Where | Before | Now |
+| --- | --- | --- |
+| AR detail bucket | `unknown (unknown)`, `current` lower-case | **Unknown** once; **Current** capitalised |
+| AR report description | "Open tenant charges by age" | Explains the as-of reconstruction, the Unknown column and the AR reconciliation |
+| Report titles | "AR aging", "AP aging" | **Kept** — the owner's own industry review uses these terms, and plain-language descriptions sit under them |
+| "Control", "Journals", "Opening balances", "Trial balance" | Jargon headings | Recorded as three plain-language renames; each changes navigation, so they are a separate pass with the owner, not guessed at here |
+
+Also closed in this pass: the AR aging figure/reconciliation behaviour (ADR-037), the B3 manual matching
+and OFX import, and the E10-Q3 deadline fact (ORS 90.300 — 31 days) recorded against E5.
 
 ## Deliberately not built
 
@@ -110,13 +123,15 @@ appears in the tenant portal.
 - The screens have not been reviewed against the owner's plain-language vocabulary (item 7).
 - AR aging names the primary tenant; there is no business/company name field on a person or lease yet,
   so a commercial tenant's trading name has nowhere to live (a possible follow-up extension).
+- The statutory deposit deadline is known — **ORS 90.300, 31 days** — but is not yet enforced on the
+  move-out statement; that needs a move-out date on the statement and is an E5 follow-up.
 
 ## Recommended next order
 
 1. Review **E6** (post-tenancy charges with their evidence) on real move-out data — built in development,
    and it unblocks retained deposits.
 2. Add manual bank matching, then the **OFX** adapter on top of the existing CSV import.
-3. Walk the accounting screens as Robert against the financial vocabulary and fix what the walk finds.
+3. Finish the plain-language renames the vocabulary walk recorded (control, journals, opening balances).
 4. Rehearse production initialization separately and confirm it in writing.
 5. Before go-live: the filing entity, the real opening balances and the Columbia Bank account numbers.
 
