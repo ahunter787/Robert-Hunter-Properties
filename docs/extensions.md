@@ -30,17 +30,18 @@ parser accepts the longer form.
 | **E3** | **Concessions** (`P4-E3`) — forgiveness, a deferral plan, and the term extension that goes with them | Additive | Proposed, re-scoped — see section 4 |
 | **E4** | **Retroactive onboarding** (`P4-E4`) — bringing a tenancy that started before RHP in, without inventing a debt | Core-semantic | **In `main`** — [ADR-016](decisions/ADR-016-retroactive-onboarding.md) |
 | **E5** | **Move-out settlement** (`P4-E5`) — the deposit returned or withheld, deductions with their reasons, a final statement, a forwarding address | Additive | **Built in development** — [ADR-031](decisions/ADR-031-move-out-settlement.md): retained deposit applied to arrears through the reviewed credit action, derived final statement with issued snapshot, forwarding address; state deadline remains an owner fact |
-| **E6** | **Post-tenancy charges with their evidence** (`P4-E6`) — damage, cleaning, an unpaid balance, an NSF fee, an early termination fee, each carrying a reason code, the lease clause it rests on and its documents | Additive | **Proposed** — was waiting on Phase 6, which is now built; the owner's decision: a charge always has its evidence from the day it exists |
+| **E6** | **Post-tenancy charges with their evidence** (`P4-E6`) — damage, cleaning, an unpaid balance, an NSF fee, an early termination fee, each carrying a reason code, the lease clause it rests on and its documents | Additive | **Building** — implemented in development on `rhp-e6-post-tenancy`: reason code, lease clause and staff-only evidence; damage/cleaning post to 4350, unpaid rent to 4000, the rest to 4900; a retained deposit applies against the charge (ADR-032 §9). [E6 record](extensions/E6-post-tenancy-charges.md) |
 | **E7** | **A unit's ledger history** (`P4-E7`) — every tenancy that unit has had, expandable, for the admin. The tenant's own view never crosses tenancies | Additive | Proposed — the owner's "maybe", from P4-Q5 |
 | **E8** | **A tenant's request for early termination** (`P3-E2`) — the tenant asks, RHP approves, and the early-termination clauses follow | Additive | Proposed — filed under Phase 3, because it changes a lease's terms |
 | **E9** | **Plain-language interface** — portal-wide product vocabulary, due-now/account-balance hierarchy, and unified staff transaction ledger | Presentation | **Built** — [ADR-021](decisions/ADR-021-plain-language-interface.md); October 20 financial reading surface, expandable bills and history recovery owner-accepted for local merge; remaining forms deferred [record](design/financial-implementation.md) |
-| **E10** | **RHP property accounting** — landlord-side income, expenses, reconciliation, and reporting for properties owned by RHP only | Additive | **Building** — tenant cutover, held credit and dated repayments owner-accepted for local merge October 21; the core-kernel consolidation is [ADR-028](decisions/ADR-028-one-kernel.md) with [kernel vocabulary](kernel/events.md); [record](design/held-credit-repayments.md), [ADR-027](decisions/ADR-027-simple-cutover.md); accounting [ADR-026](decisions/ADR-026-property-accounting.md) remains separately reviewed |
+| **E10** | **RHP property accounting** — landlord-side income, expenses, reconciliation, and reporting for properties owned by RHP only | Additive | **Building** — B1–B5 implemented in development; owner answers collected (calendar year, ORS 90.300 deposits, Columbia Bank); **E6 approved as the next build**; open: manual matching, OFX feeds, retained deposits until E6. [E10 record](extensions/E10-property-accounting.md) |
 | **E11** | **Operations desk application migration** — persistent sidebar, unified Properties and existing portal workflows; RHP domain rules preserved | Presentation | In main — [owner accepted October 19, 2026](design/implementation.md); local merge authorized, no push |
 | **E12** | **Tenant–RHP messaging** (`P8-E1`) — saved private conversations, attachments, per-user unread state, email alerts and announcement follow-up; no native app or push | Additive | In main — owner accepted for local merge; [Phase 8](phases/phase-08-communications.md), ADR-024 |
 | **E15** | **Messenger operational enhancements** — staff quick replies, per-user archive/mute, transcript export, shared-media index, staff-only internal notes, optional maintenance-request context; no realtime/typing/receipts/SMS | Additive | **Built in development** — quick replies, archive/mute, transcript text/CSV, shared media and internal notes on `rhp-e15-messenger`; optional maintenance context deferred; [ADR-033](decisions/ADR-033-messenger-enhancements.md) |
 | **E16** | **Tenant timeline** — one authorized, date-grouped read model of lease, ledger, maintenance, document, messages and manual staff activity per tenancy, with explicit tenant visibility | Additive | **Built in development** — staff and tenant timeline, manual staff notes with tenant-share flag, tenancy-scoped read model; [ADR-034](decisions/ADR-034-tenant-timeline.md) |
 | **E17** | **Renters-insurance proof** — lease requirement, tenant upload, three-state view (missing / submitted-pending review / accepted or rejected), manager decision, onboarding/timeline; no screening, sales or quotes | Additive | **Built in development** — lease flag, proof intake, manager accept/reject with reason, dashboard to-do and timeline events on `rhp-e17-insurance`; [ADR-035](decisions/ADR-035-insurance-proof.md) |
 | **E18** | **Portal UX hardening** — grouped navigation, action-first dashboards, instant-messenger interaction, list/empty-state patterns, mobile navigation and accessibility; no new data semantics, realtime service or external chat dependency | Presentation | **Built** — baseline tag/branch `ux-baseline-2026-10-22` preserved with captures; E18-A/B/C/D plus accounting workspace, account photos and RHP favicon folded into `main`; [baseline](design/ux-baseline.md) · [implementation](design/ux-hardening.md) |
+| **E19** | **Ownership records and financial visibility** — ownership as data (a party that needs no login) and a server-side boundary between operating and ownership finances, with no sixth role | Core-semantic | **Proposed** — awaiting owner decisions (E19-Q1…Q6). [E19 record](extensions/E19-ownership-records-and-financial-visibility.md) |
 
 ## Study-derived extensions (E15–E17)
 
@@ -371,15 +372,15 @@ settlement deserves its own design and its own decision record.
 
 ## 7. E6 — Post-tenancy charges with their evidence (`P4-E6`)
 
-**Status: proposed — no longer blocked.** Phase 6 is built (`apps/documents`,
+**Status: building — implemented in development** on `rhp-e6-post-tenancy`, under
+[ADR-036](decisions/ADR-036-post-tenancy-charges.md). Phase 6 is built (`apps/documents`,
 [ADR-022](decisions/ADR-022-documents.md)), so the thing the owner was waiting for exists: a document can
 be filed against a tenancy today. The owner decided the order: *"Wait for Phase 6 so a charge always has
-its evidence."* That order has been honoured, and E6 is now a real next step rather than a blocked one.
+its evidence."* That order has been honoured and the charge can now carry it.
 
-One design question is left for E6 itself: a `Document` links to a tenancy, a property or a tenant — not
-to a charge — so E6 has to decide how a post-tenancy charge points at the documents that support it
-(most likely through the tenancy the charge belongs to, with the specific files named). Filing the
-evidence is possible; citing it from a charge is E6's work.
+The design question E6 carried is answered: a `Document` links to a tenancy, a property or a tenant —
+not to a charge — so the charge points at the files through an append-only `ChargeEvidence` row, and the
+documents must be staff-only and filed against the same tenancy.
 
 The design, from the owner's own answer to P4-Q3 — the part E5 deliberately leaves out:
 
@@ -610,3 +611,21 @@ Three things worth knowing when that work is planned, none of them decided here:
 3. **It needs its own visibility rule.** Today access is decided by role plus tenancy scoping; owner
    financials must be server-side owner/staff-only and never reachable by a tenant, and probably want their
    own area rather than appearing inside the portal tenants use.
+
+## 14. E19 — Ownership records and financial visibility
+
+Raised while collecting E10's go-live facts (October–December 2026): whether RHP needs a sixth **Owner**
+account role, because an owner should see the ownership finances of the buildings they own while a manager
+should not.
+
+The study is [Owner vs. Manager — industry standards](https://chatgpt.com/share/6b109271-ae80-83e9-acf1-84408736b68e)
+(six platforms plus OWASP guidance). Its conclusion is that RHP is an **owner-operator**: Robert owns the
+business and the buildings, so he keeps the management portal, and an "owner portal" is a third-party
+management feature (Model B) that waits for external owners. Ownership is therefore recorded as **data** —
+a party that needs no login — and the confidentiality work is a server-side boundary between *operating*
+and *ownership* finances, not a sixth role.
+
+One consequence is recorded there and matters now: RHP uses a single shared checking account, so hiding a
+screen does not make owner draws confidential — the ledger, statements, reconciliation and exports reveal
+them. The [E19 record](extensions/E19-ownership-records-and-financial-visibility.md) carries the six
+questions, the proposed matrix and the slices. The Accountant role stays out of scope for now.
