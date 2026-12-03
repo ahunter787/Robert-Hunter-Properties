@@ -25,6 +25,8 @@ class AuditAction(models.TextChoices):
     BANK_MOVEMENT_RECORDED = "BANK_MOVEMENT_RECORDED", "Bank movement recorded"
     BANK_STATEMENT_IMPORTED = "BANK_STATEMENT_IMPORTED", "Bank statement imported"
     BANK_RECONCILED = "BANK_RECONCILED", "Bank statement reconciled"
+    BANK_LINE_MATCHED = "BANK_LINE_MATCHED", "Statement line matched by hand"
+    BANK_LINE_UNMATCHED = "BANK_LINE_UNMATCHED", "Statement line unmatched"
     ACCOUNTING_CLOSING_POSTED = "ACCOUNTING_CLOSING_POSTED", "Closing entry posted"
     OWNER_TRANSACTION_RECORDED = "OWNER_TRANSACTION_RECORDED", "Owner transaction recorded"
     ACCOUNTING_EXPORT_CREATED = "ACCOUNTING_EXPORT_CREATED", "Accounting export created"

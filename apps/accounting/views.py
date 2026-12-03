@@ -352,7 +352,10 @@ class BankAccountDetailView(ManagerRequiredMixin, View):
             form = BankStatementForm(request.POST, request.FILES)
             if form.is_valid():
                 try:
-                    rows = parse(form.cleaned_data["file"].read().decode("utf-8-sig"))
+                    payload = form.cleaned_data["file"].read().decode("utf-8-sig", errors="replace")
+                    from apps.accounting import bank_ofx
+
+                    rows = bank_ofx.parse(payload) if bank_ofx.is_ofx(payload) else parse(payload)
                     statement = services.import_bank_statement(
                         bank,
                         period_start=form.cleaned_data["period_start"],
@@ -395,16 +398,74 @@ class BankStatementDetailView(ManagerRequiredMixin, View):
             pk=pk,
         )
 
+    def _rows(self, statement):
+        """Each line with the bank movements it could be matched to by hand."""
+        from apps.accounting.models import JournalLine, StatementLine
+
+        taken = set(
+            StatementLine.objects.exclude(matched_journal_line__isnull=True).values_list(
+                "matched_journal_line_id", flat=True
+            )
+        )
+        movements = list(
+            JournalLine.objects.select_related("entry")
+            .filter(account=statement.bank_account.chart_account)
+            .exclude(pk__in=taken)
+        )
+        rows = []
+        for line in statement.lines.all():
+            candidates = (
+                [
+                    movement
+                    for movement in movements
+                    if movement.debit - movement.credit == line.amount
+                ]
+                if line.matched_journal_line_id is None
+                else []
+            )
+            rows.append((line, candidates))
+        return rows
+
     def get(self, request, pk):
-        return render(request, self.template_name, {"statement": self._statement(pk)})
+        statement = self._statement(pk)
+        return render(
+            request,
+            self.template_name,
+            {"statement": statement, "rows": self._rows(statement)},
+        )
 
     def post(self, request, pk):
         from django.contrib import messages
+        from django.shortcuts import get_object_or_404
+
+        from apps.accounting.models import JournalLine, StatementLine
 
         statement = self._statement(pk)
-        if request.POST.get("action") == "match":
+        action = request.POST.get("action")
+        if action == "match":
             matched = services.auto_match_statement(statement)
             messages.success(request, f"{matched} line(s) matched.")
+        elif action == "manual-match":
+            line = get_object_or_404(
+                StatementLine, pk=request.POST.get("line"), statement=statement
+            )
+            journal_line = get_object_or_404(JournalLine, pk=request.POST.get("journal_line"))
+            try:
+                services.match_statement_line(statement, line, journal_line, actor=request.user)
+            except ValidationError as exc:
+                messages.error(request, " ".join(exc.messages))
+            else:
+                messages.success(request, "Statement line matched by hand.")
+        elif action == "unmatch":
+            line = get_object_or_404(
+                StatementLine, pk=request.POST.get("line"), statement=statement
+            )
+            try:
+                services.unmatch_statement_line(statement, line, actor=request.user)
+            except ValidationError as exc:
+                messages.error(request, " ".join(exc.messages))
+            else:
+                messages.success(request, "Statement line unmatched.")
         else:
             try:
                 services.reconcile_bank_statement(statement, actor=request.user)

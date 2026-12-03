@@ -2,6 +2,7 @@
 
 import csv
 import datetime as dt
+from urllib.parse import urlencode
 
 from django.http import HttpResponse
 from django.shortcuts import render
@@ -10,6 +11,8 @@ from django.views import View
 
 from apps.accounting import reports
 from apps.accounts.permissions import ManagerRequiredMixin
+from apps.ledger.models import ChargeKind
+from apps.properties.models import Property
 
 
 def _date(value, fallback):
@@ -119,31 +122,98 @@ class ScheduleEView(ManagerRequiredMixin, View):
         return render(request, self.template_name, {"report": report, "start": start, "end": end})
 
 
+CHARGE_TYPE_CHOICES = [
+    (value, label) for value, label in ChargeKind.choices if value != ChargeKind.ADJUSTMENT
+]
+
+
 class ARAgingView(ManagerRequiredMixin, View):
     template_name = "management/accounting_ar_aging.html"
 
-    def get(self, request):
+    def _filters(self, request):
         as_of = _date(request.GET.get("as_of"), timezone.localdate())
-        report = reports.ar_aging(as_of)
+        view = request.GET.get("view")
+        if view not in ("summary", "detail"):
+            view = "summary"
+        property_id = request.GET.get("property") or None
+        property = Property.objects.filter(pk=property_id).first() if property_id else None
+        search = request.GET.get("q", "").strip()
+        kind = request.GET.get("kind") or ""
+        kinds = [kind] if kind in dict(CHARGE_TYPE_CHOICES) else None
+        return as_of, view, property, search, kind, kinds
+
+    def get(self, request):
+        as_of, view, property, search, kind, kinds = self._filters(request)
+        report = reports.ar_aging(as_of, view=view, property=property, search=search, kinds=kinds)
+
         if request.GET.get("format") == "csv":
-            rows = [
-                (
-                    as_of,
-                    row["lease"].unit.property.name,
-                    row["lease"].unit.label,
-                    row["date"],
-                    row["description"],
-                    row["bucket"],
-                    row["amount"],
-                )
-                for row in report["rows"]
-            ]
-            return _csv(
-                f"ar-aging-{as_of}",
-                ["as_of", "property", "unit", "date", "description", "bucket", "amount"],
-                rows,
-            )
-        return render(request, self.template_name, {"report": report, "as_of": as_of})
+            if view == "detail":
+                rows = [
+                    (
+                        as_of,
+                        row.property.name,
+                        row.tenant,
+                        row.unit,
+                        row.charge_type,
+                        row.due_date,
+                        row.charge.description,
+                        row.bucket,
+                        row.open,
+                    )
+                    for row in report["rows"]
+                ]
+                header = [
+                    "as_of",
+                    "property",
+                    "tenant",
+                    "unit",
+                    "type",
+                    "due_date",
+                    "description",
+                    "bucket",
+                    "open",
+                ]
+            else:
+                rows = [
+                    (
+                        as_of,
+                        group.property.name,
+                        group.tenant,
+                        group.unit,
+                        *(group.buckets[name] for name in report["buckets"]),
+                        group.unknown,
+                        group.total,
+                    )
+                    for group in report["leases"]
+                ]
+                header = [
+                    "as_of",
+                    "property",
+                    "tenant",
+                    "unit",
+                    *report["buckets"],
+                    "unknown",
+                    "total",
+                ]
+            return _csv(f"ar-aging-{view}-{as_of}", header, rows)
+
+        params = request.GET.copy()
+        params.pop("format", None)
+        params.pop("view", None)
+        context = {
+            "report": report,
+            "as_of": as_of,
+            "view": view,
+            "properties": Property.objects.active().order_by("name"),
+            "property_id": property.pk if property else "",
+            "charge_types": CHARGE_TYPE_CHOICES,
+            "search": search,
+            "kind": kind,
+            "summary_url": "?" + urlencode({**params.dict(), "view": "summary"}),
+            "detail_url": "?" + urlencode({**params.dict(), "view": "detail"}),
+            "csv_url": "?" + urlencode({**params.dict(), "view": view, "format": "csv"}),
+        }
+        return render(request, self.template_name, context)
 
 
 class APAgingView(ManagerRequiredMixin, View):

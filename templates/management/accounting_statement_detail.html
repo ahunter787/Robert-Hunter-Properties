@@ -14,13 +14,39 @@
       <table class="rhp-table">
         <thead><tr><th>Date</th><th>Description</th><th>Reference</th><th class="text-right">Amount</th><th>Match</th></tr></thead>
         <tbody>
-          {% for line in statement.lines.all %}
+          {% for line, candidates in rows %}
             <tr>
               <td>{{ line.date|date:"M j, Y" }}</td>
               <td>{{ line.description }}</td>
               <td>{{ line.reference|default:"—" }}</td>
               <td class="text-right">{{ line.amount|money }}</td>
-              <td>{% if line.matched_journal_line %}{{ line.matched_journal_line.entry.source_key }}{% else %}<span class="text-warning">Unmatched</span>{% endif %}</td>
+              <td>
+                {% if line.matched_journal_line %}
+                  <div class="flex items-center gap-2">
+                    <span>{{ line.matched_journal_line.entry.source_key }}</span>
+                    {% if not statement.reconciliation %}
+                      <form method="post" class="inline">{% csrf_token %}
+                        <input type="hidden" name="action" value="unmatch">
+                        <input type="hidden" name="line" value="{{ line.pk }}">
+                        <button type="submit" class="rhp-link">Unmatch</button>
+                      </form>
+                    {% endif %}
+                  </div>
+                {% elif candidates %}
+                  <form method="post" class="flex flex-wrap items-center gap-2">{% csrf_token %}
+                    <input type="hidden" name="action" value="manual-match">
+                    <input type="hidden" name="line" value="{{ line.pk }}">
+                    <select name="journal_line" class="rhp-input">
+                      {% for movement in candidates %}
+                        <option value="{{ movement.pk }}">{{ movement.entry.posted_on|date:"M j" }} · {{ movement.entry.source_key }} · {{ movement.entry.memo|truncatechars:40 }}</option>
+                      {% endfor %}
+                    </select>
+                    <button type="submit" class="rhp-btn rhp-btn-secondary">Match</button>
+                  </form>
+                {% else %}
+                  <span class="text-warning">Unmatched</span>
+                {% endif %}
+              </td>
             </tr>
           {% endfor %}
         </tbody>

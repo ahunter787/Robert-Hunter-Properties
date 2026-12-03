@@ -194,47 +194,43 @@ def schedule_e(start, end, property=None):
     return {"lines": ordered, "net": rows["net"]}
 
 
-def ar_aging(as_of=None):
-    from apps.leases.models import Lease
-    from apps.ledger.services import build_ledgers
+def ar_aging(as_of=None, *, view="summary", property=None, search="", kinds=None):
+    """AR ageing reconstructed at ``as_of`` (ADR-037).
+
+    ``view`` only decides what the screen renders; the figures are identical either way.
+    The reconciliation proves the report against the ledger: open charges less unapplied
+    receipts must equal the AR control account, with credits held shown separately.
+    """
+    from apps.accounting.services import account_balance
+    from apps.ledger.aging import open_items
 
     as_of = as_of or timezone.localdate()
-    buckets = {"current": ZERO, "1–30": ZERO, "31–60": ZERO, "61–90": ZERO, "90+": ZERO}
-    rows = []
-    for lease in Lease.objects.exclude(status="DRAFT").select_related("unit__property"):
-        ledger = build_ledgers([lease])[lease.pk]
-        for obligation in ledger.obligations:
-            if obligation.date > as_of or obligation.left <= ZERO or obligation.unknown:
-                continue
-            age = (as_of - obligation.date).days
-            if age <= 0:
-                bucket = "current"
-            elif age <= 30:
-                bucket = "1–30"
-            elif age <= 60:
-                bucket = "31–60"
-            elif age <= 90:
-                bucket = "61–90"
-            else:
-                bucket = "90+"
-            buckets[bucket] += obligation.left
-            rows.append(
-                {
-                    "lease": lease,
-                    "date": obligation.date,
-                    "description": obligation.charge.description,
-                    "amount": obligation.left,
-                    "bucket": bucket,
-                }
-            )
-    return {"rows": rows, "buckets": buckets, "total": sum(buckets.values(), ZERO)}
+    result = open_items(as_of, property=property, search=search, kinds=kinds)
+
+    ar_control = account_balance("1200", as_of=as_of, property=property)
+    credits_held = account_balance("2400", as_of=as_of, property=property)
+    # A repayment plan's future installments are part of a charge already posted to AR,
+    # so they reconcile even though they are not yet due.
+    computed = result["total"] - result["unapplied"] + result["scheduled"]
+    result["reconciliation"] = {
+        "open": result["total"],
+        "unapplied": result["unapplied"],
+        "computed": computed,
+        "ar_control": ar_control,
+        "difference": computed - ar_control,
+        "credits_held": credits_held,
+        "net_receivable": ar_control - credits_held,
+        "scheduled": result["scheduled"],
+    }
+    result["view"] = view
+    return result
 
 
 def ap_aging(as_of=None):
     from apps.accounting.models import VendorBill
 
     as_of = as_of or timezone.localdate()
-    buckets = {"current": ZERO, "1–30": ZERO, "31–60": ZERO, "61–90": ZERO, "90+": ZERO}
+    buckets = {"current": ZERO, "1–30": ZERO, "31–60": ZERO, "61–90": ZERO, "91+": ZERO}
     rows = []
     for bill in VendorBill.objects.prefetch_related("payments"):
         if bill.balance <= ZERO:
@@ -249,7 +245,7 @@ def ap_aging(as_of=None):
         elif age <= 90:
             bucket = "61–90"
         else:
-            bucket = "90+"
+            bucket = "91+"
         buckets[bucket] += bill.balance
         rows.append({"bill": bill, "bucket": bucket, "amount": bill.balance})
     return {"rows": rows, "buckets": buckets, "total": sum(buckets.values(), ZERO)}

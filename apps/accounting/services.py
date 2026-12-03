@@ -92,6 +92,11 @@ def post_journal(
     if existing is not None:
         return existing
 
+    # The property dimension belongs on every line (ADR-032 §2), so resolve it from
+    # the lease before the lines are built — not after, which posted them property-less.
+    if property is None and lease is not None:
+        property = lease.unit.property
+
     prepared = []
     total_debit = ZERO
     total_credit = ZERO
@@ -123,9 +128,6 @@ def post_journal(
         raise ValidationError(
             f"The journal does not balance: debits {total_debit}, credits {total_credit}."
         )
-    if property is None and lease is not None:
-        property = lease.unit.property
-
     try:
         with transaction.atomic():
             entry = JournalEntry.objects.create(
@@ -419,16 +421,19 @@ def net_tenant_receivable(*, as_of=None, property=None) -> Decimal:
 
 
 def ar_control_tie(*, as_of=None, property=None):
-    """Compare the GL control to the tenant sub-ledger; any difference is a defect."""
-    from apps.leases.models import Lease
-    from apps.ledger.services import build_ledger
+    """Compare the GL control to the tenant sub-ledger at a date; a difference is a defect.
 
-    leases = Lease.objects.exclude(status="DRAFT").select_related("unit__property")
-    if property is not None:
-        leases = leases.filter(unit__property=property)
-    subledger = ZERO
-    for lease in leases:
-        subledger += build_ledger(lease).balance_due
+    Both sides are reconstructed at ``as_of`` (ADR-037): the GL lines posted by that date,
+    and the sub-ledger facts effective by it. ``net_tenant_receivable`` is AR less credits
+    held, so the sub-ledger side also removes the unapplied opening credits.
+    """
+    from apps.ledger.aging import open_items
+
+    as_of = as_of or timezone.localdate()
+    items = open_items(as_of, property=property)
+    subledger = (
+        items["total"] - items["unapplied"] + items["scheduled"] - items["credits_unapplied"]
+    )
     control = net_tenant_receivable(as_of=as_of, property=property)
     return {
         "control": control.quantize(MONEY),
@@ -858,6 +863,71 @@ def auto_match_statement(statement) -> int:
             candidates = [row for row in candidates if row[0].pk != best.pk]
             matched += 1
     return matched
+
+
+@transaction.atomic
+def match_statement_line(statement, line, journal_line, *, actor=None):
+    """Match one statement line to one bank GL movement by hand (B3).
+
+    Auto-matching is exact and date-bounded; a person can match what it deliberately
+    leaves alone — a cheque that cleared late, a deposit split differently by the bank.
+    The guard rails stay: same account, same signed amount, one-to-one, and the statement
+    must not be reconciled yet.
+    """
+    from apps.accounting.models import StatementLine
+    from apps.audit.models import AuditAction
+    from apps.audit.services import record
+
+    if hasattr(statement, "reconciliation"):
+        raise ValidationError("This statement is reconciled; matching is closed.")
+    if line.statement_id != statement.pk:
+        raise ValidationError("That line does not belong to this statement.")
+    if line.matched_journal_line_id is not None:
+        raise ValidationError("That statement line is already matched. Unmatch it first.")
+    if journal_line.account_id != statement.bank_account.chart_account_id:
+        raise ValidationError("That movement is not on this bank account.")
+    if journal_line.debit - journal_line.credit != line.amount:
+        raise ValidationError("The movement and the statement line do not have the same amount.")
+    if StatementLine.objects.filter(matched_journal_line=journal_line).exists():
+        raise ValidationError("That movement is already matched to another statement line.")
+    line.matched_journal_line = journal_line
+    line.save(update_fields=["matched_journal_line"])
+    record(
+        actor,
+        AuditAction.BANK_LINE_MATCHED,
+        obj=statement,
+        summary=f"Statement line matched by hand: {line.description} ({line.amount})",
+        line=str(line.pk),
+        journal_line=str(journal_line.pk),
+        amount=str(line.amount),
+    )
+    return line
+
+
+@transaction.atomic
+def unmatch_statement_line(statement, line, *, actor=None):
+    """Take back a manual match, before the statement is reconciled."""
+    from apps.audit.models import AuditAction
+    from apps.audit.services import record
+
+    if hasattr(statement, "reconciliation"):
+        raise ValidationError("This statement is reconciled; matching is closed.")
+    if line.statement_id != statement.pk:
+        raise ValidationError("That line does not belong to this statement.")
+    if line.matched_journal_line_id is None:
+        raise ValidationError("That statement line is not matched.")
+    journal_line_id = line.matched_journal_line_id
+    line.matched_journal_line = None
+    line.save(update_fields=["matched_journal_line"])
+    record(
+        actor,
+        AuditAction.BANK_LINE_UNMATCHED,
+        obj=statement,
+        summary=f"Statement line unmatched: {line.description} ({line.amount})",
+        line=str(line.pk),
+        journal_line=str(journal_line_id),
+    )
+    return line
 
 
 @transaction.atomic
