@@ -47,11 +47,6 @@ def _csv(name, header, rows):
     return response
 
 
-class ReportIndexView(ManagerRequiredMixin, View):
-    def get(self, request):
-        return render(request, "management/accounting_reports.html")
-
-
 class IncomeStatementView(ManagerRequiredMixin, View):
     template_name = "management/accounting_income_statement.html"
 

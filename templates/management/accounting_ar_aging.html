@@ -6,7 +6,7 @@
 {% block content %}
   <div class="ar-aging-page mx-auto w-full max-w-6xl space-y-6">
     <div>
-      <p class="rhp-eyebrow"><a href="{% url 'accounting:report-index' %}" class="underline-offset-2 hover:underline">Reports</a></p>
+      <p class="rhp-eyebrow"><a href="{% url 'reports:index' %}" class="underline-offset-2 hover:underline">Reports</a></p>
       <h1 class="mt-1 text-2xl font-semibold tracking-tight">AR aging</h1>
       <p class="mt-2 text-sm text-ink-muted">Open tenant charges at a chosen date, reconstructed from the ledger as it stood then. A brought-forward balance with no verified age is shown as <strong>Unknown</strong>, never forced into a bucket.</p>
     </div>

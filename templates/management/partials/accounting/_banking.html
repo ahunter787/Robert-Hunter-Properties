@@ -1,0 +1,27 @@
+<div class="space-y-4">
+  <div class="flex flex-wrap items-end justify-between gap-3">
+    <div>
+      <h2 class="text-lg font-semibold">Banking</h2>
+      <p class="mt-1 text-sm text-ink-muted">Accounts are data entered by the office, linked one-to-one to a chart account. No institution is hard-coded.</p>
+    </div>
+    <a href="{% url 'accounting:bank-create' %}" class="rhp-btn rhp-btn-primary">Add a bank account</a>
+  </div>
+  <div class="rhp-card overflow-x-auto">
+    <table class="rhp-table">
+      <thead><tr><th>Name</th><th>Institution</th><th>Last four</th><th>Kind</th><th>Chart account</th></tr></thead>
+      <tbody>
+        {% for account in accounts %}
+          <tr>
+            <td><a class="rhp-link" href="{% url 'accounting:bank-detail' account.pk %}">{{ account.name }}</a></td>
+            <td>{{ account.institution }}</td>
+            <td>{{ account.last_four }}</td>
+            <td>{{ account.get_kind_display }}</td>
+            <td>{{ account.chart_account.code }} {{ account.chart_account.name }}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="5" class="text-ink-muted">No bank accounts yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>

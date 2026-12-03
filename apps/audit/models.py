@@ -30,6 +30,7 @@ class AuditAction(models.TextChoices):
     ACCOUNTING_CLOSING_POSTED = "ACCOUNTING_CLOSING_POSTED", "Closing entry posted"
     OWNER_TRANSACTION_RECORDED = "OWNER_TRANSACTION_RECORDED", "Owner transaction recorded"
     ACCOUNTING_EXPORT_CREATED = "ACCOUNTING_EXPORT_CREATED", "Accounting export created"
+    ACCOUNTING_SYNC_RUN = "ACCOUNTING_SYNC_RUN", "Pending accounting entries posted"
     INSURANCE_PROOF_SUBMITTED = "INSURANCE_PROOF_SUBMITTED", "Insurance proof submitted"
     INSURANCE_PROOF_REVIEWED = "INSURANCE_PROOF_REVIEWED", "Insurance proof reviewed"
     MOVE_OUT_DETAILS_UPDATED = "MOVE_OUT_DETAILS_UPDATED", "Move-out details updated"

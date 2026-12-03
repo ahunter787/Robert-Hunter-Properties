@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% load accounting_tabs %}
+
+{% block title %}Accounting — {{ section_label }} — RHP{% endblock %}
+
+{% block content %}
+  <div class="mx-auto w-full max-w-6xl space-y-6 accounting-shell">
+    <div>
+      <p class="rhp-eyebrow">Property accounting</p>
+      <h1 class="mt-1 text-2xl font-semibold tracking-tight">Accounting</h1>
+      <p class="mt-2 max-w-3xl text-sm text-ink-muted">
+        The general ledger reads the same kernel events as the tenant ledger. Journals are balanced,
+        sourced and immutable; every figure here is derived from them.
+      </p>
+    </div>
+    {% accounting_tabs section %}
+    <section id="accounting-tile" aria-label="{{ section_label }}">
+      {% include partial_template %}
+    </section>
+  </div>
+{% endblock %}

@@ -42,6 +42,7 @@ parser accepts the longer form.
 | **E17** | **Renters-insurance proof** — lease requirement, tenant upload, three-state view (missing / submitted-pending review / accepted or rejected), manager decision, onboarding/timeline; no screening, sales or quotes | Additive | **Built in development** — lease flag, proof intake, manager accept/reject with reason, dashboard to-do and timeline events on `rhp-e17-insurance`; [ADR-035](decisions/ADR-035-insurance-proof.md) |
 | **E18** | **Portal UX hardening** — grouped navigation, action-first dashboards, instant-messenger interaction, list/empty-state patterns, mobile navigation and accessibility; no new data semantics, realtime service or external chat dependency | Presentation | **Built** — baseline tag/branch `ux-baseline-2026-10-22` preserved with captures; E18-A/B/C/D plus accounting workspace, account photos and RHP favicon folded into `main`; [baseline](design/ux-baseline.md) · [implementation](design/ux-hardening.md) |
 | **E19** | **Ownership records and financial visibility** — ownership as data (a party that needs no login) and a server-side boundary between operating and ownership finances, with no sixth role | Core-semantic | **Proposed** — awaiting owner decisions (E19-Q1…Q6). [E19 record](extensions/E19-ownership-records-and-financial-visibility.md) |
+| **E20** | **Accounting home refocus** — one Reports destination, one accounting workspace whose sections switch in place, plain labels instead of kernel identifiers, and a working audited action behind the AR check | Presentation | **Building** — plan approved; workspace, reports consolidation, book checks action and labels on `rhp-e20-accounting-home`; [record](extensions/E20-accounting-home.md) · [ADR-039](decisions/ADR-039-accounting-workspace-and-reports.md) |
 
 ## Study-derived extensions (E15–E17)
 
@@ -629,3 +630,18 @@ One consequence is recorded there and matters now: RHP uses a single shared chec
 screen does not make owner draws confidential — the ledger, statements, reconciliation and exports reveal
 them. The [E19 record](extensions/E19-ownership-records-and-financial-visibility.md) carries the six
 questions, the proposed matrix and the slices. The Accountant role stays out of scope for now.
+
+## 15. E20 — Accounting home refocus
+
+Raised by the owner after the Phase 10 reports work: the accounting page had "mutated and grown out of
+control". The audit found three structural problems rather than missing features: the accounting tab strip
+only existed on the overview and navigated to bare pages; **Reports** was both a left-navigation item and
+an accounting tab, meaning two different hubs; and the journals/chart printed kernel identifiers while the
+AR-control card asked the owner to run a Python command.
+
+The owner approved the refocus plan on December 2, 2026. The decision record is
+[ADR-039](decisions/ADR-039-accounting-workspace-and-reports.md); the full inventory and the three answers
+are in the [accounting audit](design/accounting-audit.md). Reports stays a **main** navigation item because
+the operations reports are not accounting data; Accounting keeps one workspace with ten sections; Book
+checks explains the AR control and carries the audited "Post pending entries" action. E19's confidentiality
+boundary is untouched and remains open.

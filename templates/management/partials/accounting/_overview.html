@@ -1,0 +1,59 @@
+{% load rhp_format %}
+<div class="space-y-4">
+  <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+    <div class="rhp-card"><p class="rhp-eyebrow">Journal entries</p><p class="mt-1 text-2xl font-semibold">{{ journal_count }}</p><p class="rhp-help mt-2">Balanced, posted journals.</p></div>
+    <div class="rhp-card"><p class="rhp-eyebrow">Active accounts</p><p class="mt-1 text-2xl font-semibold">{{ account_count }}</p><p class="rhp-help mt-2">Accounts in the chart.</p></div>
+    <a class="rhp-card block" href="?section=book-checks">
+      <p class="rhp-eyebrow">Pending entries</p>
+      <p class="mt-1 text-2xl font-semibold {% if pending.total %}text-warning{% endif %}">{{ pending.total }}</p>
+      <p class="rhp-help mt-2">{% if pending.total %}Source events with no journal yet.{% else %}Everything is posted.{% endif %}</p>
+    </a>
+    <a class="rhp-card block" href="?section=book-checks">
+      <p class="rhp-eyebrow">Tenant accounts</p>
+      <p class="mt-1 text-2xl font-semibold {% if tie.difference %}text-danger{% else %}text-success{% endif %}">{% if tie.difference %}Out by {{ tie.difference|money }}{% else %}Tied{% endif %}</p>
+      <p class="rhp-help mt-2">The books against the tenant ledger.</p>
+    </a>
+  </div>
+
+  <div class="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
+    <section class="rhp-card overflow-x-auto" aria-labelledby="trial-balance-title">
+      <div class="flex flex-wrap items-baseline justify-between gap-2">
+        <div>
+          <h2 id="trial-balance-title" class="text-sm font-semibold">Trial balance</h2>
+          <p class="mt-1 text-sm text-ink-muted">Debits and credits by account, as of today.</p>
+        </div>
+        <p class="text-sm text-ink-muted whitespace-nowrap">Dr {{ debit_total|money }} · Cr {{ credit_total|money }}</p>
+      </div>
+      <table class="rhp-table mt-4">
+        <caption class="sr-only">Trial balance with account code, name, debit and credit</caption>
+        <thead><tr><th scope="col">Code</th><th scope="col">Account</th><th scope="col" class="text-right">Debit</th><th scope="col" class="text-right">Credit</th></tr></thead>
+        <tbody>
+          {% for row in rows %}
+            <tr><th scope="row" class="font-normal">{{ row.account.code }}</th><td>{{ row.account.name }}</td><td class="text-right tabular-nums">{{ row.debit|money }}</td><td class="text-right tabular-nums">{{ row.credit|money }}</td></tr>
+          {% empty %}
+            <tr><td colspan="4" class="text-ink-muted">No journals yet. Record a bill or post a source event to begin.</td></tr>
+          {% endfor %}
+        </tbody>
+        {% if rows %}
+          <tfoot><tr class="border-t border-border font-semibold"><th scope="row" colspan="2" class="text-left">Total</th><td class="text-right tabular-nums">{{ debit_total|money }}</td><td class="text-right tabular-nums">{{ credit_total|money }}</td></tr></tfoot>
+        {% endif %}
+      </table>
+    </section>
+
+    <div class="space-y-4">
+      <section class="rhp-card" aria-labelledby="book-checks-title">
+        <h2 id="book-checks-title" class="text-sm font-semibold">Book checks</h2>
+        <p class="mt-2 text-sm text-ink-muted">The trial balance balances, and the tenant accounts tie to the books.</p>
+        <a class="rhp-link mt-3 inline-block" href="?section=book-checks">Open book checks</a>
+      </section>
+      <section class="rhp-card" aria-labelledby="accounting-tasks-title">
+        <h2 id="accounting-tasks-title" class="text-sm font-semibold">Common tasks</h2>
+        <div class="mt-3 divide-y divide-border">
+          <a class="rhp-list-row -mx-4 px-4" href="{% url 'accounting:bill-create' %}"><span><strong>Record a vendor bill</strong><small class="block text-ink-muted">Track money RHP owes.</small></span><span class="rhp-link">Open →</span></a>
+          <a class="rhp-list-row -mx-4 px-4" href="?section=banking"><span><strong>Review bank accounts</strong><small class="block text-ink-muted">Statements, movements and ties.</small></span><span class="rhp-link">Open →</span></a>
+          <a class="rhp-list-row -mx-4 px-4" href="?section=period-close"><span><strong>Close the period</strong><small class="block text-ink-muted">Check the books before closing.</small></span><span class="rhp-link">Open →</span></a>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>

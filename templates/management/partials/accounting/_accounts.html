@@ -1,0 +1,35 @@
+<div class="space-y-4">
+  <div>
+    <h2 class="text-lg font-semibold">Accounts</h2>
+    <p class="mt-1 text-sm text-ink-muted">Chart of accounts. System accounts may be renamed but not deleted; control accounts move only from kernel source events.</p>
+  </div>
+  <div class="rhp-card overflow-x-auto">
+    <table class="rhp-table">
+      <thead><tr><th>Code</th><th>Name</th><th>Type</th><th>Normal</th><th>Flags</th><th>Used for</th></tr></thead>
+      <tbody>
+        {% for account in accounts %}
+          <tr>
+            <td>{{ account.code }}</td>
+            <td>{{ account.name }}</td>
+            <td>{{ account.get_kind_display }}</td>
+            <td>{{ account.get_normal_side_display }}</td>
+            <td>{% if account.is_system %}<span class="rhp-badge">system</span>{% endif %}{% if account.is_control %}<span class="rhp-badge-warning">control</span>{% endif %}{% if not account.is_active %}<span class="rhp-badge-warning">inactive</span>{% endif %}</td>
+            <td class="text-ink-muted">{% for mapping in account.mappings.all %}{{ mapping.label }}{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <details class="rhp-card p-4 text-sm">
+    <summary class="cursor-pointer font-medium">Technical mapping keys</summary>
+    <p class="mt-2 text-ink-muted">The internal keys behind each mapping, for support and the accountant.</p>
+    <table class="rhp-table mt-3">
+      <thead><tr><th>Account</th><th>Internal key</th></tr></thead>
+      <tbody>
+        {% for account in accounts %}{% for mapping in account.mappings.all %}
+          <tr><td>{{ account.code }} {{ account.name }}</td><td class="font-mono text-xs text-ink-muted">{{ mapping.event_key }}</td></tr>
+        {% endfor %}{% endfor %}
+      </tbody>
+    </table>
+  </details>
+</div>

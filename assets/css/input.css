@@ -72,10 +72,16 @@
      spills into the gap and makes the columns look uneven. The tenant track takes the rest. */
   /* One toolbar per report: a compact filter segment on the left, the download segment
      on the right, the same height and the same corner radius. */
+  /* One accounting workspace: the section strip is part of the shell, not a page one-off. */
+  .accounting-tabs { display: flex; overflow-x: auto; gap: .25rem; padding: .25rem; border: 1px solid #d5dfd9; border-radius: 12px; background: #fff; }
+  .accounting-tabs a { padding: .5rem .75rem; border-radius: 8px; font-size: .875rem; font-weight: 500; color: #52665d; white-space: nowrap; }
+  .accounting-tabs a:hover { background: #f2f6f4; }
+  .accounting-tabs a[aria-current="page"] { background: #eef3f0; color: #163d32; font-weight: 600; }
   .report-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; }
   .report-segment { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; padding: .75rem 1rem; border: 1px solid #d5dfd9; border-radius: 12px; background: #fff; box-shadow: 0 1px 2px rgba(16, 24, 20, .04); }
   .report-segment label { display: flex; align-items: center; gap: .5rem; margin: 0; font-size: .75rem; font-weight: 600; color: #52665d; white-space: nowrap; }
   .report-segment input, .report-segment select { width: auto; min-width: 0; }
+  .report-segment input[type="search"] { min-width: 18rem; }
   /* The AR aging scope is taller than a one-line report filter, so its segment is a
      single column of rows; the Summary/Detail toggle is the last row of that segment. */
   .ar-aging-filters { flex-direction: column; align-items: stretch; width: 24rem; max-width: 100%; gap: .5rem; }

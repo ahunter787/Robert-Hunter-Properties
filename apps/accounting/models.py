@@ -74,6 +74,13 @@ class AccountMapping(models.Model):
     def __str__(self):
         return f"{self.event_key} -> {self.account.code}"
 
+    @property
+    def label(self) -> str:
+        """What an office reader sees; the raw key moves behind Technical details."""
+        from apps.accounting import labels
+
+        return self.description or labels.mapping_label(self.event_key)
+
 
 class JournalEntryQuerySet(models.QuerySet):
     def for_property(self, property):
@@ -144,6 +151,18 @@ class JournalEntry(models.Model):
 
     def delete(self, *args, **kwargs):
         raise ValidationError("Posted journals are never deleted; reverse them instead.")
+
+    @builtins.property
+    def source_label(self) -> str:
+        from apps.accounting import labels
+
+        return labels.source_label(self.source_key)
+
+    @builtins.property
+    def event_label(self) -> str:
+        from apps.accounting import labels
+
+        return labels.event_label(self.event_type)
 
 
 class JournalLine(models.Model):

@@ -1,9 +1,11 @@
 {% extends "base.html" %}
+{% load accounting_tabs %}
 {% load rhp_format %}
 
 {% block title %}{{ bill.description }} — RHP{% endblock %}
 
 {% block content %}
+  {% accounting_tabs "vendor-bills" %}
   <div class="mx-auto w-full max-w-3xl space-y-6">
     <div>
       <p class="rhp-eyebrow"><a href="{% url 'accounting:bill-list' %}" class="underline-offset-2 hover:underline">Vendor bills</a></p>

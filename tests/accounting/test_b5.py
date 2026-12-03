@@ -140,9 +140,9 @@ def test_the_b5_screens_and_csv_download(client):
         kind=ChargeKind.RENT,
     )
     client.force_login(manager())
-    assert client.get(reverse("accounting:closing")).status_code == 200
-    assert client.get(reverse("accounting:owner-list")).status_code == 200
-    assert client.get(reverse("accounting:export-index")).status_code == 200
+    assert client.get(reverse("accounting:closing"), follow=True).status_code == 200
+    assert client.get(reverse("accounting:owner-list"), follow=True).status_code == 200
+    assert client.get(reverse("accounting:export-index"), follow=True).status_code == 200
     csv_response = client.get(reverse("accounting:export-journal-csv"))
     assert csv_response.status_code == 200
     assert csv_response["Content-Type"].startswith("text/csv")

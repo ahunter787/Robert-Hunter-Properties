@@ -1,0 +1,25 @@
+{% load rhp_format %}
+<div class="space-y-4">
+  <div>
+    <h2 class="text-lg font-semibold">Owner money</h2>
+    <p class="mt-1 text-sm text-ink-muted">Money between the owner and the business, through a recorded bank account. Contributions credit Owner's equity; draws debit it.</p>
+  </div>
+  <form method="post" action="?section=owner-money" class="rhp-card">
+    {% csrf_token %}
+    {% include "components/form.html" with form=form %}
+    <button type="submit" class="rhp-btn rhp-btn-primary mt-4">Record transaction</button>
+  </form>
+  <section class="rhp-card overflow-x-auto">
+    <h3 class="text-sm font-semibold">Recorded</h3>
+    <table class="rhp-table mt-3">
+      <thead><tr><th>Date</th><th>Kind</th><th>Bank</th><th>Note</th><th class="text-right">Amount</th></tr></thead>
+      <tbody>
+        {% for item in transactions %}
+          <tr><td>{{ item.date|date:"M j, Y" }}</td><td>{{ item.get_kind_display }}</td><td>{{ item.bank_account.name }}</td><td>{{ item.note|default:"—" }}</td><td class="text-right">{{ item.amount|money }}</td></tr>
+        {% empty %}
+          <tr><td colspan="5" class="text-ink-muted">No owner transactions yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+</div>

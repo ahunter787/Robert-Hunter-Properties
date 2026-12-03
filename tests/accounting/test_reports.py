@@ -113,7 +113,6 @@ def test_a_manager_reads_the_reports_and_csv(client):
     lease_and_books()
     client.force_login(manager())
     for name in (
-        "report-index",
         "report-income",
         "report-balance-sheet",
         "report-cash-flow",
@@ -124,6 +123,8 @@ def test_a_manager_reads_the_reports_and_csv(client):
     ):
         response = client.get(reverse(f"accounting:{name}"))
         assert response.status_code == 200, name
+    # The old accounting hub is one Reports destination now.
+    assert client.get(reverse("accounting:report-index")).url == reverse("reports:index")
     csv_response = client.get(reverse("accounting:report-income") + "?format=csv")
     assert csv_response.status_code == 200
     assert csv_response["Content-Type"].startswith("text/csv")
@@ -131,7 +132,8 @@ def test_a_manager_reads_the_reports_and_csv(client):
 
 def test_tenants_cannot_read_reports(client):
     client.force_login(make_tenant(username="report-outsider"))
-    for name in ("report-index", "report-income", "report-balance-sheet", "report-ar-aging"):
+    assert client.get(reverse("accounting:report-index")).status_code == 403
+    for name in ("report-income", "report-balance-sheet", "report-ar-aging"):
         assert client.get(reverse(f"accounting:{name}")).status_code == 403
 
 

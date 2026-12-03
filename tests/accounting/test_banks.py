@@ -144,7 +144,7 @@ def test_the_same_bank_period_cannot_be_imported_twice():
 def test_manager_screens_and_tenant_refusal(client):
     manager_user = manager()
     client.force_login(manager_user)
-    assert client.get(reverse("accounting:bank-list")).status_code == 200
+    assert client.get(reverse("accounting:bank-list"), follow=True).status_code == 200
     assert client.get(reverse("accounting:bank-create")).status_code == 200
     b = bank()
     assert client.get(reverse("accounting:bank-detail", args=[b.pk])).status_code == 200

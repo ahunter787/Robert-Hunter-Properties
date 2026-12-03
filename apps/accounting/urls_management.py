@@ -7,17 +7,41 @@ from apps.accounting import report_views, views
 app_name = "accounting"
 
 urlpatterns = [
-    path("", views.AccountingOverviewView.as_view(), name="overview"),
-    path("chart/", views.ChartAccountListView.as_view(), name="chart"),
-    path("journals/", views.JournalListView.as_view(), name="journal-list"),
+    path("", views.AccountingWorkspaceView.as_view(), name="overview"),
+    path(
+        "chart/",
+        views.SectionRedirectView.as_view(section="accounts"),
+        name="chart",
+    ),
+    path(
+        "journals/",
+        views.SectionRedirectView.as_view(section="journal"),
+        name="journal-list",
+    ),
     path("journals/<int:pk>/", views.JournalDetailView.as_view(), name="journal-detail"),
-    path("control/", views.ControlTieView.as_view(), name="control"),
-    path("opening/", views.OpeningBalanceListView.as_view(), name="opening-list"),
+    path(
+        "control/",
+        views.SectionRedirectView.as_view(section="book-checks"),
+        name="control",
+    ),
+    path(
+        "opening/",
+        views.SectionRedirectView.as_view(section="starting-balances"),
+        name="opening-list",
+    ),
     path("opening/new/", views.OpeningBalanceCreateView.as_view(), name="opening-create"),
-    path("bills/", views.VendorBillListView.as_view(), name="bill-list"),
+    path(
+        "bills/",
+        views.SectionRedirectView.as_view(section="vendor-bills"),
+        name="bill-list",
+    ),
     path("bills/new/", views.VendorBillCreateView.as_view(), name="bill-create"),
     path("bills/<int:pk>/", views.VendorBillDetailView.as_view(), name="bill-detail"),
-    path("banks/", views.BankAccountListView.as_view(), name="bank-list"),
+    path(
+        "banks/",
+        views.SectionRedirectView.as_view(section="banking"),
+        name="bank-list",
+    ),
     path("banks/new/", views.BankAccountCreateView.as_view(), name="bank-create"),
     path("banks/<int:pk>/", views.BankAccountDetailView.as_view(), name="bank-detail"),
     path(
@@ -25,7 +49,7 @@ urlpatterns = [
         views.BankStatementDetailView.as_view(),
         name="statement-detail",
     ),
-    path("reports/", report_views.ReportIndexView.as_view(), name="report-index"),
+    path("reports/", views.ReportsRedirectView.as_view(), name="report-index"),
     path(
         "reports/income/",
         report_views.IncomeStatementView.as_view(),
@@ -45,9 +69,21 @@ urlpatterns = [
         report_views.DepositRegisterView.as_view(),
         name="report-deposits",
     ),
-    path("closing/", views.ClosingView.as_view(), name="closing"),
-    path("owner/", views.OwnerTransactionListView.as_view(), name="owner-list"),
-    path("exports/", views.ExportIndexView.as_view(), name="export-index"),
+    path(
+        "closing/",
+        views.SectionRedirectView.as_view(section="period-close"),
+        name="closing",
+    ),
+    path(
+        "owner/",
+        views.SectionRedirectView.as_view(section="owner-money"),
+        name="owner-list",
+    ),
+    path(
+        "exports/",
+        views.SectionRedirectView.as_view(section="accountant-exports"),
+        name="export-index",
+    ),
     path(
         "exports/journal.csv",
         views.JournalExportView.as_view(),

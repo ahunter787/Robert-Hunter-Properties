@@ -1,9 +1,11 @@
 {% extends "base.html" %}
+{% load accounting_tabs %}
 {% load rhp_format %}
 
 {% block title %}{{ bank.name }} — RHP{% endblock %}
 
 {% block content %}
+  {% accounting_tabs "banking" %}
   <div class="mx-auto w-full max-w-4xl space-y-6">
     <div>
       <p class="rhp-eyebrow"><a href="{% url 'accounting:bank-list' %}" class="underline-offset-2 hover:underline">Bank accounts</a></p>

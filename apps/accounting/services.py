@@ -355,32 +355,76 @@ def post_application(application, *, actor=None) -> JournalEntry | None:
     )
 
 
-def unposted_count() -> int:
-    """How many existing source events have no journal yet."""
+def _missing_events():
+    """Yield ``(source_key, post_callable)`` for every event with no journal yet."""
     from apps.ledger.models import Charge, FundsApplication, Payment, PaymentKind, PaymentStatus
 
-    missing = 0
-    missing += sum(
-        1
-        for charge in Charge.objects.all()
-        if not JournalEntry.objects.filter(source_key=f"charge:{charge.pk}:created").exists()
-    )
-    for payment in Payment.objects.all():
+    for charge in Charge.objects.select_related("lease__unit__property", "adjusts").order_by("pk"):
+        yield f"charge:{charge.pk}:created", lambda charge=charge: post_charge(charge)
+
+    for payment in Payment.objects.select_related("lease__unit__property").order_by("pk"):
         if payment.kind == PaymentKind.REVERSAL:
-            key = f"payment:{payment.reverses_id}:reversed"
+            original = payment.reverses
+            if original is None:
+                continue
+            yield (
+                f"payment:{original.pk}:reversed",
+                lambda original=original: post_payment(original, transition="reversed"),
+            )
         elif payment.status == PaymentStatus.CLEARED:
-            key = f"payment:{payment.pk}:recorded"
-        else:
-            continue
-        if not JournalEntry.objects.filter(source_key=key).exists():
-            missing += 1
-    for application in FundsApplication.objects.all():
+            yield (
+                f"payment:{payment.pk}:recorded",
+                lambda payment=payment: post_payment(payment, transition="recorded"),
+            )
+
+    for application in FundsApplication.objects.select_related(
+        "lease__unit__property", "source_charge", "reverses"
+    ).order_by("pk"):
         transition = "released" if application.reverses_id else "applied"
-        if not JournalEntry.objects.filter(
-            source_key=f"application:{application.pk}:{transition}"
-        ).exists():
-            missing += 1
-    return missing
+        yield (
+            f"application:{application.pk}:{transition}",
+            lambda application=application: post_application(application),
+        )
+
+
+def pending_counts() -> dict:
+    """How many existing source events have no journal yet, by kind."""
+    counts = {"charges": 0, "payments": 0, "applications": 0}
+    for key, _post in _missing_events():
+        if JournalEntry.objects.filter(source_key=key).exists():
+            continue
+        kind = key.split(":", 1)[0]
+        counts[
+            {"charge": "charges", "payment": "payments", "application": "applications"}[kind]
+        ] += 1
+    counts["total"] = sum(counts.values())
+    return counts
+
+
+def unposted_count() -> int:
+    """How many existing source events have no journal yet."""
+    return pending_counts()["total"]
+
+
+def sync_pending(*, dry_run: bool = False) -> dict:
+    """Post every missing source event to the GL, idempotently.
+
+    The management command and the Book checks screen call this one function, so support and
+    the office cannot diverge. Re-running is a no-op because every journal has a unique key.
+    """
+    posted = already = skipped = 0
+    for key, post in _missing_events():
+        if JournalEntry.objects.filter(source_key=key).exists():
+            already += 1
+            continue
+        if dry_run:
+            posted += 1
+            continue
+        if post() is None:
+            skipped += 1
+        else:
+            posted += 1
+    return {"posted": posted, "already": already, "skipped": skipped}
 
 
 def trial_balance(*, as_of=None, property=None):

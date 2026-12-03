@@ -110,6 +110,11 @@ The point is a **shared primitive**: future list rows use the same grid instead 
 again, future disclosure controls use the same native pattern instead of inventing another anchor, and
 peer actions use the same bar instead of a button/link mixture.
 
-Accounting's top tab strip still navigates to separate pages. Converting it to in-page section
-switching is a separate, later change; this document only defines the row, disclosure and action
-primitives it will use.
+## 5. Accounting section switching
+
+The accounting workspace (E20, [ADR-039](../decisions/ADR-039-accounting-workspace-and-reports.md)) is the
+declared pattern for section switching: one canonical URL `/manage/accounting/?section=<name>` renders a
+persistent header, section strip and the selected section; the strip is links with `aria-current="page"`,
+never fake ARIA tabs, so it works without JavaScript. Old section URLs redirect with their query strings.
+Drill-downs and forms keep their own URLs and render the same shell with the parent section marked. A new
+accounting section must render through the shell rather than becoming another standalone page.

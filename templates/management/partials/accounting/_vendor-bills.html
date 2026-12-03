@@ -1,0 +1,37 @@
+{% load rhp_format %}
+<div class="space-y-4">
+  <div class="flex flex-wrap items-end justify-between gap-3">
+    <div>
+      <h2 class="text-lg font-semibold">Vendor bills</h2>
+      <p class="mt-1 text-sm text-ink-muted">Bills record the expense and what RHP owes; paying one reduces the payable through undeposited funds, which the bank statement then clears.</p>
+    </div>
+    <a href="{% url 'accounting:bill-create' %}" class="rhp-btn rhp-btn-primary">Record a bill</a>
+  </div>
+  <div class="rhp-card overflow-x-auto">
+    <table class="rhp-table">
+      <thead><tr><th>Property</th><th>Description</th><th>Vendor</th><th>Received</th><th>Due</th><th class="text-right">Amount</th><th class="text-right">Balance</th></tr></thead>
+      <tbody>
+        {% for bill in page_obj %}
+          <tr>
+            <td>{{ bill.property.name }}</td>
+            <td><a class="rhp-link" href="{% url 'accounting:bill-detail' bill.pk %}">{{ bill.description }}</a></td>
+            <td>{{ bill.vendor.name|default:"—" }}</td>
+            <td>{{ bill.received_on|date:"M j, Y" }}</td>
+            <td>{{ bill.due_date|date:"M j, Y" }}</td>
+            <td class="text-right">{{ bill.amount|money }}</td>
+            <td class="text-right {% if bill.balance %}money-owed{% endif %}">{{ bill.balance|money }}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="7" class="text-ink-muted">No vendor bills yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if page_obj.has_other_pages %}
+    <p class="text-sm text-ink-muted">
+      Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}.
+      {% if page_obj.has_previous %}<a class="rhp-link" href="?section=vendor-bills&page={{ page_obj.previous_page_number }}">Previous</a>{% endif %}
+      {% if page_obj.has_next %}<a class="rhp-link" href="?section=vendor-bills&page={{ page_obj.next_page_number }}">Next</a>{% endif %}
+    </p>
+  {% endif %}
+</div>

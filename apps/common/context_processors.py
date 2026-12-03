@@ -55,6 +55,8 @@ def portal_navigation(request):
         active = "announcements"
     if namespace == "reports" and name == "search":
         active = "search"
+    if namespace == "accounting" and name.startswith("report-"):
+        active = "reports"
 
     if user.is_manager_or_above:
         groups = [

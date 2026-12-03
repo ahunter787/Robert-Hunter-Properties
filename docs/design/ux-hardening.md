@@ -110,8 +110,8 @@ read as a green panel on hover. The fixes are in the shared primitives rather th
 - the rules are recorded in [layout-primitives.md](layout-primitives.md), [principles.md](principles.md)
   and the new `.agents/skills/rhp-live-ui` skill.
 
-The accounting tab strip still navigates between pages; converting it to in-page section switching is a
-separate design step and was explicitly deferred.
+The accounting tab strip deferred here was refocused by E20: the accounting workspace now switches
+sections in place and Reports is a single main-navigation hub (ADR-039).
 
 ## What this did not change
 

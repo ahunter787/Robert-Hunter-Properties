@@ -10,13 +10,31 @@
       <p class="mt-2 text-sm text-ink-muted">Each report reads the ledger and portfolio as they stand at the chosen date. Nothing here is stored; download the CSV and it carries the same figures and filters.</p>
       <p class="mt-3 text-sm text-ink-muted">Looking for one record? <a class="rhp-link" href="{% url 'reports:search' %}">Search tenants, properties, units and leases</a>.</p>
     </div>
-    <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-      {% for slug, title, description in reports %}
-        <a class="rhp-card block" href="{% url 'reports:report' slug %}">
-          <span class="font-medium">{{ title }}</span>
-          <span class="mt-1 block text-sm text-ink-muted">{{ description }}</span>
-        </a>
-      {% endfor %}
-    </div>
+    <section aria-labelledby="operations-reports">
+      <h2 id="operations-reports" class="text-sm font-semibold">Operations</h2>
+      <div class="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {% for slug, title, description in reports %}
+          <a class="rhp-card block" href="{% url 'reports:report' slug %}">
+            <span class="font-medium">{{ title }}</span>
+            <span class="mt-1 block text-sm text-ink-muted">{{ description }}</span>
+          </a>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section aria-labelledby="financial-reports">
+      <h2 id="financial-reports" class="text-sm font-semibold">Financial statements</h2>
+      <p class="mt-1 text-sm text-ink-muted">Read from the general ledger. Each statement has its own date or period controls and a CSV download.</p>
+      <div class="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {% for title, description, url_name in financial_reports %}
+          <a class="rhp-card block" href="{% url url_name %}">
+            <span class="font-medium">{{ title }}</span>
+            <span class="mt-1 block text-sm text-ink-muted">{{ description }}</span>
+          </a>
+        {% endfor %}
+      </div>
+    </section>
+
+    <p class="text-sm text-ink-muted">Need the journal itself for the accountant? <a class="rhp-link" href="{% url 'accounting:export-index' %}">Accountant exports</a>.</p>
   </div>
 {% endblock %}

@@ -26,6 +26,41 @@ REPORT_INDEX = [
 ]
 
 
+FINANCIAL_REPORTS = [
+    (
+        "Income statement",
+        "Revenue, expenses and net for a period.",
+        "accounting:report-income",
+    ),
+    (
+        "Balance sheet",
+        "Assets, liabilities, equity and current earnings at a date.",
+        "accounting:report-balance-sheet",
+    ),
+    (
+        "Cash flow",
+        "Bank and undeposited-funds movement by category.",
+        "accounting:report-cash-flow",
+    ),
+    (
+        "Schedule E summary",
+        "Income and expense lines grouped into proposed Schedule E lines.",
+        "accounting:report-schedule-e",
+    ),
+    (
+        "AR aging",
+        "Open tenant charges at a chosen date, with the AR control reconciliation.",
+        "accounting:report-ar-aging",
+    ),
+    ("AP aging", "Unpaid vendor bills by due date.", "accounting:report-ap-aging"),
+    (
+        "Security deposit register",
+        "What is held per tenancy and the entries behind it.",
+        "accounting:report-deposits",
+    ),
+]
+
+
 def _date(value, fallback):
     try:
         return dt.date.fromisoformat(value)
@@ -78,7 +113,11 @@ class ReportIndexView(ManagerRequiredMixin, View):
     template_name = "reports/index.html"
 
     def get(self, request):
-        return render(request, self.template_name, {"reports": REPORT_INDEX})
+        return render(
+            request,
+            self.template_name,
+            {"reports": REPORT_INDEX, "financial_reports": FINANCIAL_REPORTS},
+        )
 
 
 class ReportView(ManagerRequiredMixin, View):

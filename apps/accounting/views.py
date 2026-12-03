@@ -6,58 +6,13 @@ same tenancy facts; a tenant sees their statement, not the books.
 
 from django.core.exceptions import ValidationError
 from django.shortcuts import redirect, render
+from django.urls import reverse
 from django.views import View
-from django.views.generic import DetailView, ListView, TemplateView
+from django.views.generic import DetailView
 
-from apps.accounting import services
-from apps.accounting.models import ChartAccount, JournalEntry
-from apps.accounts.permissions import ManagerRequiredMixin
-
-
-class AccountingOverviewView(ManagerRequiredMixin, TemplateView):
-    template_name = "management/accounting_overview.html"
-
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        rows = services.trial_balance()
-        context["rows"] = rows
-        context["debit_total"] = sum((row["debit"] for row in rows), services.ZERO)
-        context["credit_total"] = sum((row["credit"] for row in rows), services.ZERO)
-        context["tie"] = services.ar_control_tie()
-        context["unposted"] = services.unposted_count()
-        context["journal_count"] = JournalEntry.objects.count()
-        context["account_count"] = ChartAccount.objects.filter(is_active=True).count()
-        return context
-
-
-class ChartAccountListView(ManagerRequiredMixin, ListView):
-    template_name = "management/accounting_chart.html"
-    context_object_name = "accounts"
-
-    def get_queryset(self):
-        return ChartAccount.objects.prefetch_related("mappings").order_by("code")
-
-
-class JournalListView(ManagerRequiredMixin, ListView):
-    template_name = "management/accounting_journal_list.html"
-    context_object_name = "entries"
-    paginate_by = 50
-
-    def get_queryset(self):
-        entries = JournalEntry.objects.select_related(
-            "lease__unit__property", "property"
-        ).prefetch_related("lines__account")
-        search = self.request.GET.get("q", "").strip()
-        if search:
-            entries = entries.filter(source_key__icontains=search) | entries.filter(
-                event_type__icontains=search
-            )
-        return entries.order_by("-posted_on", "-pk")
-
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        context["search"] = self.request.GET.get("q", "").strip()
-        return context
+from apps.accounting import services, workspace
+from apps.accounting.models import JournalEntry
+from apps.accounts.permissions import ADMIN_ROLES, ManagerRequiredMixin
 
 
 class JournalDetailView(ManagerRequiredMixin, DetailView):
@@ -68,28 +23,6 @@ class JournalDetailView(ManagerRequiredMixin, DetailView):
         return JournalEntry.objects.select_related(
             "lease__unit__property", "property", "created_by"
         ).prefetch_related("lines__account")
-
-
-class ControlTieView(ManagerRequiredMixin, TemplateView):
-    template_name = "management/accounting_control.html"
-
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        context["tie"] = services.ar_control_tie()
-        context["rows"] = services.trial_balance()
-        return context
-
-
-class OpeningBalanceListView(ManagerRequiredMixin, ListView):
-    template_name = "management/accounting_opening_list.html"
-    context_object_name = "batches"
-
-    def get_queryset(self):
-        from apps.accounting.models import OpeningBalanceBatch
-
-        return OpeningBalanceBatch.objects.select_related("journal", "created_by").prefetch_related(
-            "lines__account"
-        )
 
 
 class OpeningBalanceCreateView(ManagerRequiredMixin, View):
@@ -141,26 +74,11 @@ class OpeningBalanceCreateView(ManagerRequiredMixin, View):
                 form.add_error(None, exc.messages[0])
             else:
                 messages.success(request, "Opening balances posted.")
-                return redirect("accounting:opening-list")
+                return redirect(f"{reverse('accounting:overview')}?section=starting-balances")
         return render(
             request,
             self.template_name,
             {"form": form, "formset": formset},
-        )
-
-
-class VendorBillListView(ManagerRequiredMixin, ListView):
-    template_name = "management/accounting_bill_list.html"
-    context_object_name = "bills"
-    paginate_by = 50
-
-    def get_queryset(self):
-        from apps.accounting.models import VendorBill
-
-        return (
-            VendorBill.objects.select_related("property", "vendor", "expense_account")
-            .prefetch_related("payments")
-            .order_by("due_date", "pk")
         )
 
 
@@ -257,16 +175,6 @@ class VendorBillDetailView(ManagerRequiredMixin, View):
         )
 
 
-class BankAccountListView(ManagerRequiredMixin, ListView):
-    template_name = "management/accounting_bank_list.html"
-    context_object_name = "accounts"
-
-    def get_queryset(self):
-        from apps.accounting.models import BankAccount
-
-        return BankAccount.objects.select_related("chart_account").filter(is_active=True)
-
-
 class BankAccountCreateView(ManagerRequiredMixin, View):
     template_name = "management/accounting_bank_form.html"
 
@@ -291,7 +199,7 @@ class BankAccountCreateView(ManagerRequiredMixin, View):
                 chart_account=form.cleaned_data["chart_account"],
             )
             messages.success(request, "Bank account added.")
-            return redirect("accounting:bank-list")
+            return redirect(f"{reverse('accounting:overview')}?section=banking")
         return render(request, self.template_name, {"form": form})
 
 
@@ -485,100 +393,6 @@ def _parse_date(value, fallback):
         return fallback
 
 
-class ClosingView(ManagerRequiredMixin, View):
-    template_name = "management/accounting_closing.html"
-
-    def get(self, request):
-        from django.utils import timezone
-
-        from apps.accounting.forms import ClosingForm
-
-        return render(
-            request,
-            self.template_name,
-            {"form": ClosingForm(initial={"as_of": timezone.localdate()})},
-        )
-
-    def post(self, request):
-        from django.contrib import messages
-
-        from apps.accounting.forms import ClosingForm
-
-        form = ClosingForm(request.POST)
-        if form.is_valid():
-            try:
-                journal = services.close_income_and_expense(
-                    as_of=form.cleaned_data["as_of"], actor=request.user
-                )
-            except ValidationError as exc:
-                form.add_error(None, exc.messages[0])
-            else:
-                messages.success(request, "Income and expense closed to equity.")
-                return redirect("accounting:journal-detail", pk=journal.pk)
-        return render(request, self.template_name, {"form": form})
-
-
-class OwnerTransactionListView(ManagerRequiredMixin, View):
-    template_name = "management/accounting_owner.html"
-
-    def _context(self, form=None):
-        from django.utils import timezone
-
-        from apps.accounting.forms import OwnerTransactionForm
-        from apps.accounting.models import OwnerTransaction
-
-        return {
-            "form": form or OwnerTransactionForm(initial={"date": timezone.localdate()}),
-            "transactions": OwnerTransaction.objects.select_related(
-                "bank_account", "journal"
-            ).order_by("-date", "-pk"),
-        }
-
-    def get(self, request):
-        return render(request, self.template_name, self._context())
-
-    def post(self, request):
-        from django.contrib import messages
-
-        from apps.accounting.forms import OwnerTransactionForm
-
-        form = OwnerTransactionForm(request.POST)
-        if form.is_valid():
-            try:
-                services.record_owner_transaction(
-                    form.cleaned_data["bank_account"],
-                    kind=form.cleaned_data["kind"],
-                    amount=form.cleaned_data["amount"],
-                    date=form.cleaned_data["date"],
-                    note=form.cleaned_data.get("note", ""),
-                    actor=request.user,
-                )
-            except ValidationError as exc:
-                form.add_error(None, exc.messages[0])
-            else:
-                messages.success(request, "Owner transaction recorded.")
-                return redirect("accounting:owner-list")
-        return render(request, self.template_name, self._context(form))
-
-
-class ExportIndexView(ManagerRequiredMixin, View):
-    template_name = "management/accounting_exports.html"
-
-    def get(self, request):
-        from django.utils import timezone
-
-        from apps.accounting.models import ExportBatch
-
-        return render(
-            request,
-            self.template_name,
-            {
-                "today": timezone.localdate(),
-                "batches": ExportBatch.objects.select_related("created_by")[:50],
-            },
-        )
-
-
 class JournalExportView(ManagerRequiredMixin, View):
     def get(self, request, kind):
         from django.http import HttpResponse
@@ -602,8 +416,144 @@ class JournalExportView(ManagerRequiredMixin, View):
             from django.contrib import messages
 
             messages.error(request, " ".join(exc.messages))
-            return redirect("accounting:export-index")
+            return redirect(f"{reverse('accounting:overview')}?section=accountant-exports")
         response = HttpResponse(content, content_type=content_type)
         response["Content-Disposition"] = f'attachment; filename="journal-{start}-{end}.{suffix}"'
         response["X-Export-Checksum"] = batch.checksum
         return response
+
+
+# --- the accounting workspace (E20, ADR-039) ---------------------------------
+
+
+class ReportsRedirectView(ManagerRequiredMixin, View):
+    """Accounting's old reports hub: one Reports destination now (ADR-039)."""
+
+    def get(self, request):
+        return redirect("reports:index", permanent=True)
+
+
+class SectionRedirectView(ManagerRequiredMixin, View):
+    """An old section URL keeps working: 302 to the canonical workspace section."""
+
+    section = "overview"
+
+    def get(self, request, *args, **kwargs):
+        params = request.GET.copy()
+        params["section"] = self.section
+        return redirect(f"{reverse('accounting:overview')}?{params.urlencode()}")
+
+
+class AccountingWorkspaceView(ManagerRequiredMixin, View):
+    """One shell, ten sections; only the tile changes."""
+
+    template_name = "management/accounting_workspace.html"
+
+    def get(self, request):
+        section = request.GET.get("section") or "overview"
+        if section not in workspace.SECTION_KEYS:
+            return redirect(f"{reverse('accounting:overview')}?section=overview")
+        context = workspace.section_context(section, request)
+        context.update(
+            {
+                "section": section,
+                "section_label": workspace.SECTION_LABELS[section],
+                "sections": workspace.SECTIONS,
+                "can_post_pending": request.user.role in ADMIN_ROLES,
+                "partial_template": f"management/partials/accounting/_{section}.html",
+            }
+        )
+        return render(request, self.template_name, context)
+
+    def post(self, request):
+        section = request.GET.get("section", "")
+        if section == "book-checks":
+            return self._post_pending(request)
+        if section == "owner-money":
+            return self._post_owner(request)
+        if section == "period-close":
+            return self._post_close(request)
+        return redirect(f"{reverse('accounting:overview')}?section=overview")
+
+    def _back(self, section):
+        return redirect(f"{reverse('accounting:overview')}?section={section}")
+
+    def _render_section(self, request, section, **overrides):
+        context = workspace.section_context(section, request)
+        context.update(
+            {
+                "section": section,
+                "section_label": workspace.SECTION_LABELS[section],
+                "sections": workspace.SECTIONS,
+                "can_post_pending": request.user.role in ADMIN_ROLES,
+                "partial_template": f"management/partials/accounting/_{section}.html",
+                **overrides,
+            }
+        )
+        return render(request, self.template_name, context)
+
+    def _post_pending(self, request):
+        from django.contrib import messages
+
+        from apps.audit.models import AuditAction
+        from apps.audit.services import record
+
+        if request.user.role not in ADMIN_ROLES:
+            from django.http import HttpResponseForbidden
+
+            return HttpResponseForbidden("Only an admin may post pending entries.")
+        counts = services.sync_pending()
+        record(
+            actor=request.user,
+            action=AuditAction.ACCOUNTING_SYNC_RUN,
+            summary=f"Posted {counts['posted']} pending accounting entries.",
+            posted=counts["posted"],
+            already=counts["already"],
+            skipped=counts["skipped"],
+        )
+        if counts["posted"]:
+            messages.success(request, f"{counts['posted']} pending entries posted to the books.")
+        else:
+            messages.info(request, "Nothing was waiting to be posted.")
+        return self._back("book-checks")
+
+    def _post_owner(self, request):
+        from django.contrib import messages
+
+        from apps.accounting.forms import OwnerTransactionForm
+
+        form = OwnerTransactionForm(request.POST)
+        if form.is_valid():
+            try:
+                services.record_owner_transaction(
+                    form.cleaned_data["bank_account"],
+                    kind=form.cleaned_data["kind"],
+                    amount=form.cleaned_data["amount"],
+                    date=form.cleaned_data["date"],
+                    note=form.cleaned_data.get("note", ""),
+                    actor=request.user,
+                )
+            except ValidationError as exc:
+                form.add_error(None, exc.messages[0])
+            else:
+                messages.success(request, "Owner transaction recorded.")
+                return self._back("owner-money")
+        return self._render_section(request, "owner-money", form=form)
+
+    def _post_close(self, request):
+        from django.contrib import messages
+
+        from apps.accounting.forms import ClosingForm
+
+        form = ClosingForm(request.POST)
+        if form.is_valid():
+            try:
+                journal = services.close_income_and_expense(
+                    as_of=form.cleaned_data["as_of"], actor=request.user
+                )
+            except ValidationError as exc:
+                form.add_error(None, exc.messages[0])
+            else:
+                messages.success(request, "Income and expense closed to equity.")
+                return redirect("accounting:journal-detail", pk=journal.pk)
+        return self._render_section(request, "period-close", form=form)

@@ -269,3 +269,26 @@ def test_the_index_links_to_search_without_a_second_box(client):
 
     assert reverse("reports:search") in body
     assert 'name="q"' not in body
+
+
+def test_the_hub_groups_operations_and_financial_statements(client):
+    client.force_login(make_manager())
+
+    body = client.get(reverse("reports:index")).content.decode()
+
+    assert "Operations" in body
+    assert "Financial statements" in body
+    assert "Rent roll" in body
+    assert "Income statement" in body
+
+
+def test_a_financial_statement_highlights_reports_in_the_navigation(client):
+    client.force_login(make_manager())
+
+    items = {
+        item["label"]: item["active"]
+        for item in client.get(reverse("accounting:report-income")).context["portal_nav"]
+    }
+
+    assert items["Reports"] is True
+    assert items["Accounting"] is False

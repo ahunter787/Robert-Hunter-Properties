@@ -1,8 +1,10 @@
 {% extends "base.html" %}
+{% load accounting_tabs %}
 
 {% block title %}Post opening balances — RHP{% endblock %}
 
 {% block content %}
+  {% accounting_tabs "starting-balances" %}
   <div class="mx-auto w-full max-w-3xl space-y-6">
     <div>
       <p class="rhp-eyebrow"><a href="{% url 'accounting:opening-list' %}" class="underline-offset-2 hover:underline">Opening balances</a></p>

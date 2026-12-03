@@ -5,6 +5,7 @@ database (transaction=True tests) can be brought back to the same chart without 
 accounts in each test.
 """
 
+from apps.accounting import labels
 from apps.accounting.models import AccountMapping, ChartAccount
 
 ACCOUNTS = [
@@ -69,6 +70,9 @@ def seed_defaults():
         )
         by_code[code] = account
     for event_key, code in MAPPINGS:
-        AccountMapping.objects.update_or_create(
+        mapping, _ = AccountMapping.objects.update_or_create(
             event_key=event_key, defaults={"account": by_code[code]}
         )
+        if not mapping.description:
+            mapping.description = labels.mapping_label(event_key)
+            mapping.save(update_fields=["description"])
