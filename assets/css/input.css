@@ -72,6 +72,10 @@
      spills into the gap and makes the columns look uneven. The tenant track takes the rest. */
   /* One toolbar per report: a compact filter segment on the left, the download segment
      on the right, the same height and the same corner radius. */
+  .accounting-tools { display: flex; flex-wrap: wrap; gap: .25rem; }
+  .accounting-tools a { padding: .35rem .6rem; border-radius: 8px; font-size: .8125rem; font-weight: 500; color: #52665d; }
+  .accounting-tools a:hover { background: #f2f6f4; }
+  .accounting-tools a[aria-current="page"] { background: #eef3f0; color: #163d32; font-weight: 600; }
   /* One accounting workspace: the section strip is part of the shell, not a page one-off. */
   .accounting-tabs { display: flex; overflow-x: auto; gap: .25rem; padding: .25rem; border: 1px solid #d5dfd9; border-radius: 12px; background: #fff; }
   .accounting-tabs a { padding: .5rem .75rem; border-radius: 8px; font-size: .875rem; font-weight: 500; color: #52665d; white-space: nowrap; }

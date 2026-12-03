@@ -1,0 +1,17 @@
+{% load rhp_format %}
+<div class="space-y-4">
+  <div>
+    <h2 class="text-lg font-semibold">Accounting tools</h2>
+    <p class="mt-1 text-sm text-ink-muted">The less frequent bookkeeping functions, kept out of the everyday tabs.</p>
+  </div>
+  <div class="grid gap-3 sm:grid-cols-2">
+    {% for key, label in tools %}{% if key != "owner-equity" or can_manage_tools %}
+      <a class="rhp-card block" href="?section={{ key }}">
+        <span class="font-medium">{{ label }}</span>
+        <span class="mt-1 block text-sm text-ink-muted">
+          {% if key == "chart" %}The categories money is classified into, and the rules that post to them.{% elif key == "opening" %}The starting position at cutover; posted once, audited, and rarely changed.{% elif key == "exports" %}Checksummed journal downloads for the accountant and the auditor.{% else %}Contributions and draws between the owner and the business.{% endif %}
+        </span>
+      </a>
+    {% endif %}{% endfor %}
+  </div>
+</div>

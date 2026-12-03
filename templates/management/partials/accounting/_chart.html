@@ -1,7 +1,7 @@
 <div class="space-y-4">
   <div>
-    <h2 class="text-lg font-semibold">Accounts</h2>
-    <p class="mt-1 text-sm text-ink-muted">Chart of accounts. System accounts may be renamed but not deleted; control accounts move only from kernel source events.</p>
+    <h2 class="text-lg font-semibold">Chart of accounts</h2>
+    <p class="mt-1 text-sm text-ink-muted">The categories money is classified into. System accounts may be renamed but not deleted; control accounts move only from kernel source events.</p>
   </div>
   <div class="rhp-card overflow-x-auto">
     <table class="rhp-table">
@@ -9,8 +9,8 @@
       <tbody>
         {% for account in accounts %}
           <tr>
-            <td>{{ account.code }}</td>
-            <td>{{ account.name }}</td>
+            <td><a class="rhp-link" href="{% url 'accounting:chart-account' account.code %}">{{ account.code }}</a></td>
+            <td><a class="rhp-link" href="{% url 'accounting:chart-account' account.code %}">{{ account.name }}</a></td>
             <td>{{ account.get_kind_display }}</td>
             <td>{{ account.get_normal_side_display }}</td>
             <td>{% if account.is_system %}<span class="rhp-badge">system</span>{% endif %}{% if account.is_control %}<span class="rhp-badge-warning">control</span>{% endif %}{% if not account.is_active %}<span class="rhp-badge-warning">inactive</span>{% endif %}</td>
@@ -22,7 +22,7 @@
   </div>
   <details class="rhp-card p-4 text-sm">
     <summary class="cursor-pointer font-medium">Technical mapping keys</summary>
-    <p class="mt-2 text-ink-muted">The internal keys behind each mapping, for support and the accountant.</p>
+    <p class="mt-2 text-ink-muted">The internal keys behind each mapping, for support and the accountant. Changing a mapping changes how future events are classified.</p>
     <table class="rhp-table mt-3">
       <thead><tr><th>Account</th><th>Internal key</th></tr></thead>
       <tbody>

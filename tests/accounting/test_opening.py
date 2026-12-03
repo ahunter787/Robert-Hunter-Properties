@@ -9,7 +9,7 @@ from django.utils import timezone
 from apps.accounting import services
 from apps.accounting.models import JournalEntry, OpeningBalanceBatch
 from apps.audit.models import AuditEvent
-from tests.factories import make_manager, make_property, make_tenant
+from tests.factories import make_admin, make_manager, make_property, make_tenant
 
 pytestmark = pytest.mark.django_db
 
@@ -82,12 +82,11 @@ def test_income_accounts_are_not_opening_accounts():
         )
 
 
-def test_a_manager_can_post_opening_balances_through_the_screen(client):
+def test_an_admin_can_post_opening_balances_through_the_screen(client):
     from apps.accounting.models import ChartAccount
 
     prop = make_property()
-    manager = make_manager(username="opening-manager")
-    client.force_login(manager)
+    client.force_login(make_admin(username="opening-admin"))
     bank = ChartAccount.objects.get(code="1110")
     equity = ChartAccount.objects.get(code="3070")
 
@@ -113,8 +112,7 @@ def test_a_manager_can_post_opening_balances_through_the_screen(client):
 def test_the_opening_screen_rejects_an_unbalanced_post(client):
     from apps.accounting.models import ChartAccount
 
-    manager = make_manager(username="opening-unbalanced-ui")
-    client.force_login(manager)
+    client.force_login(make_admin(username="opening-unbalanced-admin"))
     bank = ChartAccount.objects.get(code="1110")
     equity = ChartAccount.objects.get(code="3070")
 

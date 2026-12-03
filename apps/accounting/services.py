@@ -355,80 +355,226 @@ def post_application(application, *, actor=None) -> JournalEntry | None:
     )
 
 
-def _missing_events():
-    """Yield ``(source_key, post_callable)`` for every event with no journal yet."""
+def latest_close_date():
+    """The most recent period close, or ``None`` when nothing has been closed."""
+    return (
+        JournalEntry.objects.filter(event_type="closing")
+        .order_by("-posted_on")
+        .values_list("posted_on", flat=True)
+        .first()
+    )
+
+
+def _pending_candidates():
+    """Every source event with no journal yet, with what should happen to it.
+
+    ``expected`` says whether a journal is due at all: a receipt-sourced credit is already
+    in receivables, an uncleared payment is waiting, and a deposit that was not withheld has
+    nothing to post. Those are not errors and must never read as "the sync is behind".
+    """
+    from apps.accounting import labels
     from apps.ledger.models import Charge, FundsApplication, Payment, PaymentKind, PaymentStatus
 
+    def item(key, kind, posted_on, post, *, expected=True, reason="", waiting=False):
+        return {
+            "key": key,
+            "kind": kind,
+            "label": labels.source_label(key),
+            "posted_on": posted_on,
+            "post": post,
+            "expected": expected,
+            "reason": reason,
+            "waiting": waiting,
+        }
+
     for charge in Charge.objects.select_related("lease__unit__property", "adjusts").order_by("pk"):
-        yield f"charge:{charge.pk}:created", lambda charge=charge: post_charge(charge)
+        yield item(
+            f"charge:{charge.pk}:created",
+            "charges",
+            charge.due_date,
+            lambda charge=charge: post_charge(charge),
+        )
 
     for payment in Payment.objects.select_related("lease__unit__property").order_by("pk"):
         if payment.kind == PaymentKind.REVERSAL:
             original = payment.reverses
             if original is None:
+                yield item(
+                    f"payment:{payment.pk}:reversed",
+                    "payments",
+                    payment.payment_date,
+                    None,
+                    expected=False,
+                    reason="The payment this reverses is missing.",
+                )
                 continue
-            yield (
+            yield item(
                 f"payment:{original.pk}:reversed",
+                "payments",
+                original.payment_date,
                 lambda original=original: post_payment(original, transition="reversed"),
             )
         elif payment.status == PaymentStatus.CLEARED:
-            yield (
+            yield item(
                 f"payment:{payment.pk}:recorded",
+                "payments",
+                payment.payment_date,
                 lambda payment=payment: post_payment(payment, transition="recorded"),
+            )
+        else:
+            yield item(
+                f"payment:{payment.pk}:recorded",
+                "payments",
+                payment.payment_date,
+                None,
+                expected=False,
+                reason="Waiting for the payment to clear.",
+                waiting=True,
             )
 
     for application in FundsApplication.objects.select_related(
-        "lease__unit__property", "source_charge", "reverses"
+        "lease__unit__property", "source_charge", "source_deposit", "source_payment", "reverses"
     ).order_by("pk"):
         transition = "released" if application.reverses_id else "applied"
-        yield (
-            f"application:{application.pk}:{transition}",
+        key = f"application:{application.pk}:{transition}"
+        posted_on = (
+            application.created_at.date() if application.created_at else timezone.localdate()
+        )
+        if application.source_deposit_id:
+            if application.source_deposit.kind != "WITHHELD":
+                yield item(
+                    key,
+                    "applications",
+                    posted_on,
+                    None,
+                    expected=False,
+                    reason="The deposit was not withheld, so there is no journal.",
+                )
+                continue
+        elif application.source_payment_id:
+            yield item(
+                key,
+                "applications",
+                posted_on,
+                None,
+                expected=False,
+                reason="A credit from a receipt is already in receivables.",
+            )
+            continue
+        else:
+            source_charge = application.source_charge
+            if (
+                source_charge is None
+                or source_charge.kind != "OPENING"
+                or source_charge.direction != "DECREASE"
+            ):
+                yield item(
+                    key,
+                    "applications",
+                    posted_on,
+                    None,
+                    expected=False,
+                    reason="This application is not held tenant credit.",
+                )
+                continue
+        yield item(
+            key,
+            "applications",
+            posted_on,
             lambda application=application: post_application(application),
         )
 
 
-def pending_counts() -> dict:
-    """How many existing source events have no journal yet, by kind."""
-    counts = {"charges": 0, "payments": 0, "applications": 0}
-    for key, _post in _missing_events():
-        if JournalEntry.objects.filter(source_key=key).exists():
+def pending_summary(*, as_of=None) -> dict:
+    """Classify every source event that has no journal yet.
+
+    * *postable* — a journal is due and may be posted now;
+    * *blocked* — a journal is due but the event is dated on or before the latest close;
+    * *waiting* — nothing is due until the payment clears;
+    * *not needed* — the event is intentionally non-posting, with the reason.
+    """
+    latest = latest_close_date()
+    postable, blocked, waiting, not_needed = [], [], [], []
+    for candidate in _pending_candidates():
+        entry = dict(candidate)
+        post = entry.pop("post")
+        if JournalEntry.objects.filter(source_key=entry["key"]).exists():
             continue
-        kind = key.split(":", 1)[0]
-        counts[
-            {"charge": "charges", "payment": "payments", "application": "applications"}[kind]
-        ] += 1
-    counts["total"] = sum(counts.values())
-    return counts
+        if entry["expected"]:
+            if latest is not None and entry["posted_on"] <= latest:
+                blocked.append({**entry, "close_date": latest})
+            else:
+                postable.append({**entry, "post": post})
+        elif entry["waiting"]:
+            waiting.append(entry)
+        else:
+            not_needed.append(entry)
+    counts = {"charges": 0, "payments": 0, "applications": 0}
+    for entry in postable:
+        counts[entry["kind"]] += 1
+    counts["total"] = len(postable)
+    return {
+        "postable": postable,
+        "blocked": blocked,
+        "waiting": waiting,
+        "not_needed": not_needed,
+        "counts": counts,
+        "latest_close": latest,
+    }
+
+
+def pending_counts() -> dict:
+    """Postable events by kind. Non-posting applications are deliberately not counted."""
+    return pending_summary()["counts"]
 
 
 def unposted_count() -> int:
-    """How many existing source events have no journal yet."""
+    """How many source events are waiting to be posted (the actionable number)."""
     return pending_counts()["total"]
 
 
-def sync_pending(*, dry_run: bool = False) -> dict:
-    """Post every missing source event to the GL, idempotently.
+def sync_pending(*, dry_run: bool = False, summary: dict | None = None) -> dict:
+    """Post every *postable* source event to the GL, idempotently.
 
-    The management command and the Book checks screen call this one function, so support and
-    the office cannot diverge. Re-running is a no-op because every journal has a unique key.
+    Blocked (closed-period), waiting and intentionally non-posting events are never posted.
+    A duplicate key is treated as already posted; a posting failure is captured per event so
+    one bad row cannot abort the rest.
     """
-    posted = already = skipped = 0
-    for key, post in _missing_events():
-        if JournalEntry.objects.filter(source_key=key).exists():
-            already += 1
+    from django.db import IntegrityError
+
+    summary = summary or pending_summary()
+    counts = {
+        "posted": 0,
+        "already": 0,
+        "skipped": len(summary["not_needed"]),
+        "blocked": len(summary["blocked"]),
+        "failed": [],
+    }
+    for entry in summary["postable"]:
+        if JournalEntry.objects.filter(source_key=entry["key"]).exists():
+            counts["already"] += 1
             continue
         if dry_run:
-            posted += 1
+            counts["posted"] += 1
             continue
-        if post() is None:
-            skipped += 1
+        try:
+            posted = entry["post"]()
+        except IntegrityError:
+            counts["already"] += 1
+        except ValidationError as exc:
+            counts["failed"].append(
+                {"key": entry["key"], "label": entry["label"], "reason": "; ".join(exc.messages)}
+            )
         else:
-            posted += 1
-    return {"posted": posted, "already": already, "skipped": skipped}
+            if posted is None:
+                counts["skipped"] += 1
+            else:
+                counts["posted"] += 1
+    return counts
 
 
-def trial_balance(*, as_of=None, property=None):
-    """Every account's debit/credit activity up to ``as_of``, in code order."""
+def ledger_activity(*, as_of=None, property=None):
+    """Gross debit and credit movement per account up to ``as_of`` (not a trial balance)."""
     lines = JournalLine.objects.select_related("account", "entry")
     if as_of is not None:
         lines = lines.filter(entry__posted_on__lte=as_of)
@@ -443,6 +589,27 @@ def trial_balance(*, as_of=None, property=None):
         row["debit"] += line.debit
         row["credit"] += line.credit
     return [totals[code] for code in sorted(totals)]
+
+
+def trial_balance(*, as_of=None, property=None):
+    """Each account's ending balance on one side, in code order (a conventional trial balance).
+
+    Zero-net accounts are omitted; the totals balance by construction. Gross movement is
+    available from :func:`ledger_activity`, and is labelled as such wherever it is shown.
+    """
+    rows = []
+    for activity in ledger_activity(as_of=as_of, property=property):
+        net = activity["debit"] - activity["credit"]
+        if net == ZERO:
+            continue
+        rows.append(
+            {
+                "account": activity["account"],
+                "debit": net if net > ZERO else ZERO,
+                "credit": -net if net < ZERO else ZERO,
+            }
+        )
+    return rows
 
 
 def account_balance(code: str, *, as_of=None, property=None) -> Decimal:
@@ -475,14 +642,26 @@ def ar_control_tie(*, as_of=None, property=None):
 
     as_of = as_of or timezone.localdate()
     items = open_items(as_of, property=property)
-    subledger = (
-        items["total"] - items["unapplied"] + items["scheduled"] - items["credits_unapplied"]
-    )
-    control = net_tenant_receivable(as_of=as_of, property=property)
+    gross_subledger = items["total"] - items["unapplied"] + items["scheduled"]
+    credits_subledger = items["credits_unapplied"]
+    gross_control = account_balance("1200", as_of=as_of, property=property)
+    credits_control = account_balance("2400", as_of=as_of, property=property)
+    control = gross_control - credits_control
+    subledger = gross_subledger - credits_subledger
+
+    def side(gl, tenant):
+        return {
+            "control": gl.quantize(MONEY),
+            "subledger": tenant.quantize(MONEY),
+            "difference": (gl - tenant).quantize(MONEY),
+        }
+
     return {
         "control": control.quantize(MONEY),
         "subledger": subledger.quantize(MONEY),
         "difference": (control - subledger).quantize(MONEY),
+        "gross": side(gross_control, gross_subledger),
+        "credits": side(credits_control, credits_subledger),
     }
 
 
@@ -1157,3 +1336,99 @@ def close_income_and_expense(*, as_of, actor=None):
         lines=len(lines),
     )
     return journal
+
+
+# --- operator snapshots (E20 amendments) -------------------------------------
+
+
+def bank_snapshot(*, as_of=None):
+    """Book balances per bank account, and how much statement work is waiting."""
+    from apps.accounting.models import BankAccount, BankReconciliation, BankStatement, StatementLine
+
+    as_of = as_of or timezone.localdate()
+    rows = []
+    total = ZERO
+    for account in BankAccount.objects.filter(is_active=True).select_related("chart_account"):
+        balance = account_balance(account.chart_account.code, as_of=as_of)
+        total += balance
+        latest = account.statements.order_by("-period_end", "-pk").first()
+        reconciled = bool(
+            latest is not None and BankReconciliation.objects.filter(statement=latest).exists()
+        )
+        rows.append(
+            {
+                "account": account,
+                "balance": balance,
+                "latest": latest,
+                "reconciled": reconciled,
+                "unmatched": StatementLine.objects.filter(
+                    statement__bank_account=account, matched_journal_line__isnull=True
+                ).count(),
+            }
+        )
+    return {
+        "rows": rows,
+        "total": total.quantize(MONEY),
+        "awaiting": BankStatement.objects.filter(reconciliation__isnull=True).count(),
+        "unmatched": StatementLine.objects.filter(matched_journal_line__isnull=True).count(),
+    }
+
+
+def payables_snapshot(*, as_of=None):
+    """Unpaid vendor bills: total, due within a week, and already overdue."""
+    from apps.accounting.models import VendorBill
+
+    as_of = as_of or timezone.localdate()
+    week = as_of + timezone.timedelta(days=7)
+    open_bills = []
+    total = due_week = overdue = ZERO
+    for bill in VendorBill.objects.select_related("property", "vendor").prefetch_related(
+        "payments"
+    ):
+        balance = bill.balance
+        if balance <= ZERO:
+            continue
+        open_bills.append({"bill": bill, "balance": balance})
+        total += balance
+        if bill.due_date < as_of:
+            overdue += balance
+        elif bill.due_date <= week:
+            due_week += balance
+    return {
+        "bills": open_bills,
+        "count": len(open_bills),
+        "total": total.quantize(MONEY),
+        "due_week": due_week.quantize(MONEY),
+        "overdue": overdue.quantize(MONEY),
+    }
+
+
+def receivables_snapshot(*, as_of=None):
+    """The tenant-ledger comparison, including gross receivables and held credits."""
+    return ar_control_tie(as_of=as_of)
+
+
+def overview_snapshot(*, as_of=None):
+    """Everything the operator-first Overview shows, all derived from existing records."""
+    as_of = as_of or timezone.localdate()
+    rows = trial_balance(as_of=as_of)
+    debit = sum((row["debit"] for row in rows), ZERO)
+    credit = sum((row["credit"] for row in rows), ZERO)
+    banks = bank_snapshot(as_of=as_of)
+    receivables = receivables_snapshot(as_of=as_of)
+    payables = payables_snapshot(as_of=as_of)
+    pending = pending_summary(as_of=as_of)
+    return {
+        "as_of": as_of,
+        "banks": banks,
+        "receivables": receivables,
+        "payables": payables,
+        "undeposited": account_balance("1450", as_of=as_of),
+        "pending": pending,
+        "balanced": debit == credit,
+        "trial_debit": debit,
+        "trial_credit": credit,
+        "tied": receivables["difference"] == ZERO
+        and receivables["gross"]["difference"] == ZERO
+        and receivables["credits"]["difference"] == ZERO,
+    }

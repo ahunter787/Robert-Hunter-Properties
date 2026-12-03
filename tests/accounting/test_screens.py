@@ -33,12 +33,14 @@ def test_a_manager_can_read_the_accounting_overview_and_control():
 
     overview = client.get(reverse("accounting:overview"))
     assert overview.status_code == 200
-    assert overview.context["tie"]["difference"] == Decimal("0.00")
-    assert overview.context["journal_count"] == 1
+    snapshot = overview.context["overview"]
+    assert snapshot["receivables"]["difference"] == Decimal("0.00")
+    assert snapshot["balanced"] is True
+    assert snapshot["pending"]["counts"]["total"] == 0
     assert b"Common tasks" in overview.content
-    assert b"Trial balance" in overview.content
+    assert b"Tenant receivables" in overview.content
     assert b"Record a vendor bill" in overview.content
-    for section in ("book-checks", "accounts", "journal"):
+    for section in ("bookkeeping", "chart", "transactions"):
         assert client.get(reverse("accounting:overview") + f"?section={section}").status_code == 200
     # The old URLs still work, through the section redirects.
     assert client.get(reverse("accounting:control"), follow=True).status_code == 200

@@ -25,15 +25,17 @@
    statements*; accounting loses its Reports tab, header button and hub. `accounting:report-index`
    redirects permanently. Report pages and CSV downloads keep their URLs.
 2. **One accounting workspace** — a persistent header and section strip at
-   `/manage/accounting/?section=`. Sections: Overview, Journal, Accounts, Book checks, Starting balances,
-   Vendor bills, Banking, Accountant exports, Owner money, Period close. Old section URLs redirect with
-   their query strings; drill-downs and forms keep their own URLs inside the same shell.
-3. **Book checks** — the trial balance, the tenant-accounts comparison and the pending-events count in one
-   place, with **Post pending entries** (dry run, then confirm) for Admin and above, audited. A remaining
-   difference is explained, never adjusted.
-4. **Plain language** — human journal and mapping labels, raw identifiers behind a *Technical details*
-   disclosure, corrected copy, and the tab names *Journal*, *Accounts*, *Book checks*, *Starting balances*,
-   *Banking*, *Accountant exports*, *Owner money*, *Period close*.
+   `/manage/accounting/?section=`. Six primary sections: **Overview, Transactions, Vendor bills, Banking,
+   Bookkeeping, Tools**; Tools holds **Chart of accounts, Opening balances, Accountant exports, Owner
+   equity**. Old section names and old URLs redirect with their query strings; drill-downs and forms keep
+   their own URLs inside the same shell.
+3. **Bookkeeping** — a three-line Tenant ledger reconciliation (gross receivable, held credits, net), the
+   trial balance state, bank reconciliation state, classified pending entries and the period close.
+   **Post pending entries** is Admin-only, audited and idempotent; closed-period events are blocked; the
+   closing entry is posted by an administrator after the checklist.
+4. **Plain language with accounting terms** — *Chart of accounts*, *Journal entries*, *Opening balances*,
+   *Owner equity*, *Bank reconciliation*, *Bookkeeping*; human journal and mapping labels, raw identifiers
+   behind a *Technical details* disclosure.
 5. **E19 unchanged** — Owner money stays Manager-visible; the confidentiality boundary remains E19's open
    question and is recorded in the audit.
 
@@ -50,3 +52,24 @@ pending-events action (dry run writes nothing; a second post is a no-op; non-adm
 absent of raw keys outside a disclosure, and the one Reports entry point. Browser inspection at 1440px and
 390px, screenshots under `docs/design/artifacts/e20-accounting-review/`, then the full gate and the
 ecosystem sync/verify.
+
+## Revision — the industry review (December 2026)
+
+The owner commissioned an independent review of the same page and of the E20 plan. The claims were
+checked against this repository before being accepted:
+
+| Claim | Result |
+| --- | --- |
+| The trial balance shows gross activity, not ending balances | **True.** `trial_balance()` sums every line. The net ending balances are $35,225 on each side in the dev data — the review's figures exactly. |
+| A pending entry is shown with no explanation, and the sync cannot clear it | **True.** The visible "1 unposted event" is a credit application that `post_application()` intentionally never posts (a receipt-sourced credit is already in receivables). Counting it as pending made the warning permanent. |
+| Posting pending entries cannot change the AR difference (E20's acceptance criterion) | **The review is right, E20 was wrong.** A missing rent charge is precisely the difference; posting it resolves it. The invariant is "no invented balancing entries", not "no change". |
+| AR aging ($10,600) disagreed with the GL ($33,225) | **Not reproducible.** Different datasets. Current dev reconciles exactly: 23,425 open + 11,000 scheduled − 1,200 unapplied − 200 held credits = 33,025 net. A same-scope test now guards it. |
+| Managers need a per-property pending scope | RHP is a single owner-operator; accounting has no property scoping. Recorded as an assumption, not implemented. |
+| Vendor bills should flag NNN recoverability; a business-transaction view is wanted | Deferred — both add data semantics or a second view; recorded as E10 follow-ups. |
+
+Amendments adopted: six primary sections (Overview, Transactions, Vendor bills, Banking, Bookkeeping,
+Tools) instead of ten equal tabs; the review's accounting vocabulary (Chart of accounts, Journal entries,
+Opening balances, Owner equity, Bookkeeping); an operator-first Overview built from money and outstanding
+work; a net trial balance moved to Reports; a three-line Tenant ledger reconciliation; pending events
+classified by cause; closed-period blocking; Admin-only opening balances, closing and owner equity; and a
+read-only account detail page. See ADR-039's revision and the [audit](../design/accounting-audit.md).

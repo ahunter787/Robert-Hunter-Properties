@@ -51,3 +51,25 @@ owner to run `manage.py accounting_sync` because no screen offered the action.
 - Two migrations: the audit action and account-mapping descriptions. No money arithmetic changes.
 - New tests for section switching, redirects, labels, and the audited pending-events action.
 - The live-UI primitives document records the pattern; the previous "later design task" note is closed.
+
+## Revision — industry review amendments
+
+An independent review (owner-commissioned, December 2026) agreed with the Reports decision and the
+shared shell, and corrected four points that are now part of this decision:
+
+1. **Six sections, not ten equal tabs.** Overview · Transactions · Vendor bills · Banking · Bookkeeping ·
+   Tools. Tools holds Chart of accounts, Opening balances, Accountant exports and Owner equity. Every
+   existing function stays reachable.
+2. **The Overview is operator-first.** Money (bank book balances, tenant receivables, unpaid vendor bills,
+   undeposited funds) and outstanding work (reconciliation, pending entries, bills due) replace the journal,
+   account, unposted and AR-control counters; the trial balance moves to Reports.
+3. **The trial balance is net.** `trial_balance()` now returns each account's ending balance on one side;
+   the gross movement view is `ledger_activity()` and appears as a labelled disclosure on the report.
+4. **Posting safeguards.** Pending events are classified (postable, not needed, waiting, blocked, failed);
+   events dated on or before the latest closing journal are never auto-posted; posting is per-event atomic,
+   catches duplicate keys, and may legitimately resolve a TENANT ledger difference — it must never invent
+   balancing entries. The tenant reconciliation shows gross receivables and held credits separately.
+
+Authorization is tightened with it: Admin+ creates opening balances, posts the close and sees Owner equity;
+Manager keeps read access to Bookkeeping and every operational report. E19 remains the production
+dependency for ownership/tax confidentiality.

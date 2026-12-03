@@ -5,7 +5,6 @@
   </div>
   <form method="get" class="report-toolbar" action="{% url 'accounting:export-journal-csv' %}">
     <div class="report-segment">
-      <input type="hidden" name="section" value="accountant-exports">
       <label class="rhp-label">From <input class="rhp-field" type="date" name="start" value="{{ today|date:'Y-m-d' }}"></label>
       <label class="rhp-label">To <input class="rhp-field" type="date" name="end" value="{{ today|date:'Y-m-d' }}"></label>
       <button class="rhp-btn rhp-btn-primary" formaction="{% url 'accounting:export-journal-csv' %}">Download CSV</button>

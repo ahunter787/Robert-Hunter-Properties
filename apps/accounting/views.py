@@ -5,14 +5,15 @@ same tenancy facts; a tenant sees their statement, not the books.
 """
 
 from django.core.exceptions import ValidationError
+from django.http import HttpResponseForbidden
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.views import View
 from django.views.generic import DetailView
 
 from apps.accounting import services, workspace
-from apps.accounting.models import JournalEntry
-from apps.accounts.permissions import ADMIN_ROLES, ManagerRequiredMixin
+from apps.accounting.models import ChartAccount, JournalEntry, JournalLine
+from apps.accounts.permissions import ADMIN_ROLES, AdminRequiredMixin, ManagerRequiredMixin
 
 
 class JournalDetailView(ManagerRequiredMixin, DetailView):
@@ -25,7 +26,7 @@ class JournalDetailView(ManagerRequiredMixin, DetailView):
         ).prefetch_related("lines__account")
 
 
-class OpeningBalanceCreateView(ManagerRequiredMixin, View):
+class OpeningBalanceCreateView(AdminRequiredMixin, View):
     template_name = "management/accounting_opening_form.html"
 
     def get(self, request):
@@ -445,52 +446,62 @@ class SectionRedirectView(ManagerRequiredMixin, View):
 
 
 class AccountingWorkspaceView(ManagerRequiredMixin, View):
-    """One shell, ten sections; only the tile changes."""
+    """One shell, six sections and four Tools pages; only the tile changes."""
 
     template_name = "management/accounting_workspace.html"
 
-    def get(self, request):
-        section = request.GET.get("section") or "overview"
-        if section not in workspace.SECTION_KEYS:
-            return redirect(f"{reverse('accounting:overview')}?section=overview")
+    def _admin(self, request):
+        return request.user.role in ADMIN_ROLES
+
+    def _context(self, request, section, **overrides):
         context = workspace.section_context(section, request)
         context.update(
             {
                 "section": section,
                 "section_label": workspace.SECTION_LABELS[section],
-                "sections": workspace.SECTIONS,
-                "can_post_pending": request.user.role in ADMIN_ROLES,
-                "partial_template": f"management/partials/accounting/_{section}.html",
-            }
-        )
-        return render(request, self.template_name, context)
-
-    def post(self, request):
-        section = request.GET.get("section", "")
-        if section == "book-checks":
-            return self._post_pending(request)
-        if section == "owner-money":
-            return self._post_owner(request)
-        if section == "period-close":
-            return self._post_close(request)
-        return redirect(f"{reverse('accounting:overview')}?section=overview")
-
-    def _back(self, section):
-        return redirect(f"{reverse('accounting:overview')}?section={section}")
-
-    def _render_section(self, request, section, **overrides):
-        context = workspace.section_context(section, request)
-        context.update(
-            {
-                "section": section,
-                "section_label": workspace.SECTION_LABELS[section],
-                "sections": workspace.SECTIONS,
-                "can_post_pending": request.user.role in ADMIN_ROLES,
+                "tabs": workspace.TABS,
+                "active_tab": workspace.TAB_FOR_SECTION[section],
+                "tools": workspace.TOOLS,
+                "is_tool_section": section in workspace.TOOL_SECTION_KEYS,
+                "can_post_pending": self._admin(request),
+                "can_close": self._admin(request),
+                "can_manage_tools": self._admin(request),
                 "partial_template": f"management/partials/accounting/_{section}.html",
                 **overrides,
             }
         )
-        return render(request, self.template_name, context)
+        return context
+
+    def get(self, request):
+        section = request.GET.get("section") or "overview"
+        if section in workspace.ALIASES:
+            params = request.GET.copy()
+            params["section"] = workspace.ALIASES[section]
+            return redirect(f"{reverse('accounting:overview')}?{params.urlencode()}")
+        if section not in workspace.SECTION_KEYS:
+            return redirect(f"{reverse('accounting:overview')}?section=overview")
+        if section == "owner-equity" and not self._admin(request):
+            return HttpResponseForbidden("Owner equity is restricted to administrators.")
+        return render(request, self.template_name, self._context(request, section))
+
+    def post(self, request):
+        section = request.GET.get("section", "")
+        if section in workspace.ALIASES:
+            params = request.GET.copy()
+            params["section"] = workspace.ALIASES[section]
+            return redirect(f"{reverse('accounting:overview')}?{params.urlencode()}")
+        if section == "bookkeeping":
+            action = request.POST.get("action", "")
+            if action == "post-pending":
+                return self._post_pending(request)
+            if action == "close":
+                return self._post_close(request)
+        if section == "owner-equity":
+            return self._post_owner(request)
+        return redirect(f"{reverse('accounting:overview')}?section=overview")
+
+    def _back(self, section):
+        return redirect(f"{reverse('accounting:overview')}?section={section}")
 
     def _post_pending(self, request):
         from django.contrib import messages
@@ -498,9 +509,7 @@ class AccountingWorkspaceView(ManagerRequiredMixin, View):
         from apps.audit.models import AuditAction
         from apps.audit.services import record
 
-        if request.user.role not in ADMIN_ROLES:
-            from django.http import HttpResponseForbidden
-
+        if not self._admin(request):
             return HttpResponseForbidden("Only an admin may post pending entries.")
         counts = services.sync_pending()
         record(
@@ -510,18 +519,34 @@ class AccountingWorkspaceView(ManagerRequiredMixin, View):
             posted=counts["posted"],
             already=counts["already"],
             skipped=counts["skipped"],
+            blocked=counts["blocked"],
+            failed=len(counts["failed"]),
         )
         if counts["posted"]:
             messages.success(request, f"{counts['posted']} pending entries posted to the books.")
         else:
             messages.info(request, "Nothing was waiting to be posted.")
-        return self._back("book-checks")
+        if counts["blocked"]:
+            messages.warning(
+                request,
+                f"{counts['blocked']} entr{'y is' if counts['blocked'] == 1 else 'ies are'} "
+                "dated on or before the last period close and were not posted.",
+            )
+        if counts["failed"]:
+            messages.error(
+                request,
+                f"{len(counts['failed'])} entr{'y' if len(counts['failed']) == 1 else 'ies'} "
+                "could not be posted; see Bookkeeping.",
+            )
+        return self._back("bookkeeping")
 
     def _post_owner(self, request):
         from django.contrib import messages
 
         from apps.accounting.forms import OwnerTransactionForm
 
+        if not self._admin(request):
+            return HttpResponseForbidden("Owner equity is restricted to administrators.")
         form = OwnerTransactionForm(request.POST)
         if form.is_valid():
             try:
@@ -537,14 +562,20 @@ class AccountingWorkspaceView(ManagerRequiredMixin, View):
                 form.add_error(None, exc.messages[0])
             else:
                 messages.success(request, "Owner transaction recorded.")
-                return self._back("owner-money")
-        return self._render_section(request, "owner-money", form=form)
+                return self._back("owner-equity")
+        return render(
+            request,
+            self.template_name,
+            self._context(request, "owner-equity", form=form),
+        )
 
     def _post_close(self, request):
         from django.contrib import messages
 
         from apps.accounting.forms import ClosingForm
 
+        if not self._admin(request):
+            return HttpResponseForbidden("Only an administrator may close the period.")
         form = ClosingForm(request.POST)
         if form.is_valid():
             try:
@@ -556,4 +587,37 @@ class AccountingWorkspaceView(ManagerRequiredMixin, View):
             else:
                 messages.success(request, "Income and expense closed to equity.")
                 return redirect("accounting:journal-detail", pk=journal.pk)
-        return self._render_section(request, "period-close", form=form)
+        return render(
+            request,
+            self.template_name,
+            self._context(request, "bookkeeping", close_form=form),
+        )
+
+
+class ChartAccountDetailView(ManagerRequiredMixin, View):
+    """One account: what it is, what it holds, and the rules that post to it."""
+
+    template_name = "management/accounting_chart_detail.html"
+
+    def get(self, request, code):
+        from django.shortcuts import get_object_or_404
+
+        account = get_object_or_404(ChartAccount, code=code)
+        lines = (
+            JournalLine.objects.filter(account=account)
+            .select_related("entry")
+            .order_by("-entry__posted_on", "-pk")[:25]
+        )
+        return render(
+            request,
+            self.template_name,
+            {
+                "account": account,
+                "balance": services.account_balance(account.code),
+                "lines": lines,
+                "mappings": account.mappings.all(),
+                "active_tab": "tools",
+                "tabs": workspace.TABS,
+                "tools": workspace.TOOLS,
+            },
+        )

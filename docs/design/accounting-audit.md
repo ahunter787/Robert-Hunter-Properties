@@ -77,3 +77,26 @@ for the repairable half; E20 adds that action, audited and idempotent.
 - The owner's ChatGPT industry study, when supplied, is linked next to the references above.
 - The Reports hub stops at the seven statements; accountant exports deliberately remain in Accounting
   because they are a batch export with checksums, not a report.
+
+## Post-review verification
+
+An independent review of this workspace and the E20 plan was checked against the code:
+
+- **Trial balance.** Confirmed: the table summed gross debit and credit activity per account. Net ending
+  balances (the conventional presentation) are $35,225 on each side for the dev data. The report now shows
+  net balances, with gross activity behind a labelled disclosure.
+- **The pending entry.** Confirmed and explained: the visible unposted event was a credit application that
+  the posting service intentionally skips because the receipt is already in receivables. Pending events are
+  now classified by cause, and "not posted by design" is not an error.
+- **AR aging versus the GL.** Not reproducible on current data; the earlier figures were different scopes.
+  The sub-ledger and the GL reconcile exactly at the same date (open + scheduled − unapplied − held credits),
+  and a same-scope test now covers it.
+- **Posting can resolve a difference.** Accepted. A missing charge is the difference; posting it clears it.
+  The invariant is that no unsupported balancing entry may be created.
+- **Closed periods.** There was no closed-period concept beyond the closing journal. The policy is now:
+  nothing on or before the latest close is posted automatically; those events are listed for an explicit
+  decision. Reopening a period is out of scope.
+- **Scope.** Accounting is global (single owner-operator); per-property pending scope is recorded, not built.
+
+The review's "five primary tabs plus Tools" structure, its accounting vocabulary and its operator-first
+Overview are adopted; NNN-recoverable vendor bills and a separate business-transaction view are deferred.

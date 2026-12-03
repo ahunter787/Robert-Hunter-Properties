@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% load rhp_format %}
+
+{% block title %}Trial balance — RHP{% endblock %}
+
+{% block content %}
+  <div class="mx-auto w-full max-w-4xl space-y-6">
+    <div>
+      <p class="rhp-eyebrow"><a href="{% url 'reports:index' %}" class="underline-offset-2 hover:underline">Reports</a></p>
+      <h1 class="mt-1 text-2xl font-semibold tracking-tight">Trial balance</h1>
+      <p class="mt-2 text-sm text-ink-muted">Each account's ending balance on one side as at the chosen date. A balanced trial balance is necessary, not proof: it cannot show a duplicate or a missing entry.</p>
+    </div>
+    <div class="report-toolbar">
+      <form method="get" class="report-segment">
+        <label class="rhp-label">As of <input class="rhp-field" type="date" name="as_of" value="{{ as_of|date:'Y-m-d' }}"></label>
+        <button class="rhp-btn rhp-btn-secondary">Apply</button>
+      </form>
+      {% include "components/download_section.html" with download_url=download_url %}
+    </div>
+    <section class="rhp-card overflow-x-auto">
+      <table class="rhp-table">
+        <thead><tr><th>Code</th><th>Account</th><th class="text-right">Debit</th><th class="text-right">Credit</th></tr></thead>
+        <tbody>
+          {% for row in rows %}
+            <tr><td>{{ row.account.code }}</td><td>{{ row.account.name }}</td><td class="text-right tabular-nums">{{ row.debit|money }}</td><td class="text-right tabular-nums">{{ row.credit|money }}</td></tr>
+          {% empty %}
+            <tr><td colspan="4" class="text-ink-muted">No entries yet.</td></tr>
+          {% endfor %}
+        </tbody>
+        <tfoot><tr class="border-t border-border font-semibold"><td colspan="2">Total</td><td class="text-right tabular-nums">{{ debit_total|money }}</td><td class="text-right tabular-nums">{{ credit_total|money }}</td></tr></tfoot>
+      </table>
+    </section>
+    <details class="rhp-card p-4 text-sm">
+      <summary class="cursor-pointer font-medium">Gross activity for the period</summary>
+      <p class="mt-2 text-ink-muted">Every debit and credit line up to the date, before netting. Useful for an accountant; not the trial balance.</p>
+      <table class="rhp-table mt-3">
+        <thead><tr><th>Code</th><th>Account</th><th class="text-right">Debits</th><th class="text-right">Credits</th></tr></thead>
+        <tbody>
+          {% for row in activity %}
+            <tr><td>{{ row.account.code }}</td><td>{{ row.account.name }}</td><td class="text-right">{{ row.debit|money }}</td><td class="text-right">{{ row.credit|money }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </details>
+  </div>
+{% endblock %}

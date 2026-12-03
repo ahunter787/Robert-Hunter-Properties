@@ -2,10 +2,10 @@
 <div class="space-y-4">
   <div class="flex flex-wrap items-end justify-between gap-3">
     <div>
-      <h2 class="text-lg font-semibold">Starting balances</h2>
-      <p class="mt-1 text-sm text-ink-muted">The reviewed starting position of RHP's books. Each batch posts once and is never edited.</p>
+      <h2 class="text-lg font-semibold">Opening balances</h2>
+      <p class="mt-1 text-sm text-ink-muted">The reviewed starting position of RHP's books. Each batch posts once and is never edited; changing it needs an administrator and a new audited batch.</p>
     </div>
-    <a href="{% url 'accounting:opening-create' %}" class="rhp-btn rhp-btn-primary">Post starting balances</a>
+    {% if can_manage_tools %}<a href="{% url 'accounting:opening-create' %}" class="rhp-btn rhp-btn-primary">Post opening balances</a>{% endif %}
   </div>
   <div class="rhp-card overflow-x-auto">
     <table class="rhp-table">
@@ -20,7 +20,7 @@
             <td class="text-ink-muted">{{ batch.created_by.display_name|default:"—" }}</td>
           </tr>
         {% empty %}
-          <tr><td colspan="5" class="text-ink-muted">No starting balances posted yet.</td></tr>
+          <tr><td colspan="5" class="text-ink-muted">No opening balances posted yet.</td></tr>
         {% endfor %}
       </tbody>
     </table>

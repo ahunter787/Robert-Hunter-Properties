@@ -8,25 +8,26 @@ app_name = "accounting"
 
 urlpatterns = [
     path("", views.AccountingWorkspaceView.as_view(), name="overview"),
+    path("chart/<str:code>/", views.ChartAccountDetailView.as_view(), name="chart-account"),
     path(
         "chart/",
-        views.SectionRedirectView.as_view(section="accounts"),
+        views.SectionRedirectView.as_view(section="chart"),
         name="chart",
     ),
     path(
         "journals/",
-        views.SectionRedirectView.as_view(section="journal"),
+        views.SectionRedirectView.as_view(section="transactions"),
         name="journal-list",
     ),
     path("journals/<int:pk>/", views.JournalDetailView.as_view(), name="journal-detail"),
     path(
         "control/",
-        views.SectionRedirectView.as_view(section="book-checks"),
+        views.SectionRedirectView.as_view(section="bookkeeping"),
         name="control",
     ),
     path(
         "opening/",
-        views.SectionRedirectView.as_view(section="starting-balances"),
+        views.SectionRedirectView.as_view(section="opening"),
         name="opening-list",
     ),
     path("opening/new/", views.OpeningBalanceCreateView.as_view(), name="opening-create"),
@@ -65,23 +66,28 @@ urlpatterns = [
     path("reports/ar-aging/", report_views.ARAgingView.as_view(), name="report-ar-aging"),
     path("reports/ap-aging/", report_views.APAgingView.as_view(), name="report-ap-aging"),
     path(
+        "reports/trial-balance/",
+        report_views.TrialBalanceView.as_view(),
+        name="report-trial-balance",
+    ),
+    path(
         "reports/deposits/",
         report_views.DepositRegisterView.as_view(),
         name="report-deposits",
     ),
     path(
         "closing/",
-        views.SectionRedirectView.as_view(section="period-close"),
+        views.SectionRedirectView.as_view(section="bookkeeping"),
         name="closing",
     ),
     path(
         "owner/",
-        views.SectionRedirectView.as_view(section="owner-money"),
+        views.SectionRedirectView.as_view(section="owner-equity"),
         name="owner-list",
     ),
     path(
         "exports/",
-        views.SectionRedirectView.as_view(section="accountant-exports"),
+        views.SectionRedirectView.as_view(section="exports"),
         name="export-index",
     ),
     path(

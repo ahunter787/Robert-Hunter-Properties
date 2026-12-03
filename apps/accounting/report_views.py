@@ -9,7 +9,7 @@ from django.shortcuts import render
 from django.utils import timezone
 from django.views import View
 
-from apps.accounting import reports
+from apps.accounting import reports, services
 from apps.accounts.permissions import ManagerRequiredMixin
 from apps.ledger.models import ChargeKind
 from apps.properties.models import Property
@@ -286,4 +286,38 @@ class DepositRegisterView(ManagerRequiredMixin, View):
             request,
             self.template_name,
             {"report": report, "as_of": as_of, "download_url": _download_url(request)},
+        )
+
+
+class TrialBalanceView(ManagerRequiredMixin, View):
+    """The conventional trial balance: each account's ending balance on one side."""
+
+    template_name = "management/accounting_trial_balance.html"
+
+    def get(self, request):
+        as_of = _date(request.GET.get("as_of"), timezone.localdate())
+        rows = services.trial_balance(as_of=as_of)
+        activity = services.ledger_activity(as_of=as_of)
+        debit_total = sum((row["debit"] for row in rows), services.ZERO)
+        credit_total = sum((row["credit"] for row in rows), services.ZERO)
+        if request.GET.get("format") == "csv":
+            return _csv(
+                f"trial-balance-{as_of}",
+                ["as_of", "code", "account", "debit", "credit"],
+                [
+                    (as_of, row["account"].code, row["account"].name, row["debit"], row["credit"])
+                    for row in rows
+                ],
+            )
+        return render(
+            request,
+            self.template_name,
+            {
+                "as_of": as_of,
+                "rows": rows,
+                "activity": activity,
+                "debit_total": debit_total,
+                "credit_total": credit_total,
+                "download_url": _download_url(request),
+            },
         )

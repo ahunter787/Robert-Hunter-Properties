@@ -16,49 +16,132 @@ from django.views import View
 from apps.accounts.permissions import ManagerRequiredMixin, StaffRequiredMixin
 from apps.reports import services
 
-REPORT_INDEX = [
-    ("rent-roll", "Rent roll", "Every unit, its occupant and what it rents for."),
-    ("balances-due", "Balances due", "What each tenancy owes now, past due and coming."),
-    ("payment-history", "Payment history", "Money recorded in a chosen month."),
-    ("lease-expirations", "Lease expirations", "Tenancies ending in the next window."),
-    ("maintenance-aging", "Maintenance aging", "Unresolved requests by how long they have waited."),
-    ("property-occupancy", "Property occupancy", "Occupied and vacant units per property."),
-]
 
+def _groups():
+    """The one report library, grouped by what the reader is trying to answer."""
+    from django.urls import reverse
 
-FINANCIAL_REPORTS = [
-    (
-        "Income statement",
-        "Revenue, expenses and net for a period.",
-        "accounting:report-income",
-    ),
-    (
-        "Balance sheet",
-        "Assets, liabilities, equity and current earnings at a date.",
-        "accounting:report-balance-sheet",
-    ),
-    (
-        "Cash flow",
-        "Bank and undeposited-funds movement by category.",
-        "accounting:report-cash-flow",
-    ),
-    (
-        "Schedule E summary",
-        "Income and expense lines grouped into proposed Schedule E lines.",
-        "accounting:report-schedule-e",
-    ),
-    (
-        "AR aging",
-        "Open tenant charges at a chosen date, with the AR control reconciliation.",
-        "accounting:report-ar-aging",
-    ),
-    ("AP aging", "Unpaid vendor bills by due date.", "accounting:report-ap-aging"),
-    (
-        "Security deposit register",
-        "What is held per tenancy and the entries behind it.",
-        "accounting:report-deposits",
-    ),
-]
+    def link(title, description, name, **kwargs):
+        return {
+            "title": title,
+            "description": description,
+            "url": reverse(name, kwargs=kwargs or None),
+        }
+
+    return [
+        {
+            "title": "Financial statements",
+            "description": "The period and date statements an accountant expects.",
+            "links": [
+                link(
+                    "Income statement",
+                    "Revenue, expenses and net for a period.",
+                    "accounting:report-income",
+                ),
+                link(
+                    "Balance sheet",
+                    "Assets, liabilities, equity and current earnings at a date.",
+                    "accounting:report-balance-sheet",
+                ),
+                link(
+                    "Cash flow",
+                    "Bank and undeposited-funds movement by category.",
+                    "accounting:report-cash-flow",
+                ),
+            ],
+        },
+        {
+            "title": "Receivables and payables",
+            "description": "Who owes RHP, what RHP owes, and the credits in hand.",
+            "links": [
+                link(
+                    "AR aging",
+                    "Open tenant charges at a chosen date, with the tenant ledger reconciliation.",
+                    "accounting:report-ar-aging",
+                ),
+                link(
+                    "AP aging",
+                    "Unpaid vendor bills by due date.",
+                    "accounting:report-ap-aging",
+                ),
+                link(
+                    "Balances due",
+                    "What each tenancy owes now, past due and coming.",
+                    "reports:report",
+                    slug="balances-due",
+                ),
+                link(
+                    "Security deposit register",
+                    "What is held per tenancy and the entries behind it.",
+                    "accounting:report-deposits",
+                ),
+            ],
+        },
+        {
+            "title": "Accounting and audit",
+            "description": "The books' own records, for review and audit.",
+            "links": [
+                link(
+                    "Trial balance",
+                    "Each account's ending balance on one side, as at a chosen date.",
+                    "accounting:report-trial-balance",
+                ),
+            ],
+        },
+        {
+            "title": "Property operations",
+            "description": "Occupancy, tenancies and the money moving through them.",
+            "links": [
+                link(
+                    "Rent roll",
+                    "Every unit, its occupant and what it rents for.",
+                    "reports:report",
+                    slug="rent-roll",
+                ),
+                link(
+                    "Property occupancy",
+                    "Occupied and vacant units per property.",
+                    "reports:report",
+                    slug="property-occupancy",
+                ),
+                link(
+                    "Lease expirations",
+                    "Tenancies ending in the next window.",
+                    "reports:report",
+                    slug="lease-expirations",
+                ),
+                link(
+                    "Payment history",
+                    "Money recorded in a chosen month.",
+                    "reports:report",
+                    slug="payment-history",
+                ),
+            ],
+        },
+        {
+            "title": "Maintenance",
+            "description": "Work in progress and how long it has waited.",
+            "links": [
+                link(
+                    "Maintenance aging",
+                    "Unresolved requests by how long they have waited.",
+                    "reports:report",
+                    slug="maintenance-aging",
+                ),
+            ],
+        },
+        {
+            "title": "Tax and ownership",
+            "description": "Tax summaries and ownership records. Restricted while E19 is open.",
+            "links": [
+                link(
+                    "Schedule E summary",
+                    "Income and expense lines grouped into proposed Schedule E lines.",
+                    "accounting:report-schedule-e",
+                ),
+            ],
+        },
+    ]
 
 
 def _date(value, fallback):
@@ -113,11 +196,7 @@ class ReportIndexView(ManagerRequiredMixin, View):
     template_name = "reports/index.html"
 
     def get(self, request):
-        return render(
-            request,
-            self.template_name,
-            {"reports": REPORT_INDEX, "financial_reports": FINANCIAL_REPORTS},
-        )
+        return render(request, self.template_name, {"groups": _groups()})
 
 
 class ReportView(ManagerRequiredMixin, View):

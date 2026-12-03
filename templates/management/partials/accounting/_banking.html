@@ -1,25 +1,33 @@
+{% load rhp_format %}
 <div class="space-y-4">
   <div class="flex flex-wrap items-end justify-between gap-3">
     <div>
       <h2 class="text-lg font-semibold">Banking</h2>
-      <p class="mt-1 text-sm text-ink-muted">Accounts are data entered by the office, linked one-to-one to a chart account. No institution is hard-coded.</p>
+      <p class="mt-1 text-sm text-ink-muted">Accounts the office entered, linked one-to-one to a chart account. The book balance is what RHP's records show; reconcile each statement against the bank.</p>
     </div>
     <a href="{% url 'accounting:bank-create' %}" class="rhp-btn rhp-btn-primary">Add a bank account</a>
   </div>
+  <div class="grid gap-3 sm:grid-cols-3">
+    <div class="rhp-card"><p class="rhp-eyebrow">Book balance</p><p class="mt-1 text-xl font-semibold">{{ banks.total|money }}</p><p class="rhp-help mt-1">All active accounts.</p></div>
+    <div class="rhp-card"><p class="rhp-eyebrow">Awaiting reconciliation</p><p class="mt-1 text-xl font-semibold {% if banks.awaiting %}text-warning{% endif %}">{{ banks.awaiting }}</p><p class="rhp-help mt-1">Statement{{ banks.awaiting|pluralize }} imported but not reconciled.</p></div>
+    <div class="rhp-card"><p class="rhp-eyebrow">Unmatched lines</p><p class="mt-1 text-xl font-semibold {% if banks.unmatched %}text-warning{% endif %}">{{ banks.unmatched }}</p><p class="rhp-help mt-1">Statement lines not yet matched.</p></div>
+  </div>
   <div class="rhp-card overflow-x-auto">
     <table class="rhp-table">
-      <thead><tr><th>Name</th><th>Institution</th><th>Last four</th><th>Kind</th><th>Chart account</th></tr></thead>
+      <thead><tr><th>Name</th><th>Institution</th><th>Last four</th><th>Kind</th><th>Chart account</th><th class="text-right">Book balance</th><th>Latest statement</th></tr></thead>
       <tbody>
-        {% for account in accounts %}
+        {% for row in banks.rows %}
           <tr>
-            <td><a class="rhp-link" href="{% url 'accounting:bank-detail' account.pk %}">{{ account.name }}</a></td>
-            <td>{{ account.institution }}</td>
-            <td>{{ account.last_four }}</td>
-            <td>{{ account.get_kind_display }}</td>
-            <td>{{ account.chart_account.code }} {{ account.chart_account.name }}</td>
+            <td><a class="rhp-link" href="{% url 'accounting:bank-detail' row.account.pk %}">{{ row.account.name }}</a></td>
+            <td>{{ row.account.institution }}</td>
+            <td>{{ row.account.last_four }}</td>
+            <td>{{ row.account.get_kind_display }}</td>
+            <td>{{ row.account.chart_account.code }} {{ row.account.chart_account.name }}</td>
+            <td class="text-right tabular-nums">{{ row.balance|money }}</td>
+            <td>{% if row.latest %}{{ row.latest.period_end|date:"M j, Y" }}{% if row.reconciled %} · reconciled{% else %} · awaiting{% endif %}{% else %}No statement{% endif %}</td>
           </tr>
         {% empty %}
-          <tr><td colspan="5" class="text-ink-muted">No bank accounts yet.</td></tr>
+          <tr><td colspan="7" class="text-ink-muted">No bank accounts yet.</td></tr>
         {% endfor %}
       </tbody>
     </table>

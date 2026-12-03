@@ -1,10 +1,10 @@
 {% load rhp_format %}
 <div class="space-y-4">
   <div>
-    <h2 class="text-lg font-semibold">Owner money</h2>
-    <p class="mt-1 text-sm text-ink-muted">Money between the owner and the business, through a recorded bank account. Contributions credit Owner's equity; draws debit it.</p>
+    <h2 class="text-lg font-semibold">Owner equity</h2>
+    <p class="mt-1 text-sm text-ink-muted">Money between the owner and the business, through a recorded bank account. Contributions credit Owner's equity; draws debit it. Restricted to administrators pending E19's confidentiality decision.</p>
   </div>
-  <form method="post" action="?section=owner-money" class="rhp-card">
+  <form method="post" action="?section=owner-equity" class="rhp-card">
     {% csrf_token %}
     {% include "components/form.html" with form=form %}
     <button type="submit" class="rhp-btn rhp-btn-primary mt-4">Record transaction</button>

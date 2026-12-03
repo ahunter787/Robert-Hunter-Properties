@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% load rhp_format %}
+{% load accounting_tabs %}
+
+{% block title %}{{ account.code }} {{ account.name }} — RHP{% endblock %}
+
+{% block content %}
+  <div class="mx-auto w-full max-w-5xl space-y-6">
+    {% accounting_tabs active_tab %}
+    <nav class="accounting-tools" aria-label="Accounting tools">
+      {% for key, label in tools %}
+        <a href="?section={{ key }}" {% if key == "chart" %}aria-current="page"{% endif %}>{{ label }}</a>
+      {% endfor %}
+    </nav>
+    <div>
+      <p class="rhp-eyebrow"><a href="?section=chart" class="underline-offset-2 hover:underline">Chart of accounts</a></p>
+      <h1 class="mt-1 text-2xl font-semibold tracking-tight">{{ account.code }} {{ account.name }}</h1>
+      <p class="mt-2 text-sm text-ink-muted">{{ account.get_kind_display }} · normal {{ account.get_normal_side_display|lower }} balance · {% if account.is_active %}active{% else %}inactive{% endif %}{% if account.is_control %} · control account{% endif %}</p>
+    </div>
+    <div class="grid gap-3 sm:grid-cols-3">
+      <div class="rhp-card"><p class="rhp-eyebrow">Balance</p><p class="mt-1 text-xl font-semibold">{{ balance|money }}</p><p class="rhp-help mt-1">As of today, from the journal.</p></div>
+      <div class="rhp-card"><p class="rhp-eyebrow">Normal side</p><p class="mt-1 text-xl font-semibold">{{ account.get_normal_side_display }}</p><p class="rhp-help mt-1">The side a positive balance sits on.</p></div>
+      <div class="rhp-card"><p class="rhp-eyebrow">System account</p><p class="mt-1 text-xl font-semibold">{% if account.is_system %}Yes{% else %}No{% endif %}</p><p class="rhp-help mt-1">System accounts are renamed, never deleted.</p></div>
+    </div>
+    <section class="rhp-card">
+      <h2 class="text-sm font-semibold">What posts here</h2>
+      {% if mappings %}
+        <ul class="mt-2 space-y-1 text-sm">{% for mapping in mappings %}<li>{{ mapping.label }}</li>{% endfor %}</ul>
+        <details class="mt-3 text-sm">
+          <summary class="cursor-pointer text-ink-muted">Technical details</summary>
+          <ul class="mt-2 space-y-1 font-mono text-xs text-ink-muted">{% for mapping in mappings %}<li>{{ mapping.event_key }}</li>{% endfor %}</ul>
+        </details>
+      {% else %}
+        <p class="mt-2 text-sm text-ink-muted">No automatic rule posts here; the account is used by named journal entries.</p>
+      {% endif %}
+    </section>
+    <section class="rhp-card overflow-x-auto">
+      <h2 class="text-sm font-semibold">Recent activity</h2>
+      <table class="rhp-table mt-3">
+        <thead><tr><th>Date</th><th>Entry</th><th class="text-right">Debit</th><th class="text-right">Credit</th></tr></thead>
+        <tbody>
+          {% for line in lines %}
+            <tr><td>{{ line.entry.posted_on|date:"M j, Y" }}</td><td><a class="rhp-link" href="{% url 'accounting:journal-detail' line.entry.pk %}">{{ line.entry.source_label }}</a></td><td class="text-right">{{ line.debit|money }}</td><td class="text-right">{{ line.credit|money }}</td></tr>
+          {% empty %}
+            <tr><td colspan="4" class="text-ink-muted">No entries yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </section>
+  </div>
+{% endblock %}

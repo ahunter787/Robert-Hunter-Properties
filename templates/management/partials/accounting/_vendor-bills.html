@@ -7,6 +7,11 @@
     </div>
     <a href="{% url 'accounting:bill-create' %}" class="rhp-btn rhp-btn-primary">Record a bill</a>
   </div>
+  <div class="grid gap-3 sm:grid-cols-3">
+    <div class="rhp-card"><p class="rhp-eyebrow">Unpaid</p><p class="mt-1 text-xl font-semibold">{{ payables.total|money }}</p><p class="rhp-help mt-1">{{ payables.count }} bill{{ payables.count|pluralize }}</p></div>
+    <div class="rhp-card"><p class="rhp-eyebrow">Due in 7 days</p><p class="mt-1 text-xl font-semibold">{{ payables.due_week|money }}</p><p class="rhp-help mt-1">Not yet overdue.</p></div>
+    <div class="rhp-card"><p class="rhp-eyebrow">Overdue</p><p class="mt-1 text-xl font-semibold {% if payables.overdue %}text-danger{% endif %}">{{ payables.overdue|money }}</p><p class="rhp-help mt-1">Past the due date.</p></div>
+  </div>
   <div class="rhp-card overflow-x-auto">
     <table class="rhp-table">
       <thead><tr><th>Property</th><th>Description</th><th>Vendor</th><th>Received</th><th>Due</th><th class="text-right">Amount</th><th class="text-right">Balance</th></tr></thead>

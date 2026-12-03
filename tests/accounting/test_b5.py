@@ -10,7 +10,7 @@ from apps.accounting import exports, services
 from apps.accounting.models import BankAccount, ChartAccount, ExportBatch, JournalEntry
 from apps.ledger.models import ChargeKind
 from apps.ledger.services import create_charge
-from tests.factories import make_lease, make_manager, make_tenant
+from tests.factories import make_admin, make_lease, make_manager, make_tenant
 
 pytestmark = pytest.mark.django_db
 
@@ -140,9 +140,13 @@ def test_the_b5_screens_and_csv_download(client):
         kind=ChargeKind.RENT,
     )
     client.force_login(manager())
+    assert client.get(reverse("accounting:export-index"), follow=True).status_code == 200
+    # Bookkeeping is readable; owner equity is administrator-only.
+    assert client.get(reverse("accounting:closing"), follow=True).status_code == 200
+    assert client.get(reverse("accounting:owner-list"), follow=True).status_code == 403
+    client.force_login(make_admin(username="b5-admin"))
     assert client.get(reverse("accounting:closing"), follow=True).status_code == 200
     assert client.get(reverse("accounting:owner-list"), follow=True).status_code == 200
-    assert client.get(reverse("accounting:export-index"), follow=True).status_code == 200
     csv_response = client.get(reverse("accounting:export-journal-csv"))
     assert csv_response.status_code == 200
     assert csv_response["Content-Type"].startswith("text/csv")

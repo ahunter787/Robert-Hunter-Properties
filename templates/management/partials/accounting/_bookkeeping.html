@@ -1,0 +1,108 @@
+{% load rhp_format %}
+<div class="space-y-4">
+  <div>
+    <h2 class="text-lg font-semibold">Bookkeeping</h2>
+    <p class="mt-1 text-sm text-ink-muted">The integrity of the books, the entries still to post, and the period close.</p>
+  </div>
+
+  <div class="grid gap-3 sm:grid-cols-2">
+    <section class="rhp-card">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <p class="rhp-eyebrow">Trial balance</p>
+        {% if trial_debit == trial_credit %}<span class="rhp-status rhp-status-success">Balanced</span>{% else %}<span class="rhp-status rhp-status-danger">Out of balance</span>{% endif %}
+      </div>
+      <p class="mt-1 text-xl font-semibold">Debits {{ trial_debit|money }} · Credits {{ trial_credit|money }}</p>
+      <p class="mt-2 text-sm text-ink-muted">A balanced journal does not prove the books are complete; the tenant and bank checks below are what catch a missing or duplicated entry.</p>
+      <a class="rhp-link mt-2 inline-block" href="{% url 'accounting:report-trial-balance' %}">Open the trial balance →</a>
+    </section>
+
+    <section class="rhp-card" aria-labelledby="tenant-ledger-title">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h3 id="tenant-ledger-title" class="rhp-eyebrow">Tenant ledger reconciliation</h3>
+        {% if tie.difference == 0 and tie.gross.difference == 0 and tie.credits.difference == 0 %}<span class="rhp-status rhp-status-success">Tied</span>{% else %}<span class="rhp-status rhp-status-danger">Needs attention</span>{% endif %}
+      </div>
+      <table class="rhp-table mt-3">
+        <thead><tr><th>Check</th><th class="text-right">Books</th><th class="text-right">Tenant ledger</th><th class="text-right">Difference</th></tr></thead>
+        <tbody>
+          <tr><td>Receivable (1200)</td><td class="text-right">{{ tie.gross.control|money }}</td><td class="text-right">{{ tie.gross.subledger|money }}</td><td class="text-right {% if tie.gross.difference %}money-owed{% endif %}">{{ tie.gross.difference|money }}</td></tr>
+          <tr><td>Credits held (2400)</td><td class="text-right">{{ tie.credits.control|money }}</td><td class="text-right">{{ tie.credits.subledger|money }}</td><td class="text-right {% if tie.credits.difference %}money-owed{% endif %}">{{ tie.credits.difference|money }}</td></tr>
+          <tr class="font-semibold"><td>Net tenant balance</td><td class="text-right">{{ tie.control|money }}</td><td class="text-right">{{ tie.subledger|money }}</td><td class="text-right">{{ tie.difference|money }}</td></tr>
+        </tbody>
+      </table>
+      <p class="mt-2 text-sm text-ink-muted">Receivable and held credits are checked separately; the net can hide offsetting errors. A difference is found, never adjusted away.</p>
+    </section>
+  </div>
+
+  <div class="grid gap-3 sm:grid-cols-2">
+    <section class="rhp-card">
+      <p class="rhp-eyebrow">Bank reconciliation</p>
+      <p class="mt-1 text-xl font-semibold">{{ banks.awaiting }} awaiting · {{ banks.unmatched }} unmatched</p>
+      <p class="mt-1 text-sm text-ink-muted">Importing a statement is not reconciling it.</p>
+      <a class="rhp-link mt-2 inline-block" href="?section=banking">Open banking →</a>
+    </section>
+    <section class="rhp-card">
+      <p class="rhp-eyebrow">Period close</p>
+      <p class="mt-1 text-xl font-semibold">{% if latest_close %}Closed through {{ latest_close|date:"M j, Y" }}{% else %}Not closed yet{% endif %}</p>
+      <p class="mt-1 text-sm text-ink-muted">Nothing dated on or before the close is posted automatically.</p>
+    </section>
+  </div>
+
+  <section class="rhp-card" aria-labelledby="pending-title">
+    <h3 id="pending-title" class="text-sm font-semibold">Pending accounting entries</h3>
+    {% if pending.postable %}
+      <p class="mt-2 text-sm">Charges: {{ pending.counts.charges }} · Payments: {{ pending.counts.payments }} · Credit applications: {{ pending.counts.applications }}</p>
+      {% if can_post_pending %}
+        <form method="post" action="?section=bookkeeping" class="mt-3">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="post-pending">
+          <button class="rhp-btn rhp-btn-secondary">Post {{ pending.counts.total }} pending entr{{ pending.counts.total|pluralize:"y,ies" }}</button>
+        </form>
+        <p class="mt-2 text-sm text-ink-muted">Posting is idempotent, per entry, audited, and never creates an entry the source does not support.</p>
+      {% else %}
+        <p class="mt-2 text-sm text-ink-muted">An administrator can post these from this page.</p>
+      {% endif %}
+      {% if pending.blocked %}
+        <div class="mt-4 rounded border border-warning/40 bg-surface-muted p-3 text-sm">
+          <p class="font-medium">Dated inside a closed period ({{ pending.blocked|length }})</p>
+          <p class="mt-1 text-ink-muted">These are dated on or before {{ pending.latest_close|date:"M j, Y" }} and are not posted automatically. They need an explicit accounting decision.</p>
+          <ul class="mt-2 space-y-1 text-ink-muted">{% for item in pending.blocked %}<li>{{ item.label }} · {{ item.posted_on|date:"M j, Y" }}</li>{% endfor %}</ul>
+        </div>
+      {% endif %}
+    {% else %}
+      <p class="mt-2 text-sm text-ink-muted">Nothing is waiting to post.</p>
+    {% endif %}
+    {% if pending.waiting %}
+      <details class="mt-4 text-sm">
+        <summary class="cursor-pointer text-ink-muted">Waiting for a payment to clear ({{ pending.waiting|length }})</summary>
+        <ul class="mt-2 space-y-1 text-ink-muted">{% for item in pending.waiting %}<li>{{ item.label }} · {{ item.posted_on|date:"M j, Y" }} · {{ item.reason }}</li>{% endfor %}</ul>
+      </details>
+    {% endif %}
+    {% if pending.not_needed %}
+      <details class="mt-2 text-sm">
+        <summary class="cursor-pointer text-ink-muted">Not posted by design ({{ pending.not_needed|length }})</summary>
+        <p class="mt-1 text-ink-muted">These events never create a journal; they are not errors and the sync has nothing to do.</p>
+        <ul class="mt-2 space-y-1 text-ink-muted">{% for item in pending.not_needed %}<li>{{ item.label }} · {{ item.reason }}</li>{% endfor %}</ul>
+      </details>
+    {% endif %}
+  </section>
+
+  <section class="rhp-card" aria-labelledby="close-title">
+    <h3 id="close-title" class="text-sm font-semibold">Close the period</h3>
+    <ul class="mt-3 space-y-1 text-sm">
+      <li>{% if tie.difference == 0 and tie.gross.difference == 0 and tie.credits.difference == 0 %}<span class="rhp-status rhp-status-success">Tied</span>{% else %}<span class="rhp-status rhp-status-danger">Tenant ledger out</span>{% endif %} Tenant ledger reconciliation</li>
+      <li>{% if trial_debit == trial_credit %}<span class="rhp-status rhp-status-success">Balanced</span>{% else %}<span class="rhp-status rhp-status-danger">Out</span>{% endif %} Trial balance</li>
+      <li>{% if pending.counts.total %}Pending entries must be reviewed{% else %}<span class="rhp-status rhp-status-success">Clear</span>{% endif %} Pending accounting entries</li>
+      <li>{% if banks.awaiting %}{{ banks.awaiting }} statement{{ banks.awaiting|pluralize }} awaiting reconciliation{% else %}<span class="rhp-status rhp-status-success">Clear</span>{% endif %} Bank reconciliation</li>
+    </ul>
+    {% if can_close %}
+      <form method="post" action="?section=bookkeeping" class="mt-4">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="close">
+        {% include "components/form.html" with form=close_form %}
+        <button type="submit" class="rhp-btn rhp-btn-primary mt-4">Post closing entry</button>
+      </form>
+    {% else %}
+      <p class="mt-3 text-sm text-ink-muted">An administrator posts the closing entry.</p>
+    {% endif %}
+  </section>
+</div>

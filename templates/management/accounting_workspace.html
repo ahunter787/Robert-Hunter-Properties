@@ -13,7 +13,14 @@
         sourced and immutable; every figure here is derived from them.
       </p>
     </div>
-    {% accounting_tabs section %}
+    {% accounting_tabs active_tab %}
+    {% if is_tool_section %}
+      <nav class="accounting-tools" aria-label="Accounting tools">
+        {% for key, label in tools %}
+          <a href="?section={{ key }}" {% if key == section %}aria-current="page"{% endif %}>{{ label }}</a>
+        {% endfor %}
+      </nav>
+    {% endif %}
     <section id="accounting-tile" aria-label="{{ section_label }}">
       {% include partial_template %}
     </section>

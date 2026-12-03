@@ -276,8 +276,11 @@ def test_the_hub_groups_operations_and_financial_statements(client):
 
     body = client.get(reverse("reports:index")).content.decode()
 
-    assert "Operations" in body
     assert "Financial statements" in body
+    assert "Receivables and payables" in body
+    assert "Accounting and audit" in body
+    assert "Property operations" in body
+    assert "Trial balance" in body
     assert "Rent roll" in body
     assert "Income statement" in body
 
