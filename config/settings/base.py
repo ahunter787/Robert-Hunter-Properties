@@ -45,6 +45,7 @@ INSTALLED_APPS = [
     "apps.communications",
     "apps.timeline",
     "apps.insurance",
+    "apps.reports",
 ]
 
 MIDDLEWARE = [

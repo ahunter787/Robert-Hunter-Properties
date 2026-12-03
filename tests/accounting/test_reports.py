@@ -133,3 +133,20 @@ def test_tenants_cannot_read_reports(client):
     client.force_login(make_tenant(username="report-outsider"))
     for name in ("report-index", "report-income", "report-balance-sheet", "report-ar-aging"):
         assert client.get(reverse(f"accounting:{name}")).status_code == 403
+
+
+def test_every_export_page_shows_the_download_section(client):
+    client.force_login(manager())
+
+    for name in (
+        "report-income",
+        "report-balance-sheet",
+        "report-cash-flow",
+        "report-schedule-e",
+        "report-ar-aging",
+        "report-ap-aging",
+        "report-deposits",
+    ):
+        body = client.get(reverse(f"accounting:{name}")).content.decode()
+        assert "data-download-section" in body, name
+        assert "Download" in body, name

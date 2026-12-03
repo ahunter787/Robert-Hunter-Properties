@@ -32,7 +32,7 @@ def test_manager_navigation_is_grouped_by_job(client):
         "Workspace",
     ]
     labels = [item["label"] for item in response.context["portal_nav"]]
-    assert labels[-3:] == ["Messages", "Announcements", "Documents"]
+    assert labels[-2:] == ["Documents", "Search"]
 
 
 def test_messages_badge_uses_authorized_unread_count(client):

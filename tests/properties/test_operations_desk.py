@@ -48,10 +48,12 @@ def test_sidebar_order_and_no_redundant_middle_navigation(client, manager):
         "Rent & Payments",
         "Expense recoveries",
         "Accounting",
+        "Reports",
         "Maintenance",
         "Messages",
         "Announcements",
         "Documents",
+        "Search",
     ]
     body = response.content.decode()
     middle = body.split('aria-label="Property and unit selection"')[1].split("</aside>")[0]

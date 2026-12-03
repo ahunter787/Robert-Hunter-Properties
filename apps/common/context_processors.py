@@ -41,6 +41,7 @@ def portal_navigation(request):
         "tenant_insurance": "insurance",
         "insurance": "insurance",
         "tenant_communications": "communications",
+        "reports": "reports",
     }.get(namespace, "dashboard")
     if namespace == "ledger" and name == "lease-ledger":
         active = "leases"
@@ -52,6 +53,8 @@ def portal_navigation(request):
         active = "profile"
     if namespace in ("communications", "tenant_communications") and name == "announcements":
         active = "announcements"
+    if namespace == "reports" and name == "search":
+        active = "search"
 
     if user.is_manager_or_above:
         groups = [
@@ -73,6 +76,7 @@ def portal_navigation(request):
                     ("ledger", "Rent & Payments", "ledger:overview"),
                     ("recoveries", "Expense recoveries", "responsibilities:overview"),
                     ("accounting", "Accounting", "accounting:overview"),
+                    ("reports", "Reports", "reports:index"),
                 ],
             ),
             ("Work", [("maintenance", "Maintenance", "maintenance:list")]),
@@ -83,7 +87,13 @@ def portal_navigation(request):
                     ("announcements", "Announcements", "communications:announcements"),
                 ],
             ),
-            ("Workspace", [("documents", "Documents", "documents:list")]),
+            (
+                "Workspace",
+                [
+                    ("documents", "Documents", "documents:list"),
+                    ("search", "Search", "reports:search"),
+                ],
+            ),
         ]
     elif user.is_tenant:
         groups = [

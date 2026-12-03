@@ -29,6 +29,14 @@ def _period(request):
     return start, end
 
 
+def _download_url(request):
+    """The CSV link for the current filters, always a download and never a page."""
+    params = request.GET.copy()
+    params.pop("format", None)
+    params["format"] = "csv"
+    return "?" + params.urlencode()
+
+
 def _csv(name, header, rows):
     response = HttpResponse(content_type="text/csv")
     response["Content-Disposition"] = f'attachment; filename="{name}.csv"'
@@ -63,7 +71,11 @@ class IncomeStatementView(ManagerRequiredMixin, View):
                 ["start", "end", "section", "code", "account", "amount"],
                 rows,
             )
-        return render(request, self.template_name, {"report": report, "start": start, "end": end})
+        return render(
+            request,
+            self.template_name,
+            {"report": report, "start": start, "end": end, "download_url": _download_url(request)},
+        )
 
 
 class BalanceSheetView(ManagerRequiredMixin, View):
@@ -83,7 +95,11 @@ class BalanceSheetView(ManagerRequiredMixin, View):
                 ["as_of", "section", "code", "account", "amount"],
                 rows,
             )
-        return render(request, self.template_name, {"report": report, "as_of": as_of})
+        return render(
+            request,
+            self.template_name,
+            {"report": report, "as_of": as_of, "download_url": _download_url(request)},
+        )
 
 
 class CashFlowView(ManagerRequiredMixin, View):
@@ -101,7 +117,11 @@ class CashFlowView(ManagerRequiredMixin, View):
                 ["start", "end", "category", "label", "amount"],
                 rows,
             )
-        return render(request, self.template_name, {"report": report, "start": start, "end": end})
+        return render(
+            request,
+            self.template_name,
+            {"report": report, "start": start, "end": end, "download_url": _download_url(request)},
+        )
 
 
 class ScheduleEView(ManagerRequiredMixin, View):
@@ -119,7 +139,11 @@ class ScheduleEView(ManagerRequiredMixin, View):
                 ["start", "end", "line", "label", "amount"],
                 rows,
             )
-        return render(request, self.template_name, {"report": report, "start": start, "end": end})
+        return render(
+            request,
+            self.template_name,
+            {"report": report, "start": start, "end": end, "download_url": _download_url(request)},
+        )
 
 
 CHARGE_TYPE_CHOICES = [
@@ -212,6 +236,7 @@ class ARAgingView(ManagerRequiredMixin, View):
             "summary_url": "?" + urlencode({**params.dict(), "view": "summary"}),
             "detail_url": "?" + urlencode({**params.dict(), "view": "detail"}),
             "csv_url": "?" + urlencode({**params.dict(), "view": view, "format": "csv"}),
+            "download_url": "?" + urlencode({**params.dict(), "view": view, "format": "csv"}),
         }
         return render(request, self.template_name, context)
 
@@ -239,7 +264,11 @@ class APAgingView(ManagerRequiredMixin, View):
                 ["as_of", "property", "description", "due", "bucket", "amount"],
                 rows,
             )
-        return render(request, self.template_name, {"report": report, "as_of": as_of})
+        return render(
+            request,
+            self.template_name,
+            {"report": report, "as_of": as_of, "download_url": _download_url(request)},
+        )
 
 
 class DepositRegisterView(ManagerRequiredMixin, View):
@@ -258,4 +287,8 @@ class DepositRegisterView(ManagerRequiredMixin, View):
                 ["as_of", "property", "unit", "held"],
                 rows,
             )
-        return render(request, self.template_name, {"report": report, "as_of": as_of})
+        return render(
+            request,
+            self.template_name,
+            {"report": report, "as_of": as_of, "download_url": _download_url(request)},
+        )

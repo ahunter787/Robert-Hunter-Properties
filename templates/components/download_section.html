@@ -1,0 +1,10 @@
+{% comment %}
+  The one place a report offers its data as a file: a segment in the report toolbar,
+  kept apart from the filter segment so "Apply" and "download" cannot be confused.
+{% endcomment %}
+{% if download_url %}
+  <div class="report-segment" data-download-section>
+    <span class="text-sm font-semibold">Download</span>
+    <a class="rhp-btn rhp-btn-secondary" href="{{ download_url }}">CSV</a>
+  </div>
+{% endif %}

@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% load report_format %}
+
+{% block title %}{{ report.title }} — RHP{% endblock %}
+
+{% block content %}
+  <div class="mx-auto w-full max-w-6xl space-y-6">
+    <div>
+      <p class="rhp-eyebrow"><a href="{% url 'reports:index' %}" class="underline-offset-2 hover:underline">Reports</a></p>
+      <h1 class="mt-1 text-2xl font-semibold tracking-tight">{{ report.title }}</h1>
+      <p class="mt-2 text-sm text-ink-muted">{{ report.intro }}</p>
+    </div>
+
+    <div class="report-toolbar mt-3">
+      <form method="get" class="report-segment">
+      {% for field in report.filters %}
+        <label class="rhp-label">{{ field.label }}
+          <input class="rhp-input" type="{{ field.type }}" name="{{ field.name }}"
+            value="{% if field.type == 'date' %}{{ field.value|date:'Y-m-d' }}{% else %}{{ field.value }}{% endif %}">
+        </label>
+      {% endfor %}
+      <button type="submit" class="rhp-btn rhp-btn-secondary">Apply</button>
+      </form>
+      {% include "components/download_section.html" with download_url=report.csv_url %}
+    </div>
+
+    <section class="rhp-card overflow-x-auto">
+      <table class="rhp-table">
+        <thead><tr>{% for column in report.columns %}<th{% if not forloop.first %} class="text-right"{% endif %}>{{ column }}</th>{% endfor %}</tr></thead>
+        <tbody>
+          {% for row in report.rows %}
+            <tr>{% for cell in row %}<td{% if not forloop.first %} class="text-right"{% endif %}>{{ cell|report_cell }}</td>{% endfor %}</tr>
+          {% empty %}
+            <tr><td colspan="{{ report.columns|length }}" class="text-ink-muted">Nothing to report for this scope.</td></tr>
+          {% endfor %}
+        </tbody>
+        {% if report.totals %}
+          <tfoot><tr>{% for cell in report.totals %}<td{% if not forloop.first %} class="text-right"{% endif %}>{{ cell|report_cell }}</td>{% endfor %}</tr></tfoot>
+        {% endif %}
+      </table>
+    </section>
+  </div>
+{% endblock %}

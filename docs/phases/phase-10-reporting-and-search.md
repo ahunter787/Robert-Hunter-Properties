@@ -1,6 +1,6 @@
 # Phase 10 — Reporting and search
 
-**Status:** Not started
+**Status:** Building
 **Milestone:** 6 — Reporting, search, and production hardening
 **Specification:** `docs/harness/master-spec.md`, `PHASE 10 — REPORTING AND SEARCH`
 
@@ -29,9 +29,9 @@ Nothing yet — this phase has not been built. What it builds on:
 
 ## Decisions that govern it
 
-No decision record exists for this phase yet. It needs one for the export path (CSV first, and what a
-column means), for who may export what (a rent roll is not tenant-facing), and for whether a report is a
-screen or a saved query.
+[ADR-038](../decisions/ADR-038-reporting-and-search.md) records the export path (CSV download, what each
+column means), who may export (managers and above), the six reports and their period semantics, and the
+rule that a report is a screen reading the ledger's own functions — not a saved query or a stored total.
 
 ## Extensions filed under this phase
 
@@ -63,10 +63,10 @@ roll", "what is due", or "which leases expire this quarter" without reading scre
 
 | # | Question | My recommendation | Your answer |
 | --- | --- | --- | --- |
-| P10-Q1 | Which reports will you actually use monthly, and which are wishful? | Start with rent roll, balances due and lease expirations — the three that answer "what do I do this week". Payment history and occupancy follow; maintenance aging after Phase 7. | *(awaiting)* |
-| P10-Q2 | Who may export money data — managers, or admins only? | Managers may read and export their portfolio's data; the account and role administration stays with admins. | *(awaiting)* |
-| P10-Q3 | Where does a CSV go when it is exported — download, or emailed? | Download. Email turns a report into a data-protection question and nothing here needs it yet. | *(awaiting)* |
-| P10-Q4 | Do you need reports for a **period** (this month, this quarter), or always "as of now"? | Both: occupancy and balances "as of now", money reports for a chosen month. The ledger's dates already support it. | *(awaiting)* |
+| P10-Q1 | Which reports will you actually use monthly, and which are wishful? | Handled by ADR-038: all six report screens and exports. | **All six** — accepted |
+| P10-Q2 | Who may export money data — managers, or admins only? | ManagerRequiredMixin, as the ledger and accounting reports already use. | **Managers and above** — accepted |
+| P10-Q3 | Where does a CSV go when it is exported — download, or emailed? | A download from the report screen, matching the accounting exports. | **Download** — accepted |
+| P10-Q4 | Do you need reports for a **period** (this month, this quarter), or always "as of now"? | Occupancy/balances as-of; money reports for a chosen month. | **Both** — accepted |
 
 ## How to verify it
 

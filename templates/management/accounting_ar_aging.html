@@ -11,7 +11,8 @@
       <p class="mt-2 text-sm text-ink-muted">Open tenant charges at a chosen date, reconstructed from the ledger as it stood then. A brought-forward balance with no verified age is shown as <strong>Unknown</strong>, never forced into a bucket.</p>
     </div>
 
-    <form method="get" class="rhp-card grid gap-3 sm:grid-cols-2 lg:grid-cols-5 lg:items-end">
+    <div class="report-toolbar mt-3">
+      <form method="get" class="report-segment ar-aging-filters">
       <input type="hidden" name="view" value="{{ view }}">
       <label class="rhp-label">As of <input class="rhp-input" type="date" name="as_of" value="{{ as_of|date:'Y-m-d' }}"></label>
       <label class="rhp-label">Property
@@ -27,15 +28,15 @@
           {% for value, label in charge_types %}<option value="{{ value }}" {% if kind == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
         </select>
       </label>
-      <div class="flex flex-wrap items-center gap-2">
+      <div class="ar-aging-toggle-row">
+        <div class="ar-aging-toggle" role="group" aria-label="Report view">
+          <a href="{{ summary_url }}" {% if view == "summary" %}aria-current="page"{% endif %}>Summary</a>
+          <a href="{{ detail_url }}" {% if view == "detail" %}aria-current="page"{% endif %}>Detail</a>
+        </div>
         <button type="submit" class="rhp-btn rhp-btn-secondary">Apply</button>
-        <a class="rhp-btn rhp-btn-secondary" href="{{ csv_url }}">CSV</a>
       </div>
-    </form>
-
-    <div class="rhp-action-bar" role="group" aria-label="Report view">
-      <a class="rhp-btn rhp-btn-secondary" href="{{ summary_url }}" {% if view == "summary" %}aria-current="page"{% endif %}>Summary</a>
-      <a class="rhp-btn rhp-btn-secondary" href="{{ detail_url }}" {% if view == "detail" %}aria-current="page"{% endif %}>Detail</a>
+      </form>
+      {% include "components/download_section.html" with download_url=download_url %}
     </div>
 
     {% if view == "summary" %}
