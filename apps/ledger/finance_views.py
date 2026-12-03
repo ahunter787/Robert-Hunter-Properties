@@ -188,6 +188,9 @@ class MoveOutStatementView(ManagerRequiredMixin, View):
         if lease.status != "ENDED":
             messages.error(request, "The move-out statement belongs to a tenancy that has ended.")
             return redirect("leases:lease-detail", pk=lease.pk)
+        from apps.leases import services as lease_services
+
+        settlement_blockers = lease_services.settlement_blockers(lease)
         if request.method == "POST" and request.POST.get("action") == "address":
             form = ForwardingAddressForm(request.POST)
             if form.is_valid():
@@ -230,5 +233,6 @@ class MoveOutStatementView(ManagerRequiredMixin, View):
                 ),
                 "issue_form": IssueStatementForm(),
                 "last_issued": statements.latest(lease),
+                "settlement_blockers": settlement_blockers,
             },
         )

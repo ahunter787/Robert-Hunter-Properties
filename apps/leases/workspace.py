@@ -13,9 +13,17 @@ SECTIONS = (
 )
 
 
+def sections_for(lease):
+    """Ended tenancies gain the Move-out home next to their money."""
+    if lease.status == "ENDED":
+        return (SECTIONS[0], ("move-out", "Move-out")) + SECTIONS[1:]
+    return SECTIONS
+
+
 def workspace_context(request, lease, *, section=None):
+    sections = sections_for(lease)
     section = section or request.GET.get("section", "ledger")
-    if section not in dict(SECTIONS):
+    if section not in dict(sections):
         section = "ledger"
     # Carry only bounded, recognized list filters. Never accept a return URL.
     filters = {}
@@ -38,6 +46,6 @@ def workspace_context(request, lease, *, section=None):
                 "active": section == key,
                 "url": base + "?" + urlencode({**filters, **financial_filters, "section": key}),
             }
-            for key, label in SECTIONS
+            for key, label in sections
         ],
     }

@@ -48,8 +48,15 @@ def _presets(request):
     return lease, property_obj, tenant
 
 
+def _evidence_mode(request) -> bool:
+    """The upload was opened from the post-tenancy charge form (a whitelisted return)."""
+    return (request.GET.get("return") or request.POST.get("return")) == "post-tenancy"
+
+
 def _back_to(request, lease=None, property_obj=None, tenant=None) -> str:
     """Where the office came from, so filing a document does not lose their place."""
+    if _evidence_mode(request) and lease is not None:
+        return reverse("ledger:post-tenancy-charge", args=[lease.pk])
     if lease is not None:
         return reverse("leases:lease-detail", args=[lease.pk]) + "?section=documents"
     if property_obj is not None:
@@ -134,6 +141,7 @@ class DocumentUploadView(ManagerRequiredMixin, View):
             "tenant": tenant,
             "attachment": lease or property_obj or tenant,
             "back_url": _back_to(self.request, lease, property_obj, tenant),
+            "evidence_mode": _evidence_mode(self.request),
         }
 
     def get(self, request):
@@ -142,7 +150,12 @@ class DocumentUploadView(ManagerRequiredMixin, View):
             request,
             self.template_name,
             self._context(
-                DocumentForm(lease=lease, property=property_obj, tenant=tenant),
+                DocumentForm(
+                    lease=lease,
+                    property=property_obj,
+                    tenant=tenant,
+                    initial={"tenant_visible": False} if _evidence_mode(request) else None,
+                ),
                 lease,
                 property_obj,
                 tenant,
@@ -162,7 +175,9 @@ class DocumentUploadView(ManagerRequiredMixin, View):
                 lease=lease or form.cleaned_data.get("lease"),
                 property=property_obj or form.cleaned_data.get("property"),
                 tenant=tenant or form.cleaned_data.get("tenant"),
-                tenant_visible=form.cleaned_data["tenant_visible"],
+                tenant_visible=(
+                    False if _evidence_mode(request) else form.cleaned_data["tenant_visible"]
+                ),
                 document_date=form.cleaned_data["document_date"],
                 note=form.cleaned_data["note"],
                 actor=request.user,
@@ -171,7 +186,11 @@ class DocumentUploadView(ManagerRequiredMixin, View):
             messages.success(
                 request,
                 f"{document.title} filed."
-                + (" The tenant can see it." if document.tenant_visible else ""),
+                + (
+                    " Filed as staff-only evidence for the post-tenancy charge."
+                    if _evidence_mode(request)
+                    else (" The tenant can see it." if document.tenant_visible else "")
+                ),
             )
             return redirect(_back_to(request, lease, property_obj, tenant))
         return render(

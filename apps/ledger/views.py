@@ -23,7 +23,6 @@ from apps.accounts.permissions import (
 from apps.leases import services as lease_services
 from apps.leases.models import Lease
 from apps.leases.views import LeaseDetailView
-from apps.leases.workspace import workspace_context
 from apps.ledger import services
 from apps.ledger.forms import (
     AdjustmentForm,
@@ -87,20 +86,13 @@ class LedgerOverviewView(ManagerRequiredMixin, TemplateView):
 
 
 class LeaseLedgerView(LeaseDetailView):
-    """One tenancy's ledger: what is owed, what happened, and the actions."""
+    """One tenancy's ledger: what is owed, what happened, and the actions.
 
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        context.update(workspace_context(self.request, self.object, section="ledger"))
-        context["post_tenancy_charges"] = (
-            self.object.charges.filter(kind=ChargeKind.POST_TENANCY)
-            .prefetch_related("evidence__document")
-            .order_by("due_date", "pk")
-        )
-        context["can_raise_post_tenancy_charge"] = (
-            self.object.status == "ENDED" and not self.object.is_settled
-        )
-        return context
+    The E6 actions and the move-out blockers come from ``LeaseDetailView`` so the lease
+    route and this route cannot drift apart (RHPDEV-120).
+    """
+
+    forced_section = "ledger"
 
 
 # --- actions --------------------------------------------------------------
@@ -220,7 +212,7 @@ class PostTenancyChargeCreateView(ManagerRequiredMixin, View):
             request,
             f"Post-tenancy charge of ${charge.amount:,.2f} posted for {lease.unit.label}.",
         )
-        return redirect("ledger:lease-ledger", pk=lease.pk)
+        return redirect("leases:lease-move-out", pk=lease.pk)
 
 
 class PaymentCreateView(ManagerRequiredMixin, View):

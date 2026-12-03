@@ -32,7 +32,8 @@
         {% elif lease.status == "ACTIVE" %}
           <a href="{% url 'leases:lease-end' lease.pk %}" class="rhp-btn rhp-btn-secondary">End this tenancy</a>
         {% elif lease.status == "ENDED" %}
-          {% if lease.is_settled %}<a href="{% url 'leases:lease-reopen' lease.pk %}" class="rhp-btn rhp-btn-secondary">Reopen financial account</a>{% else %}<a href="{% url 'leases:lease-settle' lease.pk %}" class="rhp-btn rhp-btn-secondary">Settle financial account</a>{% endif %}
+          <a href="{% url 'leases:lease-move-out' lease.pk %}" class="rhp-btn rhp-btn-primary">Continue move-out</a>
+          {% if lease.is_settled %}<a href="{% url 'leases:lease-reopen' lease.pk %}" class="rhp-btn rhp-btn-secondary">Reopen financial account</a>{% elif not move_out_blockers %}<a href="{% url 'leases:lease-settle' lease.pk %}" class="rhp-btn rhp-btn-secondary">Settle financial account</a>{% endif %}
         {% endif %}
       </div>
     </div>
@@ -40,6 +41,8 @@
 
 {% if lease_section == "ledger" %}
 {% include "management/lease_ledger_content.html" %}
+{% elif lease_section == "move-out" %}
+{% include "management/lease_move_out.html" %}
 {% elif lease_section == "terms" %}
     <section class="rhp-card">
       <div class="flex flex-wrap items-center justify-between gap-3">

@@ -20,6 +20,11 @@ urlpatterns = [
     path("leases/<int:pk>/edit/", views.LeaseUpdateView.as_view(), name="lease-update"),
     path("leases/<int:pk>/activate/", views.LeaseActivateView.as_view(), name="lease-activate"),
     path("leases/<int:pk>/end/", views.LeaseEndView.as_view(), name="lease-end"),
+    path(
+        "leases/<int:pk>/move-out/",
+        views.LeaseMoveOutView.as_view(),
+        name="lease-move-out",
+    ),
     # P4-Q1: the money is closed in two steps — settled by an admin, reopened by a superadmin.
     path("leases/<int:pk>/settle/", views.LeaseSettleView.as_view(), name="lease-settle"),
     path("leases/<int:pk>/reopen/", views.LeaseReopenView.as_view(), name="lease-reopen"),

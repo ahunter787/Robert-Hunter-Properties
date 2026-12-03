@@ -17,11 +17,12 @@
         </p>
       </div>
       <div class="flex flex-wrap gap-2">
+        <a href="{% url 'leases:lease-move-out' lease.pk %}" class="rhp-btn rhp-btn-secondary">Continue move-out</a>
         <a href="{% url 'ledger:deposit' lease.pk %}" class="rhp-btn rhp-btn-secondary">Security deposit</a>
         {% if statement.balance_due > 0 and statement.deposit_withheld > statement.deposit_applied %}
           <a href="{% url 'ledger:credit-apply' lease.pk %}" class="rhp-btn rhp-btn-secondary">Apply retained deposit</a>
         {% endif %}
-        {% if lease.status == "ENDED" and not lease.is_settled %}
+        {% if lease.status == "ENDED" and not lease.is_settled and not settlement_blockers %}
           <a href="{% url 'leases:lease-settle' lease.pk %}" class="rhp-btn rhp-btn-secondary">Settle financial account</a>
         {% endif %}
       </div>

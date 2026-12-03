@@ -6,7 +6,7 @@
   <div class="mx-auto w-full max-w-2xl space-y-6">
     <div>
       <p class="rhp-eyebrow">
-        <a href="{% url 'ledger:lease-ledger' lease.pk %}" class="underline-offset-2 hover:underline">Ledger</a>
+        <a href="{% url 'leases:lease-move-out' lease.pk %}" class="underline-offset-2 hover:underline">Move-out</a>
         · {{ lease.unit.identifier }}
       </p>
       <h1 class="mt-1 text-2xl font-semibold tracking-tight">Raise a post-tenancy charge</h1>
@@ -14,6 +14,10 @@
         For something that belongs to the tenancy after it ended: damage, cleaning, unpaid rent, a
         returned payment, or an early-termination fee. The reason code and the lease clause are the
         charge's just cause, and the evidence is what answers a dispute.
+      </p>
+      <p class="mt-2 text-sm">
+        <a class="rhp-link" href="{% url 'documents:upload' %}?lease={{ lease.pk }}&amp;return=post-tenancy">Upload evidence for this tenancy</a>
+        <span class="text-ink-muted">— it is filed staff-only and can be attached below.</span>
       </p>
     </div>
 
@@ -23,7 +27,7 @@
         {% include "components/form.html" with form=form %}
         <div class="mt-6 flex items-center gap-3">
           <button type="submit" class="rhp-btn rhp-btn-primary">Post the charge</button>
-          <a href="{% url 'ledger:lease-ledger' lease.pk %}" class="rhp-btn rhp-btn-secondary">Cancel</a>
+          <a href="{% url 'leases:lease-move-out' lease.pk %}" class="rhp-btn rhp-btn-secondary">Cancel</a>
         </div>
       </form>
     </div>

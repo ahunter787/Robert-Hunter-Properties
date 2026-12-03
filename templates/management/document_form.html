@@ -8,6 +8,9 @@
       <p class="rhp-eyebrow">Documents</p>
       <h1 class="mt-1 text-xl font-semibold tracking-tight">File a document</h1>
       {% if attachment %}
+        {% if evidence_mode %}
+          <p class="mt-2 text-sm text-warning">This upload is staff-only evidence for a post-tenancy charge; it will not be visible to the tenant.</p>
+        {% endif %}
         <p class="mt-2 text-sm text-ink-muted">
           Filing against
           {% if lease %}{{ lease.unit.property.name }} · unit {{ lease.unit.identifier }}{% endif %}
@@ -23,6 +26,7 @@
 
       <form method="post" enctype="multipart/form-data" class="mt-6">
         {% csrf_token %}
+        {% if request.GET.return %}<input type="hidden" name="return" value="{{ request.GET.return }}">{% endif %}
         {% include "components/form.html" with form=form %}
         <div class="mt-6 flex flex-wrap items-center gap-3">
           <button type="submit" class="rhp-btn rhp-btn-primary">File document</button>

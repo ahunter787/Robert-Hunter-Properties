@@ -46,7 +46,11 @@ reversals, never edits or deletions.
 ## Ending and settlement
 
 Ending closes out already-posted rent for periods after the effective end date with named adjustments.
-It stops new obligations but keeps the open account available for arrears and corrections.
+It stops new obligations but keeps the open account available for arrears and corrections, and lands on
+the tenancy's **Move-out** section. Move-out is the home for the rest of the job: it shows occupancy
+ended and the financial account together, lists every unsettled prerequisite with a link to the screen
+that resolves it, and offers settlement only when nothing is outstanding. The ledger, deposit register,
+post-tenancy charge form and move-out statement all link to and return to it (ADR-040).
 
 Settlement is a separate act. It requires:
 
@@ -58,6 +62,10 @@ Settlement is a separate act. It requires:
   deposit can be applied to outstanding arrears through the reviewed credit action, the final statement
   records the whole account, and the forwarding address is captured at move-out. The remaining external
   dependencies are the owner's state deadline rule and refund disbursement (B3).
+
+The settle screen renders the same blocker list as Move-out; its form appears only when the list is
+empty. Post-tenancy charges add to the balance and must then be resolved on the ledger. Evidence for a
+post-tenancy charge can be uploaded from the charge form and returns there.
 
 Settlement records the timestamp, manager, optional note, and an audit event. Reopening requires a reason,
 records another audit event, and changes only `account_status` to `OPEN`. It never changes `ended_on`,

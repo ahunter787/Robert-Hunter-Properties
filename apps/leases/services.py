@@ -649,6 +649,80 @@ def end_lease(
 
 
 @transaction.atomic
+def _resolution_blockers(lease, ledger) -> list[dict]:
+    """The money prerequisites still open, in the order the office should clear them."""
+    from apps.ledger import deposits
+    from apps.ledger.models import PaymentStatus
+
+    blockers = []
+    if ledger.balance_due > ZERO:
+        blockers.append(
+            {
+                "code": "balance",
+                "target": "ledger",
+                "message": (
+                    f"${ledger.balance_due:,.2f} is still owed on this tenancy. Record a "
+                    "payment, adjust a charge, or write it off on the ledger first, then "
+                    "settle it."
+                ),
+                "amount": ledger.balance_due,
+            }
+        )
+    if ledger.credit > ZERO:
+        blockers.append(
+            {
+                "code": "credit",
+                "target": "ledger",
+                "message": (
+                    f"${ledger.credit:,.2f} is still held for this tenant. Return it or apply "
+                    "it first, then settle the account."
+                ),
+                "amount": ledger.credit,
+            }
+        )
+    if lease.payments.filter(status=PaymentStatus.PENDING).exists():
+        blockers.append(
+            {
+                "code": "pending_payment",
+                "target": "ledger",
+                "message": (
+                    "A payment is still pending. Clear or void it before settling the account."
+                ),
+            }
+        )
+    deposit_blocker = deposits.blocker(lease)
+    if deposit_blocker is not None:
+        blockers.append(
+            {
+                "code": "deposit",
+                "target": "deposit",
+                "message": deposit_blocker,
+            }
+        )
+    return blockers
+
+
+def settlement_blockers(lease: Lease) -> list[dict]:
+    """Every unmet settlement prerequisite, for the move-out workspace and the settle screen.
+
+    An ended tenancy with nothing outstanding returns an empty list; a settled account also
+    returns an empty list because there is nothing left to resolve.
+    """
+    from apps.ledger import services as ledger_services
+
+    if lease.status != LeaseStatus.ENDED:
+        return [
+            {
+                "code": "occupancy",
+                "target": "lease",
+                "message": "Only a tenancy that has ended can be settled.",
+            }
+        ]
+    if lease.account_status == LeaseAccountStatus.SETTLED:
+        return []
+    return _resolution_blockers(lease, ledger_services.build_ledger(lease))
+
+
 def settle_account(lease: Lease, *, note: str = "", actor=None) -> Lease:
     """Settle an ended tenancy's financial account when nothing remains unresolved.
 
@@ -658,7 +732,6 @@ def settle_account(lease: Lease, *, note: str = "", actor=None) -> Lease:
     """
     # Imported here for the same reason as above.
     from apps.ledger import services as ledger_services
-    from apps.ledger.models import PaymentStatus
 
     Lease.objects.select_for_update().get(pk=lease.pk)
     lease.refresh_from_db()
@@ -671,25 +744,9 @@ def settle_account(lease: Lease, *, note: str = "", actor=None) -> Lease:
     if lease.account_status == LeaseAccountStatus.SETTLED:
         raise ValidationError("This financial account is already settled.")
     ledger = ledger_services.build_ledger(lease)
-    if ledger.balance_due > ZERO:
-        raise ValidationError(
-            f"{ledger.balance_due} is still owed on this tenancy. Correct or write it off on "
-            "the ledger first, then settle it."
-        )
-    if ledger.credit > ZERO:
-        raise ValidationError(
-            f"{ledger.credit} is still held for this tenant. Return it or apply it first, then "
-            "settle the account."
-        )
-    if lease.payments.filter(status=PaymentStatus.PENDING).exists():
-        raise ValidationError(
-            "A payment is still pending. Clear or void it before settling the account."
-        )
-    from apps.ledger import deposits
-
-    deposit_blocker = deposits.blocker(lease)
-    if deposit_blocker is not None:
-        raise ValidationError(deposit_blocker)
+    blockers = _resolution_blockers(lease, ledger)
+    if blockers:
+        raise ValidationError(blockers[0]["message"])
 
     lease.account_status = LeaseAccountStatus.SETTLED
     lease.settled_at = timezone.now()

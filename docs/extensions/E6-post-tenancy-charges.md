@@ -25,6 +25,12 @@ own evidence.
   tenancy. A settled account still refuses; recurring rent is never generated after an end.
 - The screen at `/manage/ledger/leases/<pk>/post-tenancy-charge/new/`, offered on an ended, open
   tenancy; the ledger lists each charge with its reason, clause and evidence links.
+- **The move-out home** (ADR-040): ending a tenancy lands on `/manage/leases/<pk>/move-out/`, which
+  lists the balance, deposit, optional post-tenancy charge and statement as steps, and offers settlement
+  only when nothing is outstanding. Both financial routes into the lease build the same E6 context, so
+  the action no longer disappears depending on the route taken.
+- **Evidence without a detour**: the charge form links to the document uploader with
+  `return=post-tenancy`, which files the evidence staff-only and returns to the charge form.
 - Posting: damage and cleaning → 4350, unpaid rent → 4000, NSF / early termination / other → 4900, via
   seeded `charge.POST_TENANCY.*` mappings.
 - A retained deposit applied against the charge posts Dr 2300 / Cr 1200; nothing is posted for the
@@ -45,7 +51,8 @@ charge or its evidence; any tenant-facing evidence upload; automatic statutory-d
 
 ## How to verify it
 
-- `make test` — `tests/ledger/test_post_tenancy_charges.py`, `tests/accounting/test_post_tenancy_posting.py`.
+- `make test` — `tests/ledger/test_post_tenancy_charges.py`, `tests/accounting/test_post_tenancy_posting.py`,
+  `tests/leases/test_move_out_workspace.py`.
 - Walk `/manage/accounting/` after a charge: the journal shows the mapped income account and the AR line.
 - End a tenancy, raise a damage charge with a photo, retain the deposit against it, and watch the
   deposit control tie fall to zero.

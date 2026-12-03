@@ -31,7 +31,7 @@
         credit action, and the move-out statement explains the result.
       </p>
       {% if lease.status == "ENDED" %}
-        <p class="mt-2 text-sm"><a class="rhp-link" href="{% url 'ledger:move-out' lease.pk %}">Move-out statement</a></p>
+        <p class="mt-2 text-sm"><a class="rhp-link" href="{% url 'leases:lease-move-out' lease.pk %}">Continue move-out</a> · <a class="rhp-link" href="{% url 'ledger:move-out' lease.pk %}">Move-out statement</a></p>
       {% endif %}
     </div>
 

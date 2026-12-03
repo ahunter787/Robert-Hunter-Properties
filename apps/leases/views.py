@@ -51,6 +51,7 @@ from apps.leases.models import (
 from apps.leases.workspace import workspace_context
 from apps.ledger import deposits as ledger_deposits
 from apps.ledger import services as ledger_services
+from apps.ledger.models import ChargeKind
 from apps.ledger.presentation import transaction_history
 from apps.properties.models import Unit
 
@@ -151,9 +152,25 @@ class LeaseCreateView(ManagerRequiredMixin, CreateView):
         return self.render_to_response(self.get_context_data(form=form, formset=formset))
 
 
+def _blocker_links(request, lease, blockers):
+    """Attach the screen that resolves each settlement blocker."""
+    from django.urls import reverse
+
+    targets = {
+        "ledger": reverse("ledger:lease-ledger", args=[lease.pk]),
+        "deposit": reverse("ledger:deposit", args=[lease.pk]),
+        "lease": reverse("leases:lease-detail", args=[lease.pk]),
+    }
+    return [
+        {**blocker, "url": targets.get(blocker["target"], targets["lease"])} for blocker in blockers
+    ]
+
+
 class LeaseDetailView(ManagerRequiredMixin, DetailView):
     template_name = "management/lease_detail.html"
     context_object_name = "lease"
+    #: Set by the routes that own a specific workspace section.
+    forced_section = None
 
     def get(self, request, *args, **kwargs):
         lease_services.activate_due_leases(actor=request.user)
@@ -177,7 +194,22 @@ class LeaseDetailView(ManagerRequiredMixin, DetailView):
         # E1: the rent schedule and the NNN history the rent card renders.
         context["rent_schedule"] = lease_services.schedule_rows(self.object)
         context["nnn_history"] = list(reversed(self.object.nnn_rates_ordered))
-        context.update(workspace_context(self.request, self.object))
+        # E6: one source for both financial routes; the lease route used to omit these.
+        context["post_tenancy_charges"] = (
+            self.object.charges.filter(kind=ChargeKind.POST_TENANCY)
+            .prefetch_related("evidence__document")
+            .order_by("due_date", "pk")
+        )
+        context["can_raise_post_tenancy_charge"] = (
+            self.object.status == LeaseStatus.ENDED and not self.object.is_settled
+        )
+        context.update(workspace_context(self.request, self.object, section=self.forced_section))
+        if self.object.status == LeaseStatus.ENDED:
+            context["move_out_blockers"] = _blocker_links(
+                self.request,
+                self.object,
+                lease_services.settlement_blockers(self.object),
+            )
         context.update(
             transaction_history(
                 context["ledger"],
@@ -190,6 +222,19 @@ class LeaseDetailView(ManagerRequiredMixin, DetailView):
             self.object, through=ledger_services.charges_due()
         )
         return context
+
+
+class LeaseMoveOutView(LeaseDetailView):
+    """The move-out home: occupancy ended, the money still open, and every next step."""
+
+    forced_section = "move-out"
+
+    def get(self, request, *args, **kwargs):
+        lease = self.get_object()
+        if lease.status != LeaseStatus.ENDED:
+            messages.error(request, "Move-out belongs to a tenancy that has ended.")
+            return redirect("leases:lease-detail", pk=lease.pk)
+        return super().get(request, *args, **kwargs)
 
 
 class LeaseUpdateView(ManagerRequiredMixin, UpdateView):
@@ -386,7 +431,7 @@ class LeaseEndView(ManagerRequiredMixin, View):
             f"{ended_on:%b} {ended_on.day}, {ended_on.year} — {canceled_label}. "
             "Its money can still be paid and corrected.",
         )
-        return redirect("leases:lease-detail", pk=lease.pk)
+        return redirect("leases:lease-move-out", pk=lease.pk)
 
 
 class LeaseSettleView(ManagerRequiredMixin, View):
@@ -397,25 +442,39 @@ class LeaseSettleView(ManagerRequiredMixin, View):
     def _lease(self, pk) -> Lease:
         return get_object_or_404(Lease.objects.select_related("unit__property"), pk=pk)
 
+    def _context(self, request, lease, form=None):
+        return {
+            "lease": lease,
+            "form": form or LeaseSettleForm(),
+            "ledger": ledger_services.build_ledger(lease),
+            "blockers": _blocker_links(request, lease, lease_services.settlement_blockers(lease)),
+        }
+
+    def _guard(self, request, lease):
+        if lease.status != LeaseStatus.ENDED:
+            messages.error(
+                request,
+                "Only a tenancy that has ended can be settled. End it first, so the record "
+                "says when the tenancy stopped.",
+            )
+            return redirect("leases:lease-detail", pk=lease.pk)
+        if lease.is_settled:
+            messages.error(request, "This financial account is already settled.")
+            return redirect("leases:lease-move-out", pk=lease.pk)
+        return None
+
     def get(self, request, pk):
         lease = self._lease(pk)
-        refusal = _refuse_settling(request, lease)
-        if refusal:
-            return redirect("leases:lease-detail", pk=lease.pk)
-        return render(
-            request,
-            self.template_name,
-            {
-                "lease": lease,
-                "form": LeaseSettleForm(),
-                "ledger": ledger_services.build_ledger(lease),
-            },
-        )
+        refused = self._guard(request, lease)
+        if refused:
+            return refused
+        return render(request, self.template_name, self._context(request, lease))
 
     def post(self, request, pk):
         lease = self._lease(pk)
-        if _refuse_settling(request, lease):
-            return redirect("leases:lease-detail", pk=lease.pk)
+        refused = self._guard(request, lease)
+        if refused:
+            return refused
         form = LeaseSettleForm(request.POST)
         if form.is_valid():
             try:
@@ -424,22 +483,13 @@ class LeaseSettleView(ManagerRequiredMixin, View):
                 )
             except ValidationError as exc:
                 form.add_error(None, exc.messages[0])
-                return render(
-                    request,
-                    self.template_name,
-                    {
-                        "lease": lease,
-                        "form": form,
-                        "ledger": ledger_services.build_ledger(lease),
-                    },
-                )
-            messages.success(request, f"The financial account for {lease.unit.label} was settled.")
-            return redirect("leases:lease-detail", pk=lease.pk)
-        return render(
-            request,
-            self.template_name,
-            {"lease": lease, "form": form, "ledger": ledger_services.build_ledger(lease)},
-        )
+                return render(request, self.template_name, self._context(request, lease, form))
+            messages.success(
+                request,
+                f"The financial account for {lease.unit.label} was settled.",
+            )
+            return redirect("leases:lease-move-out", pk=lease.pk)
+        return render(request, self.template_name, self._context(request, lease, form))
 
 
 class LeaseReopenView(ManagerRequiredMixin, View):
@@ -473,16 +523,8 @@ class LeaseReopenView(ManagerRequiredMixin, View):
                 f"The financial account for {lease.unit.label} was reopened. The tenancy "
                 "remains ended.",
             )
-            return redirect("leases:lease-detail", pk=lease.pk)
+            return redirect("leases:lease-move-out", pk=lease.pk)
         return render(request, self.template_name, {"lease": lease, "form": form})
-
-
-def _refuse_settling(request, lease) -> bool:
-    """Settling is for a tenancy that has ended; anything else is refused out loud."""
-    if lease.status == LeaseStatus.ENDED:
-        return False
-    messages.error(request, "Only a tenancy that has ended can be settled.")
-    return True
 
 
 # --- E1: the rent schedule and the NNN amount ------------------------------
