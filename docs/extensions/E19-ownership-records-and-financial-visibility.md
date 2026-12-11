@@ -1,6 +1,6 @@
 # E19 — Ownership records and financial visibility
 
-**Status:** Proposed — awaiting owner decisions
+**Status:** Approved — owner answers recorded 2026-12-11; implementation not started (Q3 provisional)
 **Kind:** Core-semantic — ownership becomes data, and a financial confidentiality boundary is enforced
 **Register:** `docs/extensions.md` §14
 **Study:** [Owner vs. Manager — industry standards](https://chatgpt.com/share/6b109271-ae80-83e9-acf1-84408736b68e) — six platforms (Innago, Buildium, AppFolio, Yardi Breeze, DoorLoop, Rentec Direct) plus OWASP authorization guidance
@@ -14,12 +14,38 @@ edit typed here is overwritten by the next sync — your reply is what fills the
 
 | # | Question | Detail | My recommendation | Your answer |
 | --- | --- | --- | --- | --- |
-| E19-Q1 | Is RHP staying an owner-operator (Model A), or is managing for external owners (Model B) a realistic path? | study §2–3 | Stay Model A — Robert owns the business and the buildings. Record ownership data anyway so B stays open. | *(awaiting)* |
-| E19-Q2 | Should Robert keep the superadmin management login, or have a separate restricted "owner" view? | study §1 | Keep superadmin: he sees the whole business and administers it. A restricted owner view is for external owners. | *(awaiting)* |
-| E19-Q3 | Which finances count as "company-private" for a Manager? | study §6 | Equity, owner draws and contributions, closing, financial statements, Schedule E and exports — private. Rent, bills, maintenance costs — operating. | *(awaiting)* |
-| E19-Q4 | With one shared checking account, may a Manager reconcile the bank or export statements? | study §5 | No, until accounts are separated or draws are isolated. A hiding rule on a screen is not confidentiality. | *(awaiting)* |
-| E19-Q5 | One owning entity for all five buildings, or per-building ownership (different LLCs, partners, shares)? | study §1 | Record the owning party per building; add shares only when more than one party holds a building. | *(awaiting)* |
-| E19-Q6 | When, if ever, should an Owner portal exist? | study §3 | Only when external owners exist (Model B). Not now — and an accountant login stays out of scope until you ask for it. | *(awaiting)* |
+| E19-Q1 | Is RHP staying an owner-operator (Model A), or is managing for external owners (Model B) a realistic path? | study §2–3 | Stay Model A — Robert owns the business and the buildings. Record ownership data anyway so B stays open. | **Recommended — yes, recommends Model A** |
+| E19-Q2 | Should Robert keep the superadmin management login, or have a separate restricted "owner" view? | study §1 | Keep superadmin: he sees the whole business and administers it. A restricted owner view is for external owners. | **Recommended — keep superadmin** |
+| E19-Q3 | Which finances count as "company-private" for a Manager? | study §6 | Equity, owner draws and contributions, closing, financial statements, Schedule E and exports — private. Rent, bills, maintenance costs — operating. | **Unsure, for now recommended** — provisional |
+| E19-Q4 | With one shared checking account, may a Manager reconcile the bank or export statements? | study §5 | No, until accounts are separated or draws are isolated. A hiding rule on a screen is not confidentiality. | **Recommended — no manager bank reconciliation or statement exports while the account is shared** |
+| E19-Q5 | One owning entity for all five buildings, or per-building ownership (different LLCs, partners, shares)? | study §1 | Record the owning party per building; add shares only when more than one party holds a building. | **At the moment there is only one owning entity** |
+| E19-Q6 | When, if ever, should an Owner portal exist? | study §3 | Only when external owners exist (Model B). Not now — and an accountant login stays out of scope until you ask for it. | **Recommended — no plans for external owners at this time** |
+
+## Owner answers (2026-12-11)
+
+The owner answered on the Plane work item; the answers are folded here because the published description
+is generated from this record (ADR-018).
+
+- **Q1 — Model A confirmed.** Robert owns the business and the buildings. Ownership is still recorded as
+  data so Model B remains open, but no external-owner work is planned.
+- **Q2 — Robert keeps the superadmin management login.** No separate restricted owner view is built while
+  he is the only owner-operator.
+- **Q3 — provisional.** The recommended boundary is adopted **for now** — equity, draws, closing,
+  statements, Schedule E and exports are company-private; rent, bills and maintenance costs stay
+  operating — but the owner is unsure and it will be revisited. Any E19-B implementation must record the
+  boundary as provisional, not settled.
+- **Q4 — firm.** A Manager may not reconcile the bank or export bank statements while RHP uses one shared
+  checking account. This is the study's strongest warning and remains the reason a menu-level hide is not
+  enough.
+- **Q5 — one owning entity.** There is one owner for all five buildings today. Ownership records will
+  point every property at that same party; shares, multiple LLCs and different partners are deferred.
+- **Q6 — no Owner portal, no Accountant role.** External owners are not planned; the accountant stays a
+  human the office sends exports to, not a login.
+
+**What this unblocks:** E19-A (ownership records, no access change) can start now. E19-B (the
+confidentiality boundary) can be built on the firm Q4 answer and the provisional Q3 matrix, but is not
+"released" until Q3 is firmed. E19-C (separating the shared account) remains a business decision before
+any manager gets bank access. E19-D stays deferred.
 
 ## What this is
 
@@ -63,14 +89,15 @@ assumes RHP is the legal owner of all five buildings — title and filing entity
 - [`extensions.md`](../extensions.md) §13 already anticipates an owner-facing business domain (taxes,
   depreciation) that "must be server-side owner/staff-only" — a rule that does not exist yet.
 
-## Recommendation
+## Recommendation (adopted 2026-12-11)
 
 Adopt the study's position rather than a sixth role:
 
 1. **Keep five roles.** Robert stays `SUPERADMIN` in the management portal.
 2. **Ownership is data.** An **ownership record** per property names the owning party — person *or* entity —
    with optional share and start/end dates. It needs **no portal login**, exactly the DoorLoop split and
-   the shape of ADR-030. Admin-managed; no access changes in the first slice.
+   the shape of ADR-030. Admin-managed; no access changes in the first slice. The owner has one entity
+   today, so every property points at the same party and shares stay empty.
 3. **Draw a financial confidentiality boundary.** Classify surfaces as *operating* (rent ledger, charges
    and payments, vendor bills, maintenance costs) and *ownership* (equity, contributions and draws,
    closing, financial statements, Schedule E, exports, bank statements and reconciliation). Ownership
@@ -81,7 +108,7 @@ Adopt the study's position rather than a sixth role:
 5. **Defer, do not reject**: an Owner portal (Model B), the **Accountant role** (you said not yet), owner
    statements and distributions. Each gets its own decision when an external owner or a bookkeeper exists.
 
-## Confidentiality matrix (proposed)
+## Confidentiality matrix (adopted provisionally — Q3)
 
 | Surface | Manager | Admin / Superadmin |
 | --- | --- | --- |
@@ -93,11 +120,13 @@ Adopt the study's position rather than a sixth role:
 | Income statement, balance sheet, cash flow, Schedule E, exports | **no** | full |
 | Ownership records, chart, mappings, opening balances, roles | **no** | admin |
 
-## Slices (not started)
+## Slices
 
-- **E19-A** — ownership records: model, admin screen, migration, tests. No access change.
-- **E19-B** — the confidentiality boundary on the ownership surfaces above; `security.md` matrix;
-  role tests including denied cases.
+- **E19-A — ready to build.** Ownership records: model, admin screen, migration, tests. The owner has one
+  entity, so records default to it and shares are not asked for. No access change.
+- **E19-B — provisional.** The confidentiality boundary on the surfaces above; `security.md` matrix;
+  role tests including denied cases. Firm on Q4 (no manager bank reconciliation/exports), provisional on
+  Q3 (statements, Schedule E, equity). It ships marked provisional until Q3 is confirmed.
 - **E19-C** — the shared-account question: separate accounts, or isolate draws so reconciliation can be
   delegated; decide before any manager gets bank access.
 - **E19-D (later)** — Owner portal for external owners, accountant access, owner statements.

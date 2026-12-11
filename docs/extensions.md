@@ -41,7 +41,7 @@ parser accepts the longer form.
 | **E16** | **Tenant timeline** — one authorized, date-grouped read model of lease, ledger, maintenance, document, messages and manual staff activity per tenancy, with explicit tenant visibility | Additive | **Built in development** — staff and tenant timeline, manual staff notes with tenant-share flag, tenancy-scoped read model; [ADR-034](decisions/ADR-034-tenant-timeline.md) |
 | **E17** | **Renters-insurance proof** — lease requirement, tenant upload, three-state view (missing / submitted-pending review / accepted or rejected), manager decision, onboarding/timeline; no screening, sales or quotes | Additive | **Built in development** — lease flag, proof intake, manager accept/reject with reason, dashboard to-do and timeline events on `rhp-e17-insurance`; [ADR-035](decisions/ADR-035-insurance-proof.md) |
 | **E18** | **Portal UX hardening** — grouped navigation, action-first dashboards, instant-messenger interaction, list/empty-state patterns, mobile navigation and accessibility; no new data semantics, realtime service or external chat dependency | Presentation | **Built** — baseline tag/branch `ux-baseline-2026-10-22` preserved with captures; E18-A/B/C/D plus accounting workspace, account photos and RHP favicon folded into `main`; [baseline](design/ux-baseline.md) · [implementation](design/ux-hardening.md) |
-| **E19** | **Ownership records and financial visibility** — ownership as data (a party that needs no login) and a server-side boundary between operating and ownership finances, with no sixth role | Core-semantic | **Proposed** — awaiting owner decisions (E19-Q1…Q6). [E19 record](extensions/E19-ownership-records-and-financial-visibility.md) |
+| **E19** | **Ownership records and financial visibility** — ownership as data (a party that needs no login) and a server-side boundary between operating and ownership finances, with no sixth role | Core-semantic | **Approved** — owner answers recorded 2026-12-11: Model A, Robert keeps superadmin, one owning entity, no Owner portal, managers get no bank reconciliation while the account is shared; Q3 (which finances are private) is provisional. E19-A ownership records are ready. [E19 record](extensions/E19-ownership-records-and-financial-visibility.md) |
 | **E20** | **Accounting home refocus** — one Reports destination, one accounting workspace whose sections switch in place, plain labels instead of kernel identifiers, and a working audited action behind the AR check | Presentation | **Building** — owner-approved workspace, one Reports hub, Book checks action and labels; industry-review amendments implemented (six sections + Tools, operator-first Overview, net trial balance in Reports, classified pending events, posting safeguards, Admin-only tools) on `rhp-e20-accounting-home`; [record](extensions/E20-accounting-home.md) · [ADR-039](decisions/ADR-039-accounting-workspace-and-reports.md) |
 
 ## Study-derived extensions (E15–E17)
@@ -630,6 +630,12 @@ One consequence is recorded there and matters now: RHP uses a single shared chec
 screen does not make owner draws confidential — the ledger, statements, reconciliation and exports reveal
 them. The [E19 record](extensions/E19-ownership-records-and-financial-visibility.md) carries the six
 questions, the proposed matrix and the slices. The Accountant role stays out of scope for now.
+
+**Owner answers (2026-12-11):** Model A confirmed; Robert keeps the superadmin login; there is one owning
+entity for all buildings; no Owner portal or Accountant role is planned; managers may not reconcile the
+bank or export statements while the account is shared. The financial confidentiality list is the
+recommendation **for now** — the owner is unsure — so E19-B must ship it marked provisional. This
+unblocks E19-A (ownership records, no access change) immediately.
 
 ## 15. E20 — Accounting home refocus
 
