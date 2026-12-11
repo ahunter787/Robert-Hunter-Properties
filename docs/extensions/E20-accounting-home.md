@@ -1,6 +1,6 @@
 # E20 —Accounting home refocus
 
-**Status:** Building — plan approved by the owner
+**Status:** Built — in `main` (2026-12-11)
 **Kind:** Presentation — navigation, language and the action the AR check was missing
 **Register:** `docs/extensions.md` §15
 **Decision:** [ADR-039](../decisions/ADR-039-accounting-workspace-and-reports.md)

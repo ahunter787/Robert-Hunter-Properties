@@ -22,7 +22,7 @@ lives. For the long-horizon view — which later phase will change something tha
 | 7 | Maintenance system | **Complete** |
 | 8 | Communications (announcements and tenant–RHP messaging) | **Complete** |
 | 9 | Admin dashboard | **Complete** |
-| 10 | Reporting and search | **Building** |
+| 10 | Reporting and search | **Complete** |
 | 11 | Payment integration | Not started — approved, optional for 2027 |
 | 12 | Production hardening | Not started |
 
@@ -38,18 +38,20 @@ additions that are **not** phases are proposed, approved and tracked in
 | E2 | Property responsibilities charged to the unit | **In `main`** | [ADR-014](decisions/ADR-014-property-responsibilities.md) | folded |
 | E4 | Retroactive onboarding, and a stated rent schedule | **Retired** — the stated-rent part is in `main`; the onboarding mechanism is retired by ADR-028 (ADR-027 supersedes it) | [ADR-016](decisions/ADR-016-retroactive-onboarding.md) | folded |
 | E5 | Move-out settlement — the deposit, deductions, a final statement | **In `main`** — ADR-031 | ADR-031 | folded |
-| E6 | Post-tenancy charges with their evidence | Proposed — no longer blocked by Phase 6 | — | — |
+| E6 | Post-tenancy charges with their evidence | **Building** — merged into `main`; owner review of the move-out flow ongoing | ADR-036 · ADR-040 | folded |
 | E7 | A unit's ledger history | Proposed | — | — |
 | E8 | A tenant's request for early termination (filed under Phase 3) | Proposed | — | — |
 | E3 | Concessions — forgiveness, a deferral plan, a term extension | Proposed, re-scoped | — | — |
 | E9 | Plain-language interface — product vocabulary and account-first design | **In `main`** | [ADR-021](decisions/ADR-021-plain-language-interface.md) | folded |
-| E10 | RHP property accounting — general-ledger style books | Building — **B1–B5 in `main`** (ADR-032); go-live onboarding, opening data load and bank-feed follow-ups remain | ADR-026 / ADR-027 / ADR-028 / ADR-029 / ADR-030 / ADR-031 / ADR-032 | folded |
+| E10 | RHP property accounting — general-ledger style books | **Building** — B1–B5, manual matching/OFX, AR aging and the E20 workspace are in `main`; go-live data, provider bank feed and ORS 90.300 enforcement remain | ADR-026 / ADR-027 / ADR-028 / ADR-029 / ADR-030 / ADR-031 / ADR-032 | folded |
 | E11 | Operations desk — shared shell and application migration | In main — owner accepted October 19, 2026; local merge authorized | [Implementation](design/implementation.md) | `codex/operations-desk` |
 | E12 | Tenant–RHP messaging (`P8-E1`) — conversations, unread state, protected attachments and email | In main — owner accepted for local merge | [ADR-024](decisions/ADR-024-communications.md) | folded |
 | E15 | Messenger operational enhancements — quick replies, archive/mute, export, shared media, internal notes | **In `main`** — optional maintenance context deferred | ADR-033 | folded |
 | E16 | Tenant timeline — authorized, date-grouped read model | **In `main`** — first slice | ADR-034 | folded |
 | E17 | Renters-insurance proof — three-state proof intake and manager decision | **In `main`** | ADR-035 | folded |
 | E18 | Portal UX hardening — grouped navigation, messenger, action-first dashboards, accessibility | Built — folded into `main` | [ux-hardening](design/ux-hardening.md) | `main` |
+| E19 | Ownership records and financial visibility — ownership as data and a server-side boundary | **Approved** — owner answers recorded 2026-12-11; Q3 provisional; E19-A ready | — | — |
+| E20 | Accounting home refocus — one Reports destination and an operator-first workspace | **Built** — in `main` (ADR-039) | [ADR-039](decisions/ADR-039-accounting-workspace-and-reports.md) | folded |
 
 ## Milestones
 

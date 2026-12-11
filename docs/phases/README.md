@@ -26,7 +26,7 @@ across four documents: the paths, the screens, the tests, and the open questions
 | 7 | [Maintenance](phase-07-maintenance.md) | Complete | Requests, private conversations, work tracking, costs and reviewed recharges |
 | 8 | [Communications](phase-08-communications.md) | Complete | Private/shared messages, announcements, protected files and email delivery review |
 | 9 | [Admin dashboard](phase-09-admin-dashboard.md) | Complete | Rent-first operational dashboard and searchable history |
-| 10 | [Reporting and search](phase-10-reporting-and-search.md) | Not started | — |
+| 10 | [Reporting and search](phase-10-reporting-and-search.md) | **Complete** | `62ab076` |
 | 11 | [Payment integration](phase-11-payment-integration.md) | Not started — approved, optional for 2027 | One-time ACH and ACH autopay; processor-hosted bank linking |
 | 12 | [Production hardening](phase-12-production-hardening.md) | Not started | — |
 

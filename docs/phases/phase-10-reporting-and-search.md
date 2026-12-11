@@ -1,7 +1,8 @@
 # Phase 10 — Reporting and search
 
-**Status:** Building
+**Status:** Complete
 **Milestone:** 6 — Reporting, search, and production hardening
+**Merged:** `62ab076` — merged into `main` with E10/E20/E6 on 2026-12-11
 **Specification:** `docs/harness/master-spec.md`, `PHASE 10 — REPORTING AND SEARCH`
 
 ## Scope as specified
@@ -12,20 +13,22 @@ it earns its keep.
 
 ## What exists today
 
-Nothing yet — this phase has not been built. What it builds on:
+Delivered and merged to `main` (phase commit `62ab076` on `rhp-10`):
 
-- **Search has one working example:** `lease_search(term)` in `apps/ledger/services.py` matches a lease by
-  unit, property and tenant name, and powers the ledger's search box. The pattern — one `Q` builder per
-  domain, used by the list screen — is what this phase generalises.
-- **The arithmetic a report needs is already derived**, not stored: `build_ledgers(...)`, `totals(...)`,
-  `by_urgency(...)`, and `StatementMonth`/`StatementCharge` for payment history. A report is another
-  reading of the same functions, which is how it cannot disagree with the screens.
-- **The dimensions:** `Unit.square_feet` and the amenities list for sizing; `Property.is_residential` for
-  classification; `LeaseStatus` and the term for expirations; `Lease.objects.current(...)` as the single
-  definition of occupancy; retirement flags on properties and units so history stays reportable.
-- **The audit table** for "who changed what, when".
-- **The obligation from Phase 7:** maintenance aging needs the maintenance system, so that report lands
-  after Phase 7 exists and is only as good as its data.
+- **One staff search** at `/manage/search/` across tenants, properties, units and leases. The lease
+  matcher reuses `lease_search`; each other domain has one `Q` builder. Staff-only
+  (`StaffRequiredMixin`), results link to the existing records, nothing is stored.
+- **Six reports**, each a screen and a CSV download from the same data: rent roll, balances due, payment
+  history, lease expirations, maintenance aging and property occupancy. Retirement is rendered as a
+  marker rather than dropping records.
+- **The report toolbar**: a compact filter segment on the left and a right-aligned Download segment; the
+  AR aging Summary/Detail toggle is the last row of its filter segment.
+- **One Reports destination** in the left navigation, organised by purpose: Financial statements;
+  Receivables and payables; Accounting and audit; Property operations; Maintenance; Tax and ownership.
+- **ADR-038** records the report set, CSV path, permissions, period semantics and the rule that a report
+  is a reading of the ledger/property functions, not a stored total.
+- Tests in `tests/reports/` (search across four domains, each report against its source functions, CSV
+  filters, authorization, retired markers) and the navigation tests updated for the new items.
 
 ## Decisions that govern it
 
@@ -40,14 +43,16 @@ sizing and the rent roll, and **retired properties and units** must stay in repo
 
 ## Acceptance criteria and evidence
 
-Not yet met — the phase is unbuilt. From the specification, with the test this record adds:
+Met on `rhp-10`, verified by `make test` (1487 passed at the merged main tip):
 
-- [ ] Search finds a tenant, property, unit or lease by any of the names a person would type, and never
-      crosses a tenancy boundary
-- [ ] Each report exists as a screen and exports to CSV
-- [ ] A report's figures equal the corresponding screen's figures, because both call the same functions
-      (`make test` should prove this rather than a person comparing two pages)
-- [ ] A retired property or unit appears in historical reports with a marker, not missing
+- [x] Search finds a tenant, property, unit or lease by any of the names a person would type, and never
+      crosses a tenancy boundary — `tests/reports/test_search.py`, plus tenant 403 tests.
+- [x] Each report exists as a screen and exports to CSV — six builders, six screens, `?format=csv`.
+- [x] A report's figures equal the corresponding screen's figures, because both call the same functions —
+      balances due reads `ledger_rows`; payment history reads the recorded payments; occupancy reads
+      `Lease.objects.current(...)`; `tests/reports/test_reports.py` asserts the values.
+- [x] A retired property or unit appears in historical reports with a marker, not missing — rent roll and
+      occupancy tests cover "Out of service".
 
 ## Deliberately not here
 
@@ -70,5 +75,7 @@ roll", "what is due", or "which leases expire this quarter" without reading scre
 
 ## How to verify it
 
-Not yet. When built: run each report, export it, and check the totals against the ledger screens they were
-derived from.
+On the merged code: open `/manage/reports/`, run each report, download its CSV, and compare the totals
+with the ledger screen it was derived from. `make test` covers the equality; the manual pass is for the
+reader's confidence, not correctness. Search is at `/manage/search/` and is staff-only.
+
