@@ -648,7 +648,6 @@ def end_lease(
     return adjustments
 
 
-@transaction.atomic
 def _resolution_blockers(lease, ledger) -> list[dict]:
     """The money prerequisites still open, in the order the office should clear them."""
     from apps.ledger import deposits
@@ -723,6 +722,7 @@ def settlement_blockers(lease: Lease) -> list[dict]:
     return _resolution_blockers(lease, ledger_services.build_ledger(lease))
 
 
+@transaction.atomic
 def settle_account(lease: Lease, *, note: str = "", actor=None) -> Lease:
     """Settle an ended tenancy's financial account when nothing remains unresolved.
 

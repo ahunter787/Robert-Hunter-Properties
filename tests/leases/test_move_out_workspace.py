@@ -268,3 +268,18 @@ def test_the_statement_does_not_offer_settlement_while_blocked(client):
 
     assert "Continue move-out" in body
     assert "Settle financial account</a>" not in body
+
+
+@pytest.mark.django_db(transaction=True)
+def test_settling_works_without_an_ambient_transaction(client):
+    """select_for_update needs a real transaction; the test harness usually hides that."""
+    lease = ended_lease()
+    client.force_login(manager())
+
+    response = client.post(
+        reverse("leases:lease-settle", args=[lease.pk]), {"note": "Nothing owed."}
+    )
+
+    assert response.status_code == 302
+    lease.refresh_from_db()
+    assert lease.is_settled
