@@ -40,7 +40,7 @@ from apps.accounts.permissions import (
 from apps.accounts.throttle import LoginThrottle, client_ip
 from apps.accounts.tokens import invitation_token_generator
 from apps.audit.models import AuditAction
-from apps.common.workspaces import section_navigation
+from apps.common.workspaces import section_navigation, selected_staff_workspace
 from apps.leases import services as lease_services
 from apps.leases.models import Lease, LeaseStatus
 from apps.leases.views import visible_lease_for as leases_visible_for
@@ -216,6 +216,46 @@ class ProfileView(LoginRequiredMixin, View):
         return redirect("accounts:profile")
 
 
+class WorkspaceSwitchView(StaffRequiredMixin, View):
+    """Switch the owner between the Business and Operations shells.
+
+    The choice is a session preference, not the saved landing page: opening a
+    property or tenant does not silently rename the navigation.
+    """
+
+    http_method_names = ["post"]
+
+    def post(self, request, workspace):
+        from apps.common.workspaces import set_staff_workspace
+
+        if not request.user.is_superuser:
+            raise PermissionDenied("Only the owner account has a workspace switch.")
+        if workspace not in ("business", "operations"):
+            raise Http404
+        set_staff_workspace(request, workspace)
+        return redirect("manage:home")
+
+
+class LandingPreferenceView(StaffRequiredMixin, View):
+    """Store where this staff account starts; business is the owner's workspace."""
+
+    def post(self, request):
+        from apps.accounts.models import LandingWorkspace
+
+        workspace = request.POST.get("workspace", "")
+        if workspace not in LandingWorkspace.values:
+            raise PermissionDenied("Unknown landing page.")
+        if workspace == LandingWorkspace.BUSINESS and not request.user.is_superuser:
+            raise PermissionDenied("Only the owner account may land on the business overview.")
+        request.user.landing_workspace = workspace
+        request.user.save(update_fields=["landing_workspace"])
+        from apps.common.workspaces import set_staff_workspace
+
+        set_staff_workspace(request, workspace.lower())
+        messages.success(request, "Your landing page was updated.")
+        return redirect("manage:home")
+
+
 class InvitationAcceptView(FormView):
     """Accept a tenant invitation: verify the token, set a password, sign in."""
 
@@ -278,6 +318,19 @@ class ManageHomeView(StaffRequiredMixin, TemplateView):
 
     template_name = "management/home.html"
 
+    def get(self, request, *args, **kwargs):
+        requested = request.GET.get("workspace")
+        if (
+            request.user.is_superuser
+            and requested in ("business", "operations")
+            and requested != selected_staff_workspace(request)
+        ):
+            from apps.common.workspaces import set_staff_workspace
+
+            set_staff_workspace(request, requested)
+            return redirect("manage:home")
+        return super().get(request, *args, **kwargs)
+
     def get_context_data(self, **kwargs):
         lease_services.activate_due_leases(actor=self.request.user)
         context = super().get_context_data(**kwargs)
@@ -296,6 +349,17 @@ class ManageHomeView(StaffRequiredMixin, TemplateView):
             from apps.dashboard import services as dashboard_services
 
             context["dashboard"] = dashboard_services.project(user)
+            from apps.dashboard import workspaces as dashboard_workspaces
+
+            workspace = selected_staff_workspace(self.request)
+            context["workspace"] = workspace
+            context["landing_workspace"] = user.landing_workspace
+            context["business"] = (
+                dashboard_workspaces.business_overview(user) if workspace == "business" else None
+            )
+            context["today"] = (
+                dashboard_workspaces.operations_today(user) if workspace == "operations" else None
+            )
             context["property_active_count"] = Property.objects.active().count()
             context["property_total_count"] = Property.objects.count()
             context["unit_active_count"] = Unit.objects.active().count()

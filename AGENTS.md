@@ -91,6 +91,17 @@ that this checkout and the published copies agree. Agents that do not read skill
    before the merge.
 5. Never rewrite `main`'s history (no force pushes), and do not commit or push unless asked.
 
+## Records belong in context
+
+A property is the information hub. Opening a tenant from a property must expose that tenancy's lease,
+payments, documents, insurance and history from the tenancy record itself. Do not send staff to a global
+Documents, Rent & Payments or Insurance module to reselect the tenant they already opened. Global lists
+remain useful for cross-property work, but every row must lead to the same canonical record and workflow.
+
+Every UX change must state how contextual access is preserved, and tests must prove that the contextual
+section and the global list reach the same record. A primary navigation item may not point at a legacy
+page that has not been migrated.
+
 ## Non-negotiables
 
 - **Money is `Decimal`**, never a float. Existing financial history is immutable: correct it with a

@@ -13,6 +13,7 @@ from apps.maintenance.models import MaintenanceRequest
 from apps.maintenance.models import Status as WorkStatus
 from apps.reports import services
 from tests.factories import (
+    make_admin,
     make_lease,
     make_maintenance,
     make_manager,
@@ -227,7 +228,7 @@ def test_the_navigation_marks_reports_active(client):
     }
 
     assert items["Reports"] is True
-    assert items["Dashboard"] is False
+    assert items["Today"] is False
 
 
 def test_the_navigation_marks_search_active(client):
@@ -239,7 +240,7 @@ def test_the_navigation_marks_search_active(client):
     }
 
     assert items["Search"] is True
-    assert items["Dashboard"] is False
+    assert items["Today"] is False
 
 
 def test_a_report_offers_its_download_as_its_own_section(client):
@@ -272,7 +273,7 @@ def test_the_index_links_to_search_without_a_second_box(client):
 
 
 def test_the_hub_groups_operations_and_financial_statements(client):
-    client.force_login(make_manager())
+    client.force_login(make_admin(username="report-hub-admin"))
 
     body = client.get(reverse("reports:index")).content.decode()
 
@@ -286,7 +287,7 @@ def test_the_hub_groups_operations_and_financial_statements(client):
 
 
 def test_a_financial_statement_highlights_reports_in_the_navigation(client):
-    client.force_login(make_manager())
+    client.force_login(make_admin(username="report-nav-admin"))
 
     items = {
         item["label"]: item["active"]
@@ -295,3 +296,14 @@ def test_a_financial_statement_highlights_reports_in_the_navigation(client):
 
     assert items["Reports"] is True
     assert items["Accounting"] is False
+
+
+def test_a_manager_sees_operating_reports_only(client):
+    client.force_login(make_manager())
+
+    body = client.get(reverse("reports:index")).content.decode()
+
+    assert "Property operations" in body
+    assert "Receivables and payables" in body
+    assert "Financial statements" not in body
+    assert "Trial balance" not in body

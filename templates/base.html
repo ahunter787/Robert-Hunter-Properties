@@ -9,7 +9,7 @@
     <link rel="icon" href="{% static 'img/favicon-32.png' %}" sizes="32x32" type="image/png">
     <link rel="apple-touch-icon" href="{% static 'img/apple-touch-icon.png' %}">
     <meta name="theme-color" content="#163d32">
-    <link rel="stylesheet" href="{% static 'css/rhp.css' %}?v=20261203-accounting-2">
+    <link rel="stylesheet" href="{% static 'css/rhp.css' %}?v=20261212-ux">
     {# Vendored, not built: the share calculator asks the server to recompute as you type. #}
     <script src="{% static 'js/htmx.min.js' %}?v=2.0.4" defer></script>
     <script src="{% static 'js/portal.js' %}?v=20261023-e18" defer></script>
@@ -20,7 +20,7 @@
     {% if portal_shell %}
       {% include "components/sidebar.html" %}
       <div class="portal-workspace">
-        <header class="portal-topbar"><button type="button" class="portal-menu rhp-btn rhp-btn-secondary" aria-controls="portal-sidebar" aria-expanded="false">Menu</button><span>Robert Hunter Properties</span><span class="text-ink-muted">{{ user.get_role_display }}</span></header>
+        <header class="portal-topbar"><button type="button" class="portal-menu rhp-btn rhp-btn-secondary" aria-controls="portal-sidebar" aria-expanded="false">Menu</button><span>Robert Hunter Properties</span><span class="portal-topbar-end">{% include "components/workspace_switch.html" %}<span class="text-ink-muted">{{ user.get_role_display }}</span></span></header>
     {% else %}{% include "components/nav.html" %}{% endif %}
 
     <main id="main" tabindex="-1" class="portal-main {% if not portal_shell %}mx-auto max-w-5xl{% endif %}">

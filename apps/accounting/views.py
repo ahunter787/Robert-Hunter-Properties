@@ -16,7 +16,7 @@ from apps.accounting.models import ChartAccount, JournalEntry, JournalLine
 from apps.accounts.permissions import ADMIN_ROLES, AdminRequiredMixin, ManagerRequiredMixin
 
 
-class JournalDetailView(ManagerRequiredMixin, DetailView):
+class JournalDetailView(AdminRequiredMixin, DetailView):
     template_name = "management/accounting_journal_detail.html"
     context_object_name = "entry"
 
@@ -176,7 +176,7 @@ class VendorBillDetailView(ManagerRequiredMixin, View):
         )
 
 
-class BankAccountCreateView(ManagerRequiredMixin, View):
+class BankAccountCreateView(AdminRequiredMixin, View):
     template_name = "management/accounting_bank_form.html"
 
     def get(self, request):
@@ -204,7 +204,7 @@ class BankAccountCreateView(ManagerRequiredMixin, View):
         return render(request, self.template_name, {"form": form})
 
 
-class BankAccountDetailView(ManagerRequiredMixin, View):
+class BankAccountDetailView(AdminRequiredMixin, View):
     template_name = "management/accounting_bank_detail.html"
 
     def _account(self, pk):
@@ -292,7 +292,7 @@ class BankAccountDetailView(ManagerRequiredMixin, View):
         )
 
 
-class BankStatementDetailView(ManagerRequiredMixin, View):
+class BankStatementDetailView(AdminRequiredMixin, View):
     template_name = "management/accounting_statement_detail.html"
 
     def _statement(self, pk):
@@ -394,7 +394,7 @@ def _parse_date(value, fallback):
         return fallback
 
 
-class JournalExportView(ManagerRequiredMixin, View):
+class JournalExportView(AdminRequiredMixin, View):
     def get(self, request, kind):
         from django.http import HttpResponse
         from django.utils import timezone
@@ -460,6 +460,7 @@ class AccountingWorkspaceView(ManagerRequiredMixin, View):
                 "section": section,
                 "section_label": workspace.SECTION_LABELS[section],
                 "tabs": workspace.TABS,
+                "visible_tabs": None if self._admin(request) else ("vendor-bills",),
                 "active_tab": workspace.TAB_FOR_SECTION[section],
                 "tools": workspace.TOOLS,
                 "is_tool_section": section in workspace.TOOL_SECTION_KEYS,
@@ -480,8 +481,11 @@ class AccountingWorkspaceView(ManagerRequiredMixin, View):
             return redirect(f"{reverse('accounting:overview')}?{params.urlencode()}")
         if section not in workspace.SECTION_KEYS:
             return redirect(f"{reverse('accounting:overview')}?section=overview")
-        if section == "owner-equity" and not self._admin(request):
-            return HttpResponseForbidden("Owner equity is restricted to administrators.")
+        if not self._admin(request) and section != "vendor-bills":
+            return HttpResponseForbidden(
+                "Managers may review vendor bills here; journals and company "
+                "accounting are restricted."
+            )
         return render(request, self.template_name, self._context(request, section))
 
     def post(self, request):
@@ -594,7 +598,7 @@ class AccountingWorkspaceView(ManagerRequiredMixin, View):
         )
 
 
-class ChartAccountDetailView(ManagerRequiredMixin, View):
+class ChartAccountDetailView(AdminRequiredMixin, View):
     """One account: what it is, what it holds, and the rules that post to it."""
 
     template_name = "management/accounting_chart_detail.html"

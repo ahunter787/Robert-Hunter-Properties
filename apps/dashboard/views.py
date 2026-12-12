@@ -3,7 +3,7 @@ from django.http import Http404
 from django.shortcuts import render
 from django.views import View
 
-from apps.accounts.permissions import ManagerRequiredMixin
+from apps.accounts.permissions import ManagerRequiredMixin, SuperadminRequiredMixin
 
 from . import activity, services
 
@@ -47,4 +47,23 @@ class ActivityBrowser(ManagerRequiredMixin, View):
                 "filter_query": params.urlencode(),
             },
             status=400 if invalid else 200,
+        )
+
+
+class FinancesView(SuperadminRequiredMixin, View):
+    """The owner's read-only cash position; no new bank accounts or balances."""
+
+    template_name = "dashboard/finances.html"
+
+    def get(self, request):
+        from apps.dashboard import workspaces
+
+        return render(
+            request,
+            self.template_name,
+            {
+                "finance": workspaces.finances_snapshot(),
+                "workspace": "business",
+                "landing_workspace": request.user.landing_workspace,
+            },
         )

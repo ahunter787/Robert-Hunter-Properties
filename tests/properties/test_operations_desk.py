@@ -38,26 +38,23 @@ def test_sidebar_order_and_no_redundant_middle_navigation(client, manager):
     assert response.status_code == 200
     items = response.context["portal_nav"]
     assert [i["label"] for i in items] == [
-        "Dashboard",
+        "Today",
         "Properties",
-        "Tenants",
+        "Tenancies",
+        "Rent & Payments",
+        "Expenses & Recoveries",
+        "Maintenance",
+        "Inbox",
+        "Reports",
+        "Documents",
         "People",
         "Timeline",
         "Insurance",
-        "Leases",
-        "Rent & Payments",
-        "Expense recoveries",
-        "Accounting",
-        "Reports",
-        "Maintenance",
-        "Messages",
         "Announcements",
-        "Documents",
         "Search",
     ]
     body = response.content.decode()
-    middle = body.split('aria-label="Property and unit selection"')[1].split("</aside>")[0]
-    assert "All properties" not in middle and "All units" not in middle
+    assert "All properties" not in body and "All units" not in body
     assert "Back to" not in body
     assert not any(i["active"] for i in items if i["key"] != "properties")
 
@@ -276,14 +273,14 @@ def test_rolled_back_deletion_keeps_photo(settings, django_capture_on_commit_cal
     assert (settings.MEDIA_ROOT / old).exists()
 
 
-def test_property_navigator_uses_local_disclosure_and_aligned_row_columns(client, manager):
+def test_the_property_workspace_replaces_the_old_navigator(client, manager):
     prop = make_property(name="Disclosure Court")
     make_unit(prop, identifier="Unit A")
 
     response = client.get(reverse("portfolio:property-detail", args=[prop.pk]))
     body = response.content.decode()
 
-    assert '<details class="navigator-units-details"' in body
-    assert "navigator-units-details summary" not in body
-    assert "workspace-row workspace-row-grid" in body
-    assert "#property-" not in body, "the expand control must not force a hash scroll"
+    assert "navigator-units-details" not in body
+    assert "property-navigator" not in body
+    assert "Disclosure Court" in body
+    assert "Unit A" in body

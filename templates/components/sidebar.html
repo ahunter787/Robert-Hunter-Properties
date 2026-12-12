@@ -8,9 +8,7 @@
           <span>{{ item.label }}</span>
           {% if item.badge %}<span class="portal-nav-badge" aria-label="{{ item.badge_label }}">{{ item.badge }}</span>{% endif %}
         </a>
-        {% if item.key == 'properties' and item.active %}
-          <div class="portal-subnav"><a href="{% url 'portfolio:property-list' %}" {% if not portfolio_units_active and not workspace_location %}aria-current="page"{% endif %}>All properties</a><a href="{% url 'portfolio:unit-list' %}" {% if portfolio_units_active and not workspace_location %}aria-current="page"{% endif %}>All units</a></div>
-        {% endif %}
+
       {% endfor %}
     {% endfor %}
   </nav>

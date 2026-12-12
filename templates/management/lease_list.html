@@ -1,14 +1,14 @@
 {% extends "base.html" %}
 {% load rhp_format %}
 
-{% block title %}Leases — RHP{% endblock %}
+{% block title %}Tenancies — RHP{% endblock %}
 
 {% block content %}
   <div class="space-y-6">
     <div class="flex flex-wrap items-end justify-between gap-3">
       <div>
-        <p class="rhp-eyebrow">Leasing</p>
-        <h1 class="mt-1 text-2xl font-semibold tracking-tight">Leases</h1>
+        <p class="rhp-eyebrow">Operations</p>
+        <h1 class="mt-1 text-2xl font-semibold tracking-tight">Tenancies</h1>
       </div>
       <a href="{% url 'leases:lease-create' %}" class="rhp-btn rhp-btn-primary">New lease</a>
     </div>
@@ -41,7 +41,7 @@
     <div class="rhp-card overflow-x-auto">
       {% if leases %}
         <table class="w-full text-left text-sm">
-          <caption class="sr-only">Leases</caption>
+          <caption class="sr-only">Tenancies</caption>
           <thead class="text-xs uppercase tracking-wide text-ink-muted">
             <tr>
               <th scope="col" class="py-2 pr-4">Unit</th>

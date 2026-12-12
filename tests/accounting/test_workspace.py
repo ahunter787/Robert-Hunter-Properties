@@ -43,7 +43,7 @@ def test_every_section_renders_the_same_shell(client):
 
 
 def test_tool_pages_mark_the_tools_tab(client):
-    signed_in(client, make_manager())
+    signed_in(client, make_admin())
     body = client.get(reverse("accounting:overview") + "?section=chart").content.decode()
 
     assert 'aria-label="Accounting tools"' in body
@@ -51,7 +51,7 @@ def test_tool_pages_mark_the_tools_tab(client):
 
 
 def test_an_unknown_section_falls_back_to_the_overview(client):
-    signed_in(client, make_manager())
+    signed_in(client, make_admin())
 
     response = client.get(reverse("accounting:overview") + "?section=nonsense")
 
@@ -103,7 +103,7 @@ def test_each_old_url_points_at_its_section(client, name, section):
 
 
 def test_old_urls_keep_their_query(client):
-    signed_in(client, make_manager())
+    signed_in(client, make_admin())
 
     response = client.get(reverse("accounting:journal-list") + "?page=2&q=rent")
 
@@ -124,7 +124,7 @@ def test_the_transactions_screen_uses_business_language(client):
     lease = make_lease()
     charge = make_charge(lease, amount=Decimal("100.00"))
     services.sync_pending()
-    signed_in(client, make_manager())
+    signed_in(client, make_admin())
 
     body = client.get(reverse("accounting:overview") + "?section=transactions").content.decode()
 
@@ -137,7 +137,7 @@ def test_a_journal_detail_keeps_the_raw_key_behind_a_disclosure(client):
     lease = make_lease()
     charge = make_charge(lease, amount=Decimal("100.00"))
     services.sync_pending()
-    signed_in(client, make_manager())
+    signed_in(client, make_admin())
     entry = JournalEntry.objects.get(source_key=f"charge:{charge.pk}:created")
 
     body = client.get(reverse("accounting:journal-detail", args=[entry.pk])).content.decode()
@@ -147,7 +147,7 @@ def test_a_journal_detail_keeps_the_raw_key_behind_a_disclosure(client):
 
 
 def test_the_chart_shows_what_each_mapping_is_for(client):
-    signed_in(client, make_manager())
+    signed_in(client, make_admin())
 
     body = client.get(reverse("accounting:overview") + "?section=chart").content.decode()
 
@@ -159,7 +159,7 @@ def test_a_chart_account_page_shows_its_balance(client):
     lease = make_lease()
     make_charge(lease, amount=Decimal("100.00"))
     services.sync_pending()
-    signed_in(client, make_manager())
+    signed_in(client, make_admin())
 
     body = client.get(reverse("accounting:chart-account", args=["4000"])).content.decode()
 
@@ -171,7 +171,7 @@ def test_the_trial_balance_is_net_and_balances(client):
     lease = make_lease()
     make_charge(lease, amount=Decimal("100.00"))
     services.sync_pending()
-    signed_in(client, make_manager())
+    signed_in(client, make_admin())
 
     rows = services.trial_balance()
     by_code = {row["account"].code: row for row in rows}
@@ -185,7 +185,7 @@ def test_the_overview_answers_money_questions(client):
     lease = make_lease()
     make_charge(lease, amount=Decimal("100.00"))
     services.sync_pending()
-    signed_in(client, make_manager())
+    signed_in(client, make_admin())
 
     snapshot = services.overview_snapshot()
     assert snapshot["receivables"]["gross"]["control"] == Decimal("100.00")
@@ -199,7 +199,7 @@ def test_the_tenant_ledger_check_separates_gross_receivables_and_credits(client)
     lease = make_lease()
     make_charge(lease, amount=Decimal("100.00"))
     services.sync_pending()
-    signed_in(client, make_manager())
+    signed_in(client, make_admin())
 
     tie = services.receivables_snapshot()
 
@@ -278,9 +278,17 @@ def test_events_before_the_last_close_are_blocked_not_posted(client):
     assert not JournalEntry.objects.filter(source_key=f"charge:{late.pk}:created").exists()
 
 
-def test_a_manager_may_read_bookkeeping_but_not_post_or_close(client):
+def test_a_manager_cannot_read_company_bookkeeping(client):
     make_charge(make_lease(), amount=Decimal("100.00"))
     signed_in(client, make_manager())
+
+    assert client.get(reverse("accounting:overview")).status_code == 403
+    assert client.get(reverse("accounting:overview") + "?section=bookkeeping").status_code == 403
+
+
+def test_an_admin_reads_bookkeeping_and_may_post_or_close(client):
+    make_charge(make_lease(), amount=Decimal("100.00"))
+    signed_in(client, make_admin())
 
     read = client.get(reverse("accounting:overview") + "?section=bookkeeping")
     post = client.post(
@@ -293,9 +301,8 @@ def test_a_manager_may_read_bookkeeping_but_not_post_or_close(client):
     )
 
     assert read.status_code == 200
-    assert b"An administrator can post these" in read.content
-    assert post.status_code == 403
-    assert close.status_code == 403
+    assert post.status_code in (200, 302)
+    assert close.status_code in (200, 302)
 
 
 def test_owner_equity_is_restricted_to_administrators(client):
@@ -310,10 +317,9 @@ def test_opening_balances_are_posted_by_an_administrator_only(client):
     from tests.factories import make_property
 
     make_property()
-    signed_in(client, make_manager())
+    signed_in(client, make_manager(username="opening-manager"))
     assert client.get(reverse("accounting:opening-create")).status_code == 403
-
-    signed_in(client, make_admin())
+    signed_in(client, make_admin(username="opening-admin"))
     assert client.get(reverse("accounting:opening-create")).status_code == 200
 
 
@@ -369,7 +375,7 @@ def test_the_trial_balance_report_downloads_the_same_figures(client):
     lease = make_lease()
     make_charge(lease, amount=Decimal("100.00"))
     services.sync_pending()
-    signed_in(client, make_manager())
+    signed_in(client, make_admin())
 
     response = client.get(reverse("accounting:report-trial-balance") + "?format=csv")
 

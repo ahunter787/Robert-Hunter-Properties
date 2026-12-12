@@ -2,6 +2,8 @@
 
 from django.urls import reverse
 
+from apps.common.workspaces import selected_staff_workspace
+
 
 def _nav_unread(user):
     """One small, authorized count for the Messages badge."""
@@ -23,6 +25,11 @@ def portal_navigation(request):
     match = request.resolver_match
     namespace = match.namespace if match else ""
     name = match.url_name if match else ""
+    workspace = selected_staff_workspace(request)
+    # Finances is an owner-business surface even if the last ordinary page was Operations.
+    if user.is_superuser and namespace == "manage" and name == "finances":
+        workspace = "business"
+    owner_business = user.is_superuser and workspace == "business"
     active = {
         "portfolio": "properties",
         "leases": "leases",
@@ -55,48 +62,55 @@ def portal_navigation(request):
         active = "announcements"
     if namespace == "reports" and name == "search":
         active = "search"
+    if namespace == "manage" and name == "home":
+        active = "business" if owner_business else "today"
+    if namespace == "manage" and name == "finances":
+        active = "finances"
     if namespace == "accounting" and name.startswith("report-"):
         active = "reports"
 
     if user.is_manager_or_above:
-        groups = [
-            ("", [("dashboard", "Dashboard", "manage:home")]),
-            ("Portfolio", [("properties", "Properties", "portfolio:property-list")]),
-            (
-                "People",
-                [
-                    ("tenants", "Tenants", "manage:account-list"),
-                    ("people", "People", "contacts:person-list"),
-                    ("timeline", "Timeline", "timeline:list"),
-                    ("insurance", "Insurance", "insurance:staff-list"),
-                ],
-            ),
-            ("Leasing", [("leases", "Leases", "leases:lease-list")]),
-            (
-                "Money",
-                [
-                    ("ledger", "Rent & Payments", "ledger:overview"),
-                    ("recoveries", "Expense recoveries", "responsibilities:overview"),
-                    ("accounting", "Accounting", "accounting:overview"),
-                    ("reports", "Reports", "reports:index"),
-                ],
-            ),
-            ("Work", [("maintenance", "Maintenance", "maintenance:list")]),
-            (
-                "Communications",
-                [
-                    ("communications", "Messages", "communications:index"),
-                    ("announcements", "Announcements", "communications:announcements"),
-                ],
-            ),
-            (
-                "Workspace",
-                [
-                    ("documents", "Documents", "documents:list"),
-                    ("search", "Search", "reports:search"),
-                ],
-            ),
+        utilities = [
+            ("documents", "Documents", "documents:list"),
+            ("people", "People", "contacts:person-list"),
+            ("timeline", "Timeline", "timeline:list"),
+            ("insurance", "Insurance", "insurance:staff-list"),
+            ("announcements", "Announcements", "communications:announcements"),
+            ("search", "Search", "reports:search"),
         ]
+        if user.is_admin_or_above:
+            utilities.insert(0, ("accounting", "Accounting", "accounting:overview"))
+        if owner_business:
+            groups = [
+                ("", [("business", "Business overview", "manage:home")]),
+                (
+                    "",
+                    [
+                        ("properties", "Portfolio", "portfolio:property-list"),
+                        ("ledger", "Rent & Payments", "ledger:overview"),
+                        ("finances", "Finances", "manage:finances"),
+                        ("reports", "Reports", "reports:index"),
+                    ],
+                ),
+                ("Administration", utilities),
+            ]
+        else:
+            groups = [
+                ("", [("today", "Today", "manage:home")]),
+                (
+                    "",
+                    [
+                        ("properties", "Properties", "portfolio:property-list"),
+                        ("tenancies", "Tenancies", "leases:lease-list"),
+                        ("ledger", "Rent & Payments", "ledger:overview"),
+                        ("recoveries", "Expenses & Recoveries", "responsibilities:overview"),
+                        ("maintenance", "Maintenance", "maintenance:list"),
+                        ("communications", "Inbox", "communications:index"),
+                    ],
+                ),
+                ("", [("reports", "Reports", "reports:index")]),
+                ("Administration", utilities),
+            ]
     elif user.is_tenant:
         groups = [
             ("", [("dashboard", "Dashboard", "accounts:home")]),
@@ -133,10 +147,11 @@ def portal_navigation(request):
     for title, rows in groups:
         group_items = []
         for key, label, route in rows:
+            url = reverse(route)
             item = {
                 "key": key,
                 "label": label,
-                "url": reverse(route),
+                "url": url,
                 "active": key == active,
                 "badge": unread if key == "communications" and unread else 0,
                 "badge_label": f"{unread} unread message{'s' if unread != 1 else ''}",
@@ -147,6 +162,7 @@ def portal_navigation(request):
 
     return {
         "portal_shell": True,
+        "workspace": workspace,
         "portal_active": active,
         "portal_nav": portal_nav,
         "portal_groups": portal_groups,

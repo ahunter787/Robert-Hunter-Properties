@@ -121,3 +121,20 @@ Accountant exports, Owner equity) keep **Tools** active, with a small tool sub-n
 and old `?section=` values redirect, keeping their query strings. Drill-downs and forms keep their own URLs
 and render the same shell with the parent section marked. A new accounting section must render through the
 shell rather than becoming another standalone page.
+
+## 6. Workspace rows, metrics and the switch
+
+The December 2026 workspaces add shared primitives rather than per-page flex rules:
+
+- `.rhp-metric-grid` / `.rhp-metric` — the 2×2 owner overview and 4-up Operations strip. The grid stacks
+  to one column on phones; amounts are tabular.
+- `.rhp-attention-card` / `.rhp-rowline` — a titled attention or queue card with icon, main text, status
+  badge and a chevron. Rows wrap on phones; the badge and chevron move under the text.
+- `.rhp-switch` — the Business overview / Operations segmented control. It is links with
+  `aria-current="page"`, not ARIA tabs; the stored landing preference is separate from the current view.
+- `.rhp-badge` — text-labelled status with semantic variants; color never replaces the label.
+- `.rhp-tenant-hero` — the forest bill card on the tenant home.
+
+Business overview uses the spacious 2×2/attention layout; Operations uses the denser 4-up/queue layout.
+Both share the same tokens, badges and record links. Tests render the classes; the visual review at 1440
+and 500 widths is under `docs/design/artifacts/ux-2026-12/`.

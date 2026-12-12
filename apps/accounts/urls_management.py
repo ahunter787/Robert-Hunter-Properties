@@ -7,12 +7,19 @@ staff routes structurally separate from the tenant-facing ones (ADR-003).
 from django.urls import path
 
 from apps.accounts import views
-from apps.dashboard.views import ActivityBrowser, MetricDetail
+from apps.dashboard.views import ActivityBrowser, FinancesView, MetricDetail
 
 app_name = "manage"
 
 urlpatterns = [
     path("", views.ManageHomeView.as_view(), name="home"),
+    path("landing/", views.LandingPreferenceView.as_view(), name="home-preference"),
+    path(
+        "workspace/<slug:workspace>/",
+        views.WorkspaceSwitchView.as_view(),
+        name="workspace-switch",
+    ),
+    path("finances/", FinancesView.as_view(), name="finances"),
     path("activity/", ActivityBrowser.as_view(), name="activity"),
     path("dashboard/<slug:metric>/", MetricDetail.as_view(), name="dashboard-detail"),
     # Accounts

@@ -88,6 +88,33 @@ class PropertyListView(ManagerRequiredMixin, WorkspaceMixin, ListView):
         context = super().get_context_data(**kwargs)
         context["search"] = self.request.GET.get("q", "")
         context["status"] = self.request.GET.get("status", "")
+        from apps.ledger import services as ledger_services
+
+        past_due = {}
+        for row in ledger_services.ledger_rows():
+            property_id = row.lease.unit.property_id
+            past_due[property_id] = past_due.get(property_id, 0) + row.arrears
+        from apps.maintenance.models import MaintenanceRequest, Status
+
+        open_by_property = {
+            row["property_id"]: row["count"]
+            for row in MaintenanceRequest.objects.visible_to(self.request.user)
+            .exclude(status__in=[Status.COMPLETED, Status.CLOSED])
+            .values("property_id")
+            .annotate(count=Count("pk"))
+        }
+        rows = list(context["properties"])
+        for property_ in rows:
+            property_.past_due = past_due.get(property_.pk, 0)
+            property_.open_requests = open_by_property.get(property_.pk, 0)
+        all_rows = context["workspace_properties"]
+        context["portfolio_open_work"] = sum(open_by_property.values())
+        context["portfolio_totals"] = {
+            "properties": len(all_rows),
+            "units": sum(property_.unit_active for property_ in all_rows),
+            "occupied": sum(property_.workspace_occupied for property_ in all_rows),
+            "past_due": sum(past_due.values()),
+        }
         return context
 
 
@@ -137,6 +164,26 @@ class PropertyDetailView(ManagerRequiredMixin, WorkspaceMixin, DetailView):
             for unit in units
             if unit.current_lease is not None
         ]
+        from apps.documents.models import Document
+
+        context["property_documents"] = Document.objects.filter(property=self.object).order_by(
+            "-document_date", "-pk"
+        )[:12]
+        from apps.leases.models import Lease
+
+        context["property_tenancies"] = (
+            Lease.objects.filter(unit__property=self.object)
+            .select_related("unit")
+            .prefetch_related("lease_tenants__person")
+            .order_by("-start_date", "-pk")
+        )
+        from apps.ledger import services as ledger_services
+
+        context["property_past_due"] = sum(
+            row.arrears
+            for row in ledger_services.ledger_rows()
+            if row.lease.unit.property_id == self.object.pk
+        )
         # A unit may be vacant today and already let for a later date. The occupancy
         # rule stays ACTIVE-only; this is a pointer, not a second occupancy definition.
         from apps.leases.models import Lease, LeaseStatus
@@ -406,6 +453,24 @@ class UnitDetailView(ManagerRequiredMixin, WorkspaceMixin, DetailView):
 
         context["upcoming_lease"] = (
             self.object.leases.filter(status=LeaseStatus.FUTURE).order_by("start_date").first()
+        )
+        from apps.documents.models import Document
+        from apps.leases.models import Lease
+        from apps.ledger import services as ledger_services
+
+        context["unit_documents"] = Document.objects.filter(lease__unit=self.object).order_by(
+            "-document_date", "-pk"
+        )[:12]
+        context["unit_tenancies"] = (
+            Lease.objects.filter(unit=self.object)
+            .select_related("unit")
+            .prefetch_related("lease_tenants__person")
+            .order_by("-start_date", "-pk")
+        )
+        context["unit_past_due"] = sum(
+            row.arrears
+            for row in ledger_services.ledger_rows()
+            if row.lease.unit_id == self.object.pk
         )
         return context
 

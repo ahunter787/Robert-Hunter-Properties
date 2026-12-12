@@ -1,10 +1,11 @@
 # UX review — December 2026
 
-**Status:** Review input — proposed direction, not implementation authority
+**Status:** Implemented for E21-A and E22; owner walkthrough remains the release gate
 **Sources:** the Outline *Design* collection (UX, UX decisions and discussion, Workspaces and navigation,
 Move-out and expense recovery pilots, Finance, banking and access, Phase 11 design inputs and AutoPay, the
 workflow pilot report, and the sample screens), plus the shared [workflow study](https://chatgpt.com/share/6b1d1c85-ed7c-83e9-8d84-887bafbd027b)
 and the [initial study](https://chatgpt.com/share/6b1c40be-8584-83ea-9e73-3fc81c44bb16)
+**Decisions:** [ADR-041](../decisions/ADR-041-owner-and-operations-workspaces.md) · [ADR-042](../decisions/ADR-042-records-in-context.md)
 **Records:** [E21](../extensions/E21-workflow-pilots-and-return-path.md) · [E22](../extensions/E22-owner-and-operations-workspaces.md) · [E19](../extensions/E19-ownership-records-and-financial-visibility.md) · [E6](../extensions/E6-post-tenancy-charges.md) · [Phase 11](../phases/phase-11-payment-integration.md) · [ADR-040](../decisions/ADR-040-move-out-workspace.md)
 
 This page carries the decisions out of the editable Outline work and into the repository. It does not

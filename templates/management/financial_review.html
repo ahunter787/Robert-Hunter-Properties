@@ -22,6 +22,6 @@
       <form method="post" class="mt-4" novalidate>{% csrf_token %}<input type="hidden" name="action" value="review">{% include "components/form.html" with form=form %}<button class="rhp-btn rhp-btn-primary mt-4">Review {{ title|lower }}</button></form>
     {% endif %}
   </section>
-  <a href="{% url 'ledger:lease-ledger' lease.pk %}" class="rhp-btn rhp-btn-secondary">Cancel</a>
+  <a href="{{ back_url }}" class="rhp-btn rhp-btn-secondary">Cancel</a>
 </div>
 {% endblock %}

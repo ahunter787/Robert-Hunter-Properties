@@ -196,7 +196,11 @@ class ReportIndexView(ManagerRequiredMixin, View):
     template_name = "reports/index.html"
 
     def get(self, request):
-        return render(request, self.template_name, {"groups": _groups()})
+        groups = _groups()
+        if not request.user.is_admin_or_above:
+            hidden = {"Financial statements", "Accounting and audit", "Tax and ownership"}
+            groups = [group for group in groups if group["title"] not in hidden]
+        return render(request, self.template_name, {"groups": groups})
 
 
 class ReportView(ManagerRequiredMixin, View):

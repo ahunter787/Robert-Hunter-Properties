@@ -1,0 +1,12 @@
+{% if user.is_superuser %}
+  <div class="rhp-switch" role="group" aria-label="Workspace">
+    <form method="post" action="{% url 'manage:workspace-switch' 'business' %}">
+      {% csrf_token %}
+      <button type="submit" {% if workspace == 'business' %}aria-current="page"{% endif %}>Business overview</button>
+    </form>
+    <form method="post" action="{% url 'manage:workspace-switch' 'operations' %}">
+      {% csrf_token %}
+      <button type="submit" {% if workspace != 'business' %}aria-current="page"{% endif %}>Operations</button>
+    </form>
+  </div>
+{% endif %}

@@ -1,0 +1,85 @@
+{% load rhp_format %}
+<div class="space-y-8" data-workspace="business">
+  <header class="rhp-page-head">
+    <div>
+      <p class="rhp-eyebrow">Business overview</p>
+      <h1>Business overview</h1>
+      <p class="rhp-page-sub">{{ business.as_of|date:"F j, Y" }} · All properties</p>
+    </div>
+    {% if landing_workspace != "BUSINESS" %}
+      <form method="post" action="{% url 'manage:home-preference' %}">
+        {% csrf_token %}
+        <input type="hidden" name="workspace" value="BUSINESS">
+        <button class="rhp-btn rhp-btn-secondary">Use as my landing page</button>
+      </form>
+    {% endif %}
+  </header>
+
+  <section class="rhp-attention-card" aria-labelledby="attention-title">
+    <div class="rhp-attention-head">
+      <h2 id="attention-title">Needs attention</h2>
+      <span class="rhp-badge rhp-badge-warn">{{ business.attention_count }} item{{ business.attention_count|pluralize }}</span>
+    </div>
+    {% for item in business.attention %}
+      <a class="rhp-rowline" href="{{ item.url }}">
+        <span class="rhp-rowline-main"><strong>{{ item.label }}</strong><p>{{ item.detail }}</p></span>
+        <span class="rhp-rowline-end"><span class="rhp-badge rhp-badge-{{ item.tone|default:'info' }}">{{ item.badge }}</span><span class="rhp-rowline-arrow" aria-hidden="true">›</span></span>
+      </a>
+    {% empty %}
+      <div class="rhp-rowline"><span class="rhp-rowline-main"><strong>Nothing needs your attention</strong><p>Routine work is in Operations.</p></span></div>
+    {% endfor %}
+  </section>
+
+  <div class="rhp-metric-grid rhp-metric-grid-2">
+    {% for metric in business.metrics %}
+      <div class="rhp-metric {{ metric.tone }}">
+        <span class="rhp-metric-label">{{ metric.label }}</span>
+        <strong>{% if metric.money %}{{ metric.value|money }}{% else %}{{ metric.value }}{% endif %}</strong>
+        <small>{{ metric.help }}</small>
+      </div>
+    {% endfor %}
+  </div>
+
+  <section class="rhp-card">
+    <div class="flex flex-wrap items-baseline justify-between gap-2">
+      <h2 class="text-sm font-semibold">Portfolio</h2>
+      <a class="rhp-link" href="{% url 'portfolio:property-list' %}">Open portfolio</a>
+    </div>
+    <div class="overflow-x-auto">
+    <table class="rhp-table mt-3">
+      <thead><tr><th>Property</th><th class="text-right">Occupancy</th><th class="text-right">Past due</th></tr></thead>
+      <tbody>
+        {% for row in business.portfolio %}
+          <tr>
+            <td><a class="rhp-link" href="{% url 'portfolio:property-detail' row.property.pk %}">{{ row.property.name }}</a></td>
+            <td class="text-right">{{ row.occupancy }}% <span class="text-ink-muted">({{ row.occupied }}/{{ row.units }})</span></td>
+            <td class="text-right {% if row.past_due %}money-owed{% endif %}">{{ row.past_due|money }}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="3" class="text-ink-muted">No properties yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    </div>
+  </section>
+
+  <div class="grid gap-4 sm:grid-cols-2">
+    <section class="rhp-card">
+      <h2 class="text-sm font-semibold">Cash position</h2>
+      <dl class="workspace-facts mt-3">
+        <div><dt>Operating bank (book)</dt><dd>{{ business.operating_cash|money }}</dd></div>
+        <div><dt>Tenant deposits held (liability)</dt><dd>{{ business.deposits_held|money }}</dd></div>
+      </dl>
+      <p class="mt-2 text-sm text-ink-muted">Book figures. Segregated deposit and reserve accounts are planned, not assumed.</p>
+      <a class="rhp-link mt-3 inline-block" href="{% url 'manage:finances' %}">See financial overview →</a>
+    </section>
+    <section class="rhp-card">
+      <h2 class="text-sm font-semibold">Routine operations</h2>
+      {% for item in business.routine %}
+        <a class="rhp-rowline -mx-4 px-4" href="{{ item.url }}"><span class="rhp-rowline-main"><strong>{{ item.label }}</strong><p>{{ item.detail }}</p></span><span class="rhp-rowline-arrow" aria-hidden="true">›</span></a>
+      {% empty %}
+        <p class="mt-2 text-sm text-ink-muted">Nothing routine is waiting.</p>
+      {% endfor %}
+    </section>
+  </div>
+</div>

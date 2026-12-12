@@ -13,6 +13,7 @@ from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.views import View
 from django.views.generic import TemplateView
 
@@ -171,16 +172,41 @@ class PostTenancyChargeCreateView(ManagerRequiredMixin, View):
 
     template_name = "management/ledger_post_tenancy_charge_form.html"
 
+    def _draft_key(self, lease):
+        return f"post_tenancy_charge_draft:{lease.pk}"
+
+    def _draft(self, request, lease):
+        draft = request.session.get(self._draft_key(lease), {})
+        fields = ("description", "amount", "due_date", "post_tenancy_reason", "lease_clause")
+        return {key: draft.get(key) for key in fields if draft.get(key)}
+
     def get(self, request, pk):
         lease = _ledger_lease(pk)
+        if request.GET.get("clear"):
+            request.session.pop(self._draft_key(lease), None)
         return render(
             request,
             self.template_name,
-            {"lease": lease, "form": PostTenancyChargeForm(lease=lease)},
+            {
+                "lease": lease,
+                "form": PostTenancyChargeForm(lease=lease, initial=self._draft(request, lease)),
+            },
         )
 
     def post(self, request, pk):
         lease = _ledger_lease(pk)
+        if request.POST.get("action") == "upload-evidence":
+            request.session[self._draft_key(lease)] = {
+                key: request.POST.get(key, "")
+                for key in (
+                    "description",
+                    "amount",
+                    "due_date",
+                    "post_tenancy_reason",
+                    "lease_clause",
+                )
+            }
+            return redirect(f"{reverse('documents:upload')}?lease={lease.pk}&return=post-tenancy")
         form = PostTenancyChargeForm(request.POST, lease=lease)
         if not form.is_valid():
             return render(request, self.template_name, {"lease": lease, "form": form})
@@ -208,6 +234,7 @@ class PostTenancyChargeCreateView(ManagerRequiredMixin, View):
             lease.pk,
             request.user.pk,
         )
+        request.session.pop(self._draft_key(lease), None)
         messages.success(
             request,
             f"Post-tenancy charge of ${charge.amount:,.2f} posted for {lease.unit.label}.",

@@ -140,9 +140,9 @@ def test_the_b5_screens_and_csv_download(client):
         kind=ChargeKind.RENT,
     )
     client.force_login(manager())
-    assert client.get(reverse("accounting:export-index"), follow=True).status_code == 200
-    # Bookkeeping is readable; owner equity is administrator-only.
-    assert client.get(reverse("accounting:closing"), follow=True).status_code == 200
+    # Journals, exports, closing and owner equity are administrator-only (E19-Q7).
+    assert client.get(reverse("accounting:export-index"), follow=True).status_code == 403
+    assert client.get(reverse("accounting:closing"), follow=True).status_code == 403
     assert client.get(reverse("accounting:owner-list"), follow=True).status_code == 403
     client.force_login(make_admin(username="b5-admin"))
     assert client.get(reverse("accounting:closing"), follow=True).status_code == 200

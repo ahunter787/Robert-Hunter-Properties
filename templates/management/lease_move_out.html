@@ -8,7 +8,7 @@
     </div>
     <div class="flex flex-wrap gap-2">
       <a href="{% url 'ledger:move-out' lease.pk %}" class="rhp-btn rhp-btn-secondary">Move-out statement</a>
-      <a href="{% url 'ledger:deposit' lease.pk %}" class="rhp-btn rhp-btn-secondary">Security deposit</a>
+      <a href="{% url 'ledger:deposit' lease.pk %}?origin=move-out" class="rhp-btn rhp-btn-secondary">Security deposit</a>
     </div>
   </div>
 
@@ -48,7 +48,7 @@
           <span><strong>Review the ledger</strong><small class="block text-ink-muted">Record a payment, adjust a charge, or apply a retained deposit.</small></span>
           <span class="rhp-link">Open →</span>
         </a>
-        <a class="rhp-list-row -mx-4 px-4" href="{% url 'ledger:deposit' lease.pk %}">
+        <a class="rhp-list-row -mx-4 px-4" href="{% url 'ledger:deposit' lease.pk %}?origin=move-out">
           <span><strong>Record the deposit outcome</strong><small class="block text-ink-muted">Returned, retained with a reason, or explicitly not collected.</small></span>
           <span class="rhp-link">Open →</span>
         </a>
@@ -58,8 +58,8 @@
             <span class="rhp-link">Open →</span>
           </a>
         {% endif %}
-        {% if deposit_held and ledger.balance_due %}
-          <a class="rhp-list-row -mx-4 px-4" href="{% url 'ledger:credit-apply' lease.pk %}">
+        {% if retained_deposit_ready %}
+          <a class="rhp-list-row -mx-4 px-4" href="{% url 'ledger:credit-apply' lease.pk %}?origin=move-out">
             <span><strong>Apply the retained deposit</strong><small class="block text-ink-muted">Use held deposit money against what is owed, through the reviewed credit action.</small></span>
             <span class="rhp-link">Open →</span>
           </a>

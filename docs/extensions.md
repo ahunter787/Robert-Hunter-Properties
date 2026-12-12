@@ -41,10 +41,10 @@ parser accepts the longer form.
 | **E16** | **Tenant timeline** — one authorized, date-grouped read model of lease, ledger, maintenance, document, messages and manual staff activity per tenancy, with explicit tenant visibility | Additive | **Built in development** — staff and tenant timeline, manual staff notes with tenant-share flag, tenancy-scoped read model; [ADR-034](decisions/ADR-034-tenant-timeline.md) |
 | **E17** | **Renters-insurance proof** — lease requirement, tenant upload, three-state view (missing / submitted-pending review / accepted or rejected), manager decision, onboarding/timeline; no screening, sales or quotes | Additive | **Built in development** — lease flag, proof intake, manager accept/reject with reason, dashboard to-do and timeline events on `rhp-e17-insurance`; [ADR-035](decisions/ADR-035-insurance-proof.md) |
 | **E18** | **Portal UX hardening** — grouped navigation, action-first dashboards, instant-messenger interaction, list/empty-state patterns, mobile navigation and accessibility; no new data semantics, realtime service or external chat dependency | Presentation | **Built** — baseline tag/branch `ux-baseline-2026-10-22` preserved with captures; E18-A/B/C/D plus accounting workspace, account photos and RHP favicon folded into `main`; [baseline](design/ux-baseline.md) · [implementation](design/ux-hardening.md) |
-| **E19** | **Ownership records and financial visibility** — ownership as data (a party that needs no login) and a server-side boundary between operating and ownership finances, with no sixth role | Core-semantic | **Approved** — owner answers recorded 2026-12-11: Model A, Robert keeps superadmin, one owning entity, no Owner portal, managers get no bank reconciliation while the account is shared; Q3 (which finances are private) is provisional. E19-A ownership records are ready. [E19 record](extensions/E19-ownership-records-and-financial-visibility.md) |
+| **E19** | **Ownership records and financial visibility** — ownership as data (a party that needs no login) and a server-side boundary between operating and ownership finances, with no sixth role | Core-semantic | **Building** — Q7 answered 2026-12-12: managers get operating records/reports/CSVs; journals, company statements, bank statements and reconciliation are Admin+; finance boundary implemented. E19-A ownership records still to build; Q3 provisional. [E19 record](extensions/E19-ownership-records-and-financial-visibility.md) |
 | **E20** | **Accounting home refocus** — one Reports destination, one accounting workspace whose sections switch in place, plain labels instead of kernel identifiers, and a working audited action behind the AR check | Presentation | **In main** — one Reports hub, six-section accounting workspace with Tools, operator-first Overview, net trial balance in Reports, classified pending events and posting safeguards, Admin-only tools; industry review amendments merged 2026-12-11. [record](extensions/E20-accounting-home.md) · [ADR-039](decisions/ADR-039-accounting-workspace-and-reports.md) |
-| **E21** | **Workflow pilots and the return-path standard** — prove move-out and commercial expense recovery end to end, map every route/action, and retire confirmed duplication before any workspace redesign | Presentation and verification | **Proposed** — December 2026 UX study; E21-A move-out follow-up (route map, return context, retained-deposit eligibility), E21-B commercial recovery walkthrough, E21-C route/action registry. Owner walkthrough required. [record](extensions/E21-workflow-pilots-and-return-path.md) · [UX review](design/ux-december-2026.md) |
-| **E22** | **Owner and Operations workspaces** — Business overview with an Operations switch, Operations Today, attention derived from records, phone-first tenant navigation | Presentation | **Proposed** — depends on E21 pilots and E19-Q7; attention/menu questions E21-Q1…Q3 await the owner. [record](extensions/E22-owner-and-operations-workspaces.md) · [UX review](design/ux-december-2026.md) |
+| **E21** | **Workflow pilots and the return-path standard** — prove move-out and commercial expense recovery end to end, map every route/action, and retire confirmed duplication before any workspace redesign | Presentation and verification | **Building** — E21-A implemented (route map, origin returns, evidence draft, retained-deposit eligibility); E21-B recovery walkthrough and owner walkthrough remain. [record](extensions/E21-workflow-pilots-and-return-path.md) · [UX review](design/ux-december-2026.md) |
+| **E22** | **Owner and Operations workspaces** — Business overview with an Operations switch, Operations Today, attention derived from records, phone-first tenant navigation | Presentation | **Building** — landing preference, Business overview, Today, navigation, read-only Finances and tenant home implemented; owner walkthrough remains. [record](extensions/E22-owner-and-operations-workspaces.md) · [UX review](design/ux-december-2026.md) |
 
 ## Study-derived extensions (E15–E17)
 
@@ -663,7 +663,8 @@ eligibility for applying a retained deposit, and retirement of confirmed duplica
 expense recovery walkthrough (bill, allocation, posted charge and the tenant's own statement). Its merge
 criterion — every action has a canonical screen, every entry point an explicit outcome, every superseded
 implementation retired or explained — is the rule later workspaces must meet. It changes no financial rule.
-The full direction and the three open owner questions are in the [E21 record](extensions/E21-workflow-pilots-and-return-path.md).
+E21-A is implemented (origin-aware returns, the evidence draft and one retained-deposit rule); E21-B and the
+owner walkthrough remain. The full direction is in the [E21 record](extensions/E21-workflow-pilots-and-return-path.md).
 
 ## 17. E22 — Owner and Operations workspaces
 
@@ -671,6 +672,9 @@ Once the pilots establish the return-path standard, E22 gives Robert and Austin 
 one account and one permission model: Robert's **Business overview** (attention first, five-building
 summary, a labeled switch to Operations) and the staff **Operations** home with Today. Tenant navigation
 becomes phone-first in the same slice. It creates no OWNER role; server-side authorization remains the
-authority in both staff experiences. It depends on E21-Q1…Q3 (attention, menu, dashboard replacement) and
-E19-Q7 (manager journal access), and is deliberately separate from Phase 11's live payments. The
-[E22 record](extensions/E22-owner-and-operations-workspaces.md) carries the slices.
+authority in both staff experiences. The landing preference is stored on the account; the E19-Q7 boundary
+is implemented; the workspaces and tenant phone-first home are built and awaiting owner review. The
+property/unit/tenancy records are now contextual (ADR-042): a tenancy carries its documents, payments,
+insurance and history rather than sending staff back to a global module. It remains separate from
+Phase 11's live payments. The [E22 record](extensions/E22-owner-and-operations-workspaces.md)
+carries the slices.

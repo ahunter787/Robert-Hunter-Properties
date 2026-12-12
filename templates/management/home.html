@@ -1,6 +1,7 @@
 {% extends "base.html" %}
-{% block title %}Dashboard — RHP{% endblock %}
+{% block title %}{% if workspace == "business" %}Business overview{% else %}Today{% endif %} — RHP{% endblock %}
 {% block content %}
-{% if is_manager %}{% include "dashboard/home.html" %}
+{% if workspace == "business" %}{% include "dashboard/business_overview.html" %}
+{% elif is_manager %}{% include "dashboard/operations_today.html" %}
 {% else %}<div class="space-y-6"><header class="workspace-page-heading"><h1>Dashboard</h1></header>{% include "maintenance/summary.html" %}<section class="rhp-card"><h2>Assigned work</h2><p>Review your assigned maintenance requests and record work progress.</p><a class="rhp-btn rhp-btn-primary mt-4" href="{% url 'maintenance:list' %}">View assigned requests</a></section></div>{% endif %}
 {% endblock %}

@@ -1,6 +1,6 @@
 # E22 — Owner and Operations workspaces
 
-**Status:** Proposed — depends on the E21 pilots and the E19 finance decision
+**Status:** Building — Business overview, Today, sticky workspace navigation and tenant phone-first implemented; Portfolio → Property → Unit → Tenancy workflows carry records in context; owner review remains
 **Kind:** Presentation — distinct starting points on one account and permission model
 **Register:** `docs/extensions.md` §17
 **Related:** [UX review — December 2026](../design/ux-december-2026.md) · [E21](E21-workflow-pilots-and-return-path.md) · [E19](E19-ownership-records-and-financial-visibility.md) · [E11](../design/implementation.md) · [E9](../decisions/ADR-021-plain-language-interface.md)
@@ -59,3 +59,16 @@ accounting, tenancy or document permissions; removing existing routes with no su
 Both staff experiences under the same account and permissions; role/direct-URL tests; a walkthrough from
 attention item to source record and back with filters preserved; phone-width tenant and staff checks; full
 repository gate and records update before release.
+
+
+## Implementation notes (2026-12-12)
+
+The landing preference is stored on the account (existing superadmins default to Business; new accounts
+to Operations). Business overview, Operations Today, the role-aware navigation, the read-only Finances
+page and the tenant phone-first home are implemented. The E19-Q7 boundary is enforced.
+
+The records-in-context follow-up replaced the legacy property list/detail/unit pages with a Portfolio hub
+and property/unit/tenancy workspaces; the tenancy now carries Documents, Insurance and History alongside
+its ledger. The old property shell, navigator and pagination partial are retired; see the
+[retirement ledger](../design/ux-retirement-ledger.md) and [ADR-042](../decisions/ADR-042-records-in-context.md).
+The staff workspace is stored in the session ([ADR-043](../decisions/ADR-043-sticky-workspace.md)): opening Portfolio from Business keeps the Business navigation, and the top switch changes the shell without changing the saved landing preference. Visual review at 1440 and 500 widths is in `docs/design/artifacts/ux-2026-12/`; owner walkthrough remains.

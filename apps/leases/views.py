@@ -190,6 +190,9 @@ class LeaseDetailView(ManagerRequiredMixin, DetailView):
         # Both financial entry routes use this same authorized workspace.
         context["ledger"] = ledger_services.build_ledger(self.object)
         context["deposit_held"] = ledger_deposits.held(self.object)
+        from apps.ledger import finance_reviews
+
+        context["retained_deposit_ready"] = finance_reviews.retained_deposit_ready(self.object)
         context["activity_limit"] = settings.RHP_LEDGER_ACTIVITY_LIMIT
         # E1: the rent schedule and the NNN history the rent card renders.
         context["rent_schedule"] = lease_services.schedule_rows(self.object)
@@ -221,6 +224,15 @@ class LeaseDetailView(ManagerRequiredMixin, DetailView):
         context["can_post_due_charges"] = ledger_services.has_due_charges_to_post(
             self.object, through=ledger_services.charges_due()
         )
+        from apps.insurance import services as insurance_services
+        from apps.insurance.models import TenantState
+
+        context["insurance_state"] = insurance_services.state_for(self.object)
+        context["insurance_state_label"] = TenantState(context["insurance_state"]).label
+        context["insurance_current"] = insurance_services.current_proof(self.object)
+        context["insurance_proofs"] = self.object.insurance_proofs.select_related(
+            "document", "reviewed_by"
+        ).order_by("-submitted_at", "-pk")
         return context
 
 

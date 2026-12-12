@@ -16,7 +16,7 @@ from django.utils import timezone
 from apps.accounting import bank_ofx, services
 from apps.accounting.models import BankAccount
 from apps.audit.models import AuditAction, AuditEvent
-from tests.factories import make_manager
+from tests.factories import make_admin, make_manager
 
 pytestmark = pytest.mark.django_db
 
@@ -183,7 +183,7 @@ def test_the_screen_matches_a_line_by_hand(client):
     movement = a_late_cheque(b)
     statement = statement_with(b)
     line = statement.lines.get()
-    client.force_login(manager())
+    client.force_login(make_admin(username="bank-match-admin"))
 
     response = client.post(
         reverse("accounting:statement-detail", args=[statement.pk]),

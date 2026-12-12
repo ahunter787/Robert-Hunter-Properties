@@ -4,6 +4,7 @@ from django import forms
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.views import View
 
@@ -20,6 +21,24 @@ from apps.ledger.services import build_ledger
 
 class ReasonForm(StyledForm):
     reason = forms.CharField(max_length=1000, widget=forms.Textarea(attrs={"rows": 3}))
+
+
+def origin_back_url(lease, origin):
+    if origin == "move-out":
+        return reverse("leases:lease-move-out", args=[lease.pk])
+    if origin == "statement":
+        return reverse("ledger:move-out", args=[lease.pk])
+    return reverse("ledger:lease-ledger", args=[lease.pk])
+
+
+def origin_redirect(request, lease):
+    """Return to the supported caller, never an arbitrary URL."""
+    origin = request.GET.get("origin") or request.POST.get("origin")
+    if origin == "move-out":
+        return redirect("leases:lease-move-out", pk=lease.pk)
+    if origin == "statement":
+        return redirect("ledger:move-out", pk=lease.pk)
+    return redirect("ledger:lease-ledger", pk=lease.pk)
 
 
 class FinancialReviewView(ManagerRequiredMixin, View):
@@ -89,7 +108,7 @@ class FinancialReviewView(ManagerRequiredMixin, View):
                     messages.success(
                         request, "Financial update confirmed. No money was transferred."
                     )
-                    return redirect("ledger:lease-ledger", pk=pk)
+                    return origin_redirect(request, lease)
                 if request.POST.get("action") == "review" and form.is_valid():
                     review = reviews.prepare(
                         lease,
@@ -110,6 +129,10 @@ class FinancialReviewView(ManagerRequiredMixin, View):
                 "review": reviews.display_review(review),
                 "error": error,
                 "action_kind": self.action,
+                "origin": request.GET.get("origin") or request.POST.get("origin"),
+                "back_url": origin_back_url(
+                    lease, request.GET.get("origin") or request.POST.get("origin")
+                ),
                 "title": "Correct starting debt and review repayments"
                 if self.correcting
                 else {
@@ -155,7 +178,7 @@ class DepositView(ManagerRequiredMixin, View):
                 error = " ".join(exc.messages)
             else:
                 messages.success(request, "The security deposit record was added.")
-                return redirect("ledger:lease-ledger", pk=lease.pk)
+                return origin_redirect(request, lease)
         return render(
             request,
             "management/deposit.html",
@@ -163,6 +186,10 @@ class DepositView(ManagerRequiredMixin, View):
                 "lease": lease,
                 "form": form,
                 "error": error,
+                "origin": request.GET.get("origin") or request.POST.get("origin"),
+                "back_url": origin_back_url(
+                    lease, request.GET.get("origin") or request.POST.get("origin")
+                ),
                 "entries": deposits.entries(lease),
                 "held": deposits.held(lease),
                 "agreed": lease.deposit,
@@ -222,6 +249,8 @@ class MoveOutStatementView(ManagerRequiredMixin, View):
                 return redirect("ledger:move-out", pk=pk)
 
         statement = statements.attach_issued(statements.build(lease))
+        from apps.ledger import finance_reviews
+
         return render(
             request,
             self.template_name,
@@ -233,6 +262,7 @@ class MoveOutStatementView(ManagerRequiredMixin, View):
                 ),
                 "issue_form": IssueStatementForm(),
                 "last_issued": statements.latest(lease),
+                "retained_deposit_ready": finance_reviews.retained_deposit_ready(lease),
                 "settlement_blockers": settlement_blockers,
             },
         )

@@ -15,9 +15,9 @@
         returned payment, or an early-termination fee. The reason code and the lease clause are the
         charge's just cause, and the evidence is what answers a dispute.
       </p>
-      <p class="mt-2 text-sm">
-        <a class="rhp-link" href="{% url 'documents:upload' %}?lease={{ lease.pk }}&amp;return=post-tenancy">Upload evidence for this tenancy</a>
-        <span class="text-ink-muted">— it is filed staff-only and can be attached below.</span>
+      <p class="mt-2 text-sm text-ink-muted">
+        Evidence is filed staff-only against this tenancy. Use “Save details and upload evidence”
+        below and you will come back to this form with your entries kept.
       </p>
     </div>
 
@@ -25,9 +25,10 @@
       <form method="post" novalidate>
         {% csrf_token %}
         {% include "components/form.html" with form=form %}
-        <div class="mt-6 flex items-center gap-3">
+        <div class="rhp-action-bar mt-6">
           <button type="submit" class="rhp-btn rhp-btn-primary">Post the charge</button>
-          <a href="{% url 'leases:lease-move-out' lease.pk %}" class="rhp-btn rhp-btn-secondary">Cancel</a>
+          <button type="submit" name="action" value="upload-evidence" formnovalidate class="rhp-btn rhp-btn-secondary">Save details and upload evidence</button>
+          <a href="{% url 'leases:lease-move-out' lease.pk %}?clear=1" class="rhp-btn rhp-btn-secondary">Cancel</a>
         </div>
       </form>
     </div>

@@ -7,7 +7,7 @@ from django.urls import reverse
 
 from apps.ledger.models import ChargeKind
 from apps.ledger.services import create_charge
-from tests.factories import make_lease, make_manager, make_tenant
+from tests.factories import make_admin, make_lease, make_tenant
 
 pytestmark = pytest.mark.django_db
 
@@ -29,7 +29,7 @@ def test_a_manager_can_read_the_accounting_overview_and_control():
         due_date=lease.start_date,
         kind=ChargeKind.RENT,
     )
-    client = signed_in(make_manager(username="accounting-overview"))
+    client = signed_in(make_admin(username="accounting-overview"))
 
     overview = client.get(reverse("accounting:overview"))
     assert overview.status_code == 200
@@ -55,7 +55,7 @@ def test_a_manager_can_open_a_journal_detail():
         due_date=lease.start_date,
         kind=ChargeKind.RENT,
     )
-    client = signed_in(make_manager(username="accounting-journal"))
+    client = signed_in(make_admin(username="accounting-journal"))
     from apps.accounting.models import JournalEntry
 
     entry = JournalEntry.objects.get(source_key=f"charge:{charge.pk}:created")

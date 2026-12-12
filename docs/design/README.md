@@ -46,3 +46,6 @@ October 20, 2026, after comparing the established products. It has its own recor
 ([ADR-026](../decisions/ADR-026-property-accounting.md)) and blueprint rather than being part of this design
 study, and it changes nothing in the screens reviewed here.
 - [UX review — December 2026](ux-december-2026.md) — experience contract, workflow standard, finance access and Phase 11 inputs
+- [Records belong in context](records-in-context.md) — the property/tenancy context rule and PR evidence
+- [UX retirement ledger](ux-retirement-ledger.md) — what each UX PR replaces
+- [UX PR checklist](ux-pr-checklist.md) — workflow, context and retirement gates

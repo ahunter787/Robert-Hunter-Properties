@@ -10,7 +10,7 @@ from django.utils import timezone
 from apps.accounting import services
 from apps.accounting.bank_csv import parse
 from apps.accounting.models import BankAccount, StatementLine
-from tests.factories import make_manager, make_tenant
+from tests.factories import make_admin, make_manager, make_tenant
 
 pytestmark = pytest.mark.django_db
 
@@ -141,9 +141,8 @@ def test_the_same_bank_period_cannot_be_imported_twice():
         )
 
 
-def test_manager_screens_and_tenant_refusal(client):
-    manager_user = manager()
-    client.force_login(manager_user)
+def test_bank_screens_and_tenant_refusal(client):
+    client.force_login(make_admin(username="bank-screen-admin"))
     assert client.get(reverse("accounting:bank-list"), follow=True).status_code == 200
     assert client.get(reverse("accounting:bank-create")).status_code == 200
     b = bank()

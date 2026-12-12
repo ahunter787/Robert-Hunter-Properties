@@ -50,10 +50,10 @@ additions that are **not** phases are proposed, approved and tracked in
 | E16 | Tenant timeline — authorized, date-grouped read model | **In `main`** — first slice | ADR-034 | folded |
 | E17 | Renters-insurance proof — three-state proof intake and manager decision | **In `main`** | ADR-035 | folded |
 | E18 | Portal UX hardening — grouped navigation, messenger, action-first dashboards, accessibility | Built — folded into `main` | [ux-hardening](design/ux-hardening.md) | `main` |
-| E19 | Ownership records and financial visibility — ownership as data and a server-side boundary | **Approved** — owner answers recorded 2026-12-11; Q3 provisional; E19-A ready; E19-Q7 (manager journal access) opened by the UX review | — | — |
+| E19 | Ownership records and financial visibility — ownership as data and a server-side boundary | **Building** — Q7 answered; finance boundary implemented; E19-A ownership records remain | — | — |
 | E20 | Accounting home refocus — one Reports destination and an operator-first workspace | **Built** — in `main` (ADR-039) | [ADR-039](decisions/ADR-039-accounting-workspace-and-reports.md) | folded |
-| E21 | Workflow pilots and return-path standard — move-out and commercial recovery walked, routes mapped, duplicates retired | **Proposed** — December 2026 UX study; awaiting owner walkthrough | [UX review](design/ux-december-2026.md) | — |
-| E22 | Owner and Operations workspaces — Business overview, Operations Today, attention, phone-first tenant navigation | **Proposed** — depends on E21 and E19-Q7 | [UX review](design/ux-december-2026.md) | — |
+| E21 | Workflow pilots and return-path standard — move-out and commercial recovery walked, routes mapped, duplicates retired | **Building** — E21-A implemented; recovery and owner walkthrough remain | [UX review](design/ux-december-2026.md) | — |
+| E22 | Owner and Operations workspaces — Business overview, Operations Today, attention, phone-first tenant navigation | **Building** — workspaces and contextual property/unit/tenancy records implemented; owner review remains | [UX review](design/ux-december-2026.md) · [ADR-042](decisions/ADR-042-records-in-context.md) · [ADR-043](decisions/ADR-043-sticky-workspace.md) | — |
 
 ## Milestones
 

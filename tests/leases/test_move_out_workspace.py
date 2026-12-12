@@ -201,8 +201,8 @@ def test_the_charge_form_links_to_the_evidence_upload(client):
 
     body = client.get(reverse("ledger:post-tenancy-charge", args=[lease.pk])).content.decode()
 
-    assert reverse("documents:upload") in body
-    assert "return=post-tenancy" in body
+    assert 'name="action" value="upload-evidence"' in body
+    assert "Save details and upload evidence" in body
 
 
 def test_a_post_tenancy_charge_returns_to_move_out(client):

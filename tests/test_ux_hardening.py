@@ -21,18 +21,24 @@ def test_manager_navigation_is_grouped_by_job(client):
     response = client.get(reverse("manage:home"))
     assert response.status_code == 200
     groups = response.context["portal_groups"]
-    assert [group["title"] for group in groups] == [
-        "",
-        "Portfolio",
-        "People",
-        "Leasing",
-        "Money",
-        "Work",
-        "Communications",
-        "Workspace",
-    ]
+    assert [group["title"] for group in groups] == ["", "", "", "Administration"]
     labels = [item["label"] for item in response.context["portal_nav"]]
-    assert labels[-2:] == ["Documents", "Search"]
+    assert labels == [
+        "Today",
+        "Properties",
+        "Tenancies",
+        "Rent & Payments",
+        "Expenses & Recoveries",
+        "Maintenance",
+        "Inbox",
+        "Reports",
+        "Documents",
+        "People",
+        "Timeline",
+        "Insurance",
+        "Announcements",
+        "Search",
+    ]
 
 
 def test_messages_badge_uses_authorized_unread_count(client):
@@ -73,7 +79,9 @@ def test_manager_dashboard_surfaces_attention_then_the_metric_groups(client):
     labels = [item["label"] for item in response.context["dashboard"]["attention"]]
     assert "Renters insurance missing" in labels
     body = response.content.decode().split('id="main"', 1)[1]
-    assert body.index("Needs attention today") < body.index("Rent &amp; Payments")
+    assert "Work queue" in body
+    assert "All counts" in body
+    assert "Today" in body
 
 
 def test_manager_setup_checklist_guides_an_empty_install(client):

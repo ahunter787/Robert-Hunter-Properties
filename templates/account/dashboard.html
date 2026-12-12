@@ -21,13 +21,35 @@
         Your tenancy begins {{ lease.start_date|date:"M j, Y" }}. Nothing is due before then.
       </p>
     {% endif %}
+    {% if lease and ledger %}
+      {% financial_summary_data ledger as financial %}
+      <section class="rhp-tenant-hero">
+        <small>{% if ledger.due_now > 0 %}Your current bill{% elif ledger.not_yet_due > 0 %}Your upcoming bill{% else %}Your account{% endif %}</small>
+        <strong>{% if ledger.due_now > 0 %}{{ ledger.due_now|money }}{% elif ledger.not_yet_due > 0 %}{{ ledger.not_yet_due|money }}{% else %}$0.00{% endif %}</strong>
+        <p class="mt-1 text-sm">
+          {% if ledger.due_now > 0 %}Due now{% elif ledger.not_yet_due > 0 %}Due {{ financial.upcoming_date|date:"M j, Y" }}{% else %}Nothing is due today{% endif %}
+          · {{ lease.unit.label }}
+        </p>
+        <a href="{% url 'payments:home' %}" class="rhp-btn rhp-btn-secondary mt-4">View statement</a>
+      </section>
+    {% endif %}
     {% include "account/_next_steps.html" %}
     {% include "maintenance/summary.html" %}
     {% include "communications/summary.html" %}
     {% include "insurance/summary.html" %}
 
+    <section class="rhp-card">
+      <div class="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 class="text-sm font-semibold">AutoPay</h2>
+        <span class="rhp-badge rhp-badge-info">Future feature</span>
+      </div>
+      <p class="mt-2 text-sm text-ink-muted">
+        Automatic rent payments are not available yet. Nothing is scheduled or debited today;
+        use your statement and payment instructions for now.
+      </p>
+    </section>
+
     {% if lease %}
-      {% financial_summary_data ledger as financial %}
       <section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <div class="rhp-card">
           <p class="rhp-eyebrow">Due now</p>

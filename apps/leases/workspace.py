@@ -10,6 +10,8 @@ SECTIONS = (
     ("rent", "Rent schedule"),
     ("tenants", "Tenants"),
     ("documents", "Documents"),
+    ("insurance", "Insurance"),
+    ("history", "History"),
 )
 
 

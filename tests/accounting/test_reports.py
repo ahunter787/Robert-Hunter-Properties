@@ -11,7 +11,7 @@ from apps.accounting import reports, services
 from apps.ledger.deposits import record as record_deposit
 from apps.ledger.models import ChargeKind
 from apps.ledger.services import create_charge
-from tests.factories import make_lease, make_manager, make_tenant
+from tests.factories import make_admin, make_lease, make_manager, make_tenant
 
 pytestmark = pytest.mark.django_db
 
@@ -109,9 +109,9 @@ def test_aging_and_deposit_register_read_the_subledgers():
     assert deposits["total"] == Decimal("500.00")
 
 
-def test_a_manager_reads_the_reports_and_csv(client):
+def test_an_admin_reads_the_company_reports_and_csv(client):
     lease_and_books()
-    client.force_login(manager())
+    client.force_login(make_admin(username="report-admin"))
     for name in (
         "report-income",
         "report-balance-sheet",
@@ -138,7 +138,7 @@ def test_tenants_cannot_read_reports(client):
 
 
 def test_every_export_page_shows_the_download_section(client):
-    client.force_login(manager())
+    client.force_login(make_admin(username="report-download-admin"))
 
     for name in (
         "report-income",

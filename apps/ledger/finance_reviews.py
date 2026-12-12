@@ -485,3 +485,13 @@ def confirm(lease_id, *, token, actor):
                         remaining -= portion
         summary = "Starting-debt repayment schedule confirmed; no new charge"
     applications.audit(lease, actor, summary, review_key=key)
+
+
+def retained_deposit_ready(lease):
+    """Held deposit money and an eligible target both exist; one rule for every caller."""
+    ledger = build_ledger(lease)
+    held = sum(
+        (source["available"] for source in ledger.credit_sources if source.get("is_deposit")),
+        Decimal("0.00"),
+    )
+    return held > 0 and bool(targets(ledger))

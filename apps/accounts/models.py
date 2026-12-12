@@ -53,6 +53,13 @@ class Role(models.TextChoices):
     TENANT = "TENANT", "Tenant"
 
 
+class LandingWorkspace(models.TextChoices):
+    """Where a staff account starts. A stored preference, not a role rule."""
+
+    OPERATIONS = "OPERATIONS", "Operations"
+    BUSINESS = "BUSINESS", "Business overview"
+
+
 #: Roles that may reach the management portal at all.
 STAFF_ROLES = frozenset({Role.SUPERADMIN, Role.ADMIN, Role.MANAGER, Role.MAINTENANCE})
 #: Roles that may administer accounts and perform destructive operations.
@@ -83,6 +90,12 @@ class User(AbstractUser):
         default=Role.TENANT,
         db_index=True,
         help_text="Determines which parts of RHP this account may use.",
+    )
+    landing_workspace = models.CharField(
+        max_length=12,
+        choices=LandingWorkspace.choices,
+        default=LandingWorkspace.OPERATIONS,
+        help_text="The workspace a staff account opens by default. Business is owner-only.",
     )
     photo = models.ImageField(
         upload_to=account_photo_path,

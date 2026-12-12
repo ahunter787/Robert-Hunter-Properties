@@ -7,7 +7,7 @@
   <div class="mx-auto w-full max-w-2xl space-y-6">
     <div>
       <p class="rhp-eyebrow">
-        <a href="{% url 'ledger:lease-ledger' lease.pk %}" class="underline-offset-2 hover:underline">Rent &amp; payments</a>
+        <a href="{{ back_url }}" class="underline-offset-2 hover:underline">{% if origin == 'move-out' %}Move-out{% else %}Rent &amp; payments{% endif %}</a>
         · {{ lease.unit.identifier }}
       </p>
       <h1 class="mt-1 text-2xl font-semibold tracking-tight">Security deposit</h1>
@@ -61,7 +61,7 @@
         {% include "components/form.html" with form=form %}
         <div class="mt-6 flex items-center gap-3">
           <button type="submit" class="rhp-btn rhp-btn-primary">Add the entry</button>
-          <a href="{% url 'ledger:lease-ledger' lease.pk %}" class="rhp-btn rhp-btn-secondary">Cancel</a>
+          <a href="{{ back_url }}" class="rhp-btn rhp-btn-secondary">Cancel</a>
         </div>
       </form>
       <p class="mt-4 text-sm text-ink-muted">

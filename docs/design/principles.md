@@ -48,6 +48,14 @@ not be the only way to communicate a status or action, for accessibility rather 
 These proposals preserve existing financial status colors and inline corrections. A blue or
 green brand alternative must not recolor paid, pending or overdue states into ambiguous meanings.
 
+## Records belong in context
+
+The property is the information hub. A tenancy opened from a property carries its own lease, payments,
+documents, insurance, maintenance and history; staff must not leave the record, open a global module and
+select the tenant again. Global lists are cross-property views that lead to the same canonical record and
+action. A primary navigation item may not point at an unmigrated legacy page. Every UX PR records how it
+preserves this rule and which old page or duplicate route it retires.
+
 ## Reusable components
 
 - Navigation: portfolio menu, page-level tabs and separate account controls. Tenant navigation is
