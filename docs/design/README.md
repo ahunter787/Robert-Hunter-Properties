@@ -45,3 +45,4 @@ accounting, payment processing, request deletion, or altered financial responsib
 October 20, 2026, after comparing the established products. It has its own record
 ([ADR-026](../decisions/ADR-026-property-accounting.md)) and blueprint rather than being part of this design
 study, and it changes nothing in the screens reviewed here.
+- [UX review — December 2026](ux-december-2026.md) — experience contract, workflow standard, finance access and Phase 11 inputs

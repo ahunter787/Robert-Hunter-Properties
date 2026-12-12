@@ -1,5 +1,11 @@
 # Navigation maps and maintenance workflow
 
+**December 2026 note:** the UX review supersedes the provisional menu proposals below. The current
+direction is in [UX review — December 2026](ux-december-2026.md): Business overview for Robert, Operations
+with Today for staff, and the workflow/return-path standard. This page remains the history of the E11
+operations-desk study.
+
+
 **Application migration approved October 18, 2026.** The reviewed prototype is accepted.
 The working proposals below are the preserved study history; the implementation contract and
 Properties-first review checkpoint now live in [Application migration](implementation.md).

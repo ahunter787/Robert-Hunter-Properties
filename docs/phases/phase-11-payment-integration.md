@@ -27,6 +27,26 @@ ledger testing rather than blocking the rest of the 2027 portal. What it builds 
 - **No credential is stored anywhere today**, and no dependency in `pyproject.toml` talks to a payment
   provider.
 
+## Design inputs (December 2026)
+
+The UX review prepared the tenant payment experience but did not authorize an integration. Inputs to carry
+into this phase's plan:
+
+- bank linking, one-time ACH and optional AutoPay live in **Rent & Payments**, phone-first;
+- two AutoPay modes: **unpaid eligible base rent** for the period, or the **unpaid eligible current
+  invoice** (rent and allowed current charges);
+- adding an older balance needs **separate tenant authorization**; before each debit show date, amount,
+  eligible lines, exclusions, projected allocation and remaining balance;
+- allocation is distinct from withdrawal: covered Oregon residential tenancies follow **ORS 90.220(9)**;
+  the commercial rule needs its own decision. ADR-008's oldest-first allocation must be reconciled with
+  the statute and the provider's remittance;
+- recurring consumer EFTs need appropriate authorization, copy and notice handling (CFPB Regulation E is
+  the reference; confirm applicability with provider/counsel);
+- design for one shared operating account today, with deposit and reserve accounts later; internal
+  transfers are not rent income or operating expense.
+
+The fictional examples and prototype are review evidence only.
+
 ## Decisions that govern it
 
 | Record | What it constrains |
@@ -73,6 +93,11 @@ decision record.
 | P11-Q2 | ACH, card, or both? | ACH first: rent is a recurring bank transfer, and card fees on a monthly rent are hard to justify. | **ACH one-time payments and autopay; PayPal and fee-heavy methods are not priorities.** |
 | P11-Q3 | Should a payment be applied to a named charge, or keep oldest-first? | Keep oldest-first as the default, and add explicit allocation only if a provider's remittance makes it necessary. | *(awaiting)* |
 | P11-Q4 | Who absorbs the processing fee — RHP, or the tenant? | RHP absorbs it, and it is recorded as a business cost outside the tenant's ledger rather than as a charge. | *(awaiting)* |
+| P11-Q5 | Which provider, and which hosted/tokenized flow? | Stripe was named for evaluation only; compare hosted bank linking, ACH support, webhook verification, fees and data handling before deciding. | *(awaiting)* |
+| P11-Q6 | Fee treatment and notice/consent mechanics? | RHP absorbs the fee; recurring consumer EFTs get authenticated authorization, a copy and the required notice for varying amounts (confirm applicability with provider/counsel). | *(awaiting)* |
+| P11-Q7 | What is the commercial allocation rule? | Do not use the residential ORS 90.220(9) priority for commercial tenancies; derive it from the lease terms and a reviewed commercial rule. | *(awaiting)* |
+| P11-Q8 | How do the two AutoPay modes, cancellation and tenancy-end stopping work? | Base rent only or full eligible current invoice; prior balances need separate authorization; cancellation/revocation and tenancy end stop future debits. | *(awaiting)* |
+| P11-Q9 | Rollout scope and fallback? | Sandbox first with residential and commercial scenarios; keep manual payment instructions until released; no live money before provider/consent/allocation decisions. | *(awaiting)* |
 
 ## How to verify it
 

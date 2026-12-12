@@ -20,6 +20,7 @@ edit typed here is overwritten by the next sync — your reply is what fills the
 | E19-Q4 | With one shared checking account, may a Manager reconcile the bank or export statements? | study §5 | No, until accounts are separated or draws are isolated. A hiding rule on a screen is not confidentiality. | **Recommended — no manager bank reconciliation or statement exports while the account is shared** |
 | E19-Q5 | One owning entity for all five buildings, or per-building ownership (different LLCs, partners, shares)? | study §1 | Record the owning party per building; add shares only when more than one party holds a building. | **At the moment there is only one owning entity** |
 | E19-Q6 | When, if ever, should an Owner portal exist? | study §3 | Only when external owners exist (Model B). Not now — and an accountant login stays out of scope until you ask for it. | **Recommended — no plans for external owners at this time** |
+| E19-Q7 | Should managers keep read access to journals, or receive only scoped operating reports and CSVs? | UX review, December 2026 | **No journal read for managers.** They get permitted operating reports and CSVs; journals, reconciliation, statements and exports stay with authorized administrators. This supersedes the earlier "journals: read" line in the provisional matrix if confirmed. | *(awaiting)* |
 
 ## Owner answers (2026-12-11)
 
@@ -46,6 +47,18 @@ is generated from this record (ADR-018).
 confidentiality boundary) can be built on the firm Q4 answer and the provisional Q3 matrix, but is not
 "released" until Q3 is firmed. E19-C (separating the shared account) remains a business decision before
 any manager gets bank access. E19-D stays deferred.
+
+## December 2026 UX reconciliation
+
+The UX review separated three financial jobs: **Rent & Payments** (operations and each tenant's own
+tenancy), **operating finance and Reports** (managers; vendor bills, costs, recoveries, permitted reports
+and scoped CSVs) and **company accounting** (authorized administrators; journals, bank reconciliation and
+statements, company statements, owner equity, closing, accountant exports). Shared checking reconciliation
+and statement exports stay with administrators, consistent with Q4.
+
+That direction conflicts with the earlier **journals: read** line in the provisional matrix. Rather than
+silently changing access, **Q7** asks the owner to confirm the removal. Until it is answered, E19-B is not
+released. Q3 remains provisional; E19-A (ownership records) is unaffected.
 
 ## What this is
 

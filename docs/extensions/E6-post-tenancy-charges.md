@@ -36,6 +36,24 @@ own evidence.
 - A retained deposit applied against the charge posts Dr 2300 / Cr 1200; nothing is posted for the
   withholding itself, and `deposit_control_tie()` reaches zero after application.
 
+## UX pilot follow-up (December 2026)
+
+The December UX review walked the move-out flow and confirmed the canonical home while finding remaining
+handoffs. These sit under [E21-A](E21-workflow-pilots-and-return-path.md); the financial rules do not change:
+
+- add `docs/design/move-out-route-map.md` covering every route, action, caller, method, permission,
+  destination and return path;
+- carry the invoking origin through deposit save, reviewed-credit application, evidence upload, cancel,
+  review and error states — Move-out returns to Move-out, the ledger to the ledger, the statement to the
+  statement with a visible continuation;
+- preserve charge details when evidence is uploaded from the charge form (the uploader currently opens a
+  fresh form);
+- derive eligibility for applying a retained deposit from the reviewed-credit source and eligible charge
+  targets, and use it wherever the action is offered;
+- audit duplicate routes/actions, redirect obsolete GETs to their successor and review every POST.
+
+Owner walkthrough remains the release gate.
+
 ## What is open
 
 - Owner review of the screen on real move-out data before it is called released.
