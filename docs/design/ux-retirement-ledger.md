@@ -19,3 +19,6 @@ CSS/JS rule, test or navigation item. Retained legacy code needs an explicit rea
 | UX-3 | old dashboard templates and legacy CSS | templates/CSS | Business overview, Today, `.rhp-metric` and `.rhp-rowline` | deleted; CSS build |
 | UX-3 | `templates/management/lease_workspace.html` old property-style sidebar shell | shell | horizontal tenancy section strip + contextual sections | replaced; lease workspace tests |
 | UX-3 | `Leases` list heading | label | `Tenancies` | updated list/tests |
+| UX-4 | `templates/management/ledger_overview.html` old money table | template | Rent & Payments hub with contextual tenancy links | replaced in place; money tests |
+| UX-4 | `templates/management/recovery_overview.html` old property-picker shell | template | Expenses & Recoveries hub with portfolio/property scope | replaced in place; recovery tests |
+| UX-4 | `templates/management/ledger_lease.html` orphaned old money page | template | tenancy contextual ledger | deleted; reference check |

@@ -71,4 +71,7 @@ The records-in-context follow-up replaced the legacy property list/detail/unit p
 and property/unit/tenancy workspaces; the tenancy now carries Documents, Insurance and History alongside
 its ledger. The old property shell, navigator and pagination partial are retired; see the
 [retirement ledger](../design/ux-retirement-ledger.md) and [ADR-042](../decisions/ADR-042-records-in-context.md).
-The staff workspace is stored in the session ([ADR-043](../decisions/ADR-043-sticky-workspace.md)): opening Portfolio from Business keeps the Business navigation, and the top switch changes the shell without changing the saved landing preference. Visual review at 1440 and 500 widths is in `docs/design/artifacts/ux-2026-12/`; owner walkthrough remains.
+The staff workspace is stored in the session ([ADR-043](../decisions/ADR-043-sticky-workspace.md)): opening Portfolio from Business keeps the Business navigation, and the top switch changes the shell without changing the saved landing preference. The Money workflow now has a Rent & Payments hub whose rows open the tenancy ledger, and an Expenses &
+Recoveries hub with portfolio/property scope plus Vendor bills and AP aging. Old money templates were
+retired. Visual review at 1440 and 500 widths is in `docs/design/artifacts/ux-2026-12/`; owner walkthrough
+remains.

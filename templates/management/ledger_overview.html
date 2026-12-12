@@ -4,168 +4,62 @@
 {% block title %}Rent & Payments — RHP{% endblock %}
 
 {% block content %}
-  <div class="space-y-6">
-    <div class="flex flex-wrap items-end justify-between gap-3">
-      <div>
-        <p class="rhp-eyebrow">Rent &amp; Payments</p>
-        <h1 class="mt-1 text-2xl font-semibold tracking-tight">Lease accounts</h1>
-        <p class="mt-2 text-sm text-ink-muted">
-          Review what is due now, overdue, upcoming, or held as a credit.
-        </p>
-      </div>
-      <a href="{% url 'leases:lease-list' %}" class="rhp-btn rhp-btn-secondary">Leases</a>
+<div class="space-y-6">
+  <header class="rhp-page-head">
+    <div>
+      <p class="rhp-eyebrow">Money</p>
+      <h1>Rent &amp; Payments</h1>
+      <p class="rhp-page-sub">Balances, payments and what is coming due across the portfolio.</p>
     </div>
-
-    <section class="grid gap-4 sm:grid-cols-3">
-      <div class="rhp-card">
-        <p class="rhp-eyebrow">Account balances</p>
-        <p class="mt-2 text-3xl font-semibold">{{ totals.outstanding|money }}</p>
-        <p class="mt-1 text-sm text-ink-muted">Includes posted upcoming charges.</p>
-        <p class="mt-2 text-sm">Due now: {{ totals.due_now|money }}</p>
-      </div>
-      <div class="rhp-card">
-        <p class="rhp-eyebrow">Past due</p>
-        <p class="mt-2 text-3xl font-semibold {% if totals.arrears %}text-danger{% endif %}">
-          {{ totals.arrears|money }}
-        </p>
-        <p class="mt-1 text-sm text-ink-muted">
-          {{ totals.arrears_leases }} lease{{ totals.arrears_leases|pluralize }} past a due date
-        </p>
-      </div>
-      <div class="rhp-card">
-        <p class="rhp-eyebrow">Available credit</p>
-        <p class="mt-2 text-3xl font-semibold">{{ totals.credits|money }}</p>
-        <p class="mt-1 text-sm text-ink-muted">Held until explicitly applied; separate from unpaid bills.</p>
-      </div>
-    </section>
-
-    <form method="get" class="rhp-card flex flex-wrap items-end gap-3">
-      <div class="min-w-56 grow">
-        <label class="rhp-label" for="q">Search</label>
-        <input type="search" name="q" id="q" value="{{ search }}" class="rhp-field"
-               placeholder="Tenant, unit, or property">
-      </div>
-      <div>
-        <label class="rhp-label" for="property">Property</label>
-        <select name="property" id="property" class="rhp-field pr-8">
-          <option value="">All properties</option>
-          {% for property in properties %}
-            <option value="{{ property.pk }}" {% if property_id == property.pk|stringformat:"s" %}selected{% endif %}>
-              {{ property.name }}
-            </option>
-          {% endfor %}
-        </select>
-      </div>
-      <div class="pb-2">
-        <label class="flex items-center gap-2 text-sm">
-          <input type="checkbox" name="arrears" value="1" {% if arrears_only %}checked{% endif %}
-                 class="h-4 w-4 rounded border-surface-muted text-primary">
-          Past due only
-        </label>
-      </div>
-      <button type="submit" class="rhp-btn rhp-btn-secondary">Filter</button>
-    </form>
-
-    <div class="rhp-card overflow-x-auto">
-      {% if rows %}
-        <table class="w-full text-left text-sm">
-          <caption class="sr-only">Lease balances</caption>
-          <thead class="text-xs uppercase tracking-wide text-ink-muted">
-            <tr>
-              <th scope="col" class="py-2 pr-4">Unit</th>
-              <th scope="col" class="py-2 pr-4">Tenants</th>
-              <th scope="col" class="py-2 pr-4">Due now</th>
-              <th scope="col" class="py-2 pr-4">Account balance</th>
-              <th scope="col" class="py-2 pr-4">Past due</th>
-              <th scope="col" class="py-2 pr-4">Coming due</th>
-              <th scope="col" class="py-2"><span class="sr-only">Actions</span></th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-surface-muted">
-            {% for row in rows %}
-              <tr>
-                <td class="py-3 pr-4 font-medium">
-                  {{ row.lease.unit.identifier }}
-                  {% if row.lease.is_settled %}
-                    <span class="ml-1 rounded bg-surface-muted px-1.5 py-0.5 text-xs font-medium text-ink-muted">Settled</span>
-                  {% elif row.lease.is_ended %}
-                    <span class="ml-1 rounded bg-surface-muted px-1.5 py-0.5 text-xs font-medium text-ink-muted">Ended {{ row.lease.stopped_on|date:"M j, Y" }}</span>
-                  {% endif %}
-                </td>
-                <td class="py-3 pr-4 text-ink-muted">{{ row.lease.tenant_names }}</td>
-                <td class="py-3 pr-4 font-medium">{{ row.due_now|money }}</td>
-                <td class="py-3 pr-4 font-medium">
-                  {% if row.balance_due > 0 %}
-                    {{ row.balance_due|money }}
-                  {% elif row.balance_due < 0 %}
-                    <span class="money-received">{{ row.balance_due|absolute|money }} net credit</span>
-                  {% elif row.unpaid_charges > 0 %}
-                    <span class="money-statement">$0.00 net</span>
-                  {% else %}
-                    <span class="text-ink-muted">Paid in full</span>
-                  {% endif %}
-                  {% if row.credit > 0 %}<span class="block text-sm money-received">{{ row.credit|money }} available credit</span>{% endif %}
-                </td>
-                <td class="py-3 pr-4 {% if row.has_arrears %}font-medium text-danger{% else %}text-ink-muted{% endif %}">
-                  {% if row.has_arrears %}
-                    {{ row.arrears|money }}
-                    {% if row.arrears_oldest %}
-                      <span class="font-normal text-ink-muted">· oldest {{ row.arrears_oldest.date|date:"M j, Y" }}</span>
-                    {% endif %}
-                  {% else %}
-                    —
-                  {% endif %}
-                </td>
-                <td class="py-3 pr-4 text-ink-muted">
-                  {% if row.next_due_date %}
-                    {{ row.next_due_date|date:"M j, Y" }} · {{ row.next_due_total|money }}
-                    {% if not row.next_due_billed and not row.can_post_due_charges %}
-                      · <span class="text-xs uppercase tracking-wide">not posted yet</span>
-                    {% endif %}
-                  {% else %}
-                    —
-                  {% endif %}
-                  {% if row.can_post_due_charges %}
-                    {# The office reads "not posted" here, so the act belongs here too. #}
-                    <form method="post" action="{% url 'ledger:rent-charges' row.lease.pk %}"
-                          class="mt-2">
-                      {% csrf_token %}
-                      <button type="submit" class="rhp-btn rhp-btn-secondary">Post due charges</button>
-                    </form>
-                    <span class="mt-1 block text-xs text-ink-muted">
-                      Due now and not posted — rent, NNN and expense recoveries.
-                    </span>
-                  {% elif row.lease.needs_starting_account %}
-                    <span class="mt-1 block text-xs font-medium text-warning">
-                      Starting account balance has not been recorded.
-                    </span>
-                    <a href="{% url 'leases:onboard' row.lease.pk %}"
-                       class="mt-1 inline-block text-xs font-medium text-primary underline-offset-2 hover:underline">
-                      Set starting balance
-                    </a>
-                  {% elif row.lease.is_settled %}
-                    <span class="mt-1 block text-xs text-ink-muted">
-                      Account settled — reopen it to post or correct anything.
-                    </span>
-                  {% endif %}
-                </td>
-                <td class="py-3 text-right">
-                  <a href="{% url 'ledger:lease-ledger' row.lease.pk %}"
-                     class="font-medium text-primary underline-offset-2 hover:underline">Ledger</a>
-                </td>
-              </tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      {% else %}
-        <p class="text-sm text-ink-muted">
-          {% if search or arrears_only or property_id %}
-            No lease balances match that filter.
-          {% else %}
-            No lease can owe money yet. Activate a lease and post its due rent charges.
-          {% endif %}
-        </p>
-      {% endif %}
+    <div class="rhp-action-bar">
+      <a class="rhp-btn rhp-btn-secondary" href="{% url 'responsibilities:overview' %}">Expenses &amp; Recoveries</a>
+      <a class="rhp-btn rhp-btn-secondary" href="{% url 'leases:lease-list' %}">Tenancies</a>
     </div>
+  </header>
+
+  <div class="rhp-metric-grid">
+    <div class="rhp-metric"><span class="rhp-metric-label">Account balances</span><strong>{{ totals.outstanding|money }}</strong><small>Includes posted upcoming charges.</small></div>
+    <div class="rhp-metric"><span class="rhp-metric-label">Due now</span><strong>{{ totals.due_now|money }}</strong><small>Past due plus due today.</small></div>
+    <div class="rhp-metric"><span class="rhp-metric-label">Past due</span><strong class="{% if totals.arrears %}danger{% endif %}">{{ totals.arrears|money }}</strong><small>{{ totals.arrears_leases }} tenanc{{ totals.arrears_leases|pluralize:"y,ies" }} past a due date.</small></div>
+    <div class="rhp-metric"><span class="rhp-metric-label">Available credit</span><strong>{{ totals.credits|money }}</strong><small>Held until explicitly applied.</small></div>
   </div>
+
+  <form method="get" class="rhp-card flex flex-wrap items-end gap-3">
+    <label class="min-w-56 grow"><span class="rhp-label">Search</span><input type="search" name="q" value="{{ search }}" class="rhp-field" placeholder="Tenant, unit, or property"></label>
+    <label><span class="rhp-label">Property</span><select name="property" class="rhp-field"><option value="">All properties</option>{% for property in properties %}<option value="{{ property.pk }}" {% if property_id == property.pk|stringformat:"s" %}selected{% endif %}>{{ property.name }}</option>{% endfor %}</select></label>
+    <label class="flex items-center gap-2 pb-2 text-sm"><input type="checkbox" name="arrears" value="1" {% if arrears_only %}checked{% endif %} class="h-4 w-4 rounded border-surface-muted text-primary">Past due only</label>
+    <button class="rhp-btn rhp-btn-secondary">Filter</button>
+  </form>
+
+  <section class="rhp-card overflow-x-auto">
+    {% if rows %}
+      <table class="rhp-table">
+        <caption class="sr-only">Tenancy balances</caption>
+        <thead><tr><th>Unit / property</th><th>Tenants</th><th class="text-right">Due now</th><th class="text-right">Account balance</th><th class="text-right">Past due</th><th>Coming due</th><th></th></tr></thead>
+        <tbody>
+          {% for row in rows %}
+            <tr>
+              <td><a class="rhp-link font-semibold" href="{% url 'leases:lease-detail' row.lease.pk %}?section=ledger">{{ row.lease.unit.identifier }}</a><span class="block text-xs text-ink-muted">{{ row.lease.unit.property.name }}{% if row.lease.is_settled %} · Settled{% elif row.lease.is_ended %} · Ended {{ row.lease.stopped_on|date:"M j, Y" }}{% endif %}</span></td>
+              <td class="text-ink-muted">{{ row.lease.tenant_names }}</td>
+              <td class="text-right font-medium">{{ row.due_now|money }}</td>
+              <td class="text-right font-medium">{% if row.balance_due > 0 %}{{ row.balance_due|money }}{% elif row.balance_due < 0 %}<span class="money-received">{{ row.balance_due|absolute|money }} net credit</span>{% elif row.unpaid_charges > 0 %}<span class="money-statement">$0.00 net</span>{% else %}<span class="text-ink-muted">Paid in full</span>{% endif %}{% if row.credit > 0 %}<span class="block text-xs money-received">{{ row.credit|money }} available credit</span>{% endif %}</td>
+              <td class="text-right {% if row.has_arrears %}font-medium text-danger{% else %}text-ink-muted{% endif %}">{% if row.has_arrears %}{{ row.arrears|money }}{% if row.arrears_oldest %}<span class="block text-xs font-normal text-ink-muted">oldest {{ row.arrears_oldest.date|date:"M j, Y" }}</span>{% endif %}{% else %}—{% endif %}</td>
+              <td class="text-ink-muted">
+                {% if row.next_due_date %}{{ row.next_due_date|date:"M j, Y" }} · {{ row.next_due_total|money }}{% if not row.next_due_billed and not row.can_post_due_charges %} · <span class="text-xs uppercase tracking-wide">not posted yet</span>{% endif %}{% else %}—{% endif %}
+                {% if row.can_post_due_charges %}
+                  <form method="post" action="{% url 'ledger:rent-charges' row.lease.pk %}" class="mt-2">{% csrf_token %}<button type="submit" class="rhp-btn rhp-btn-secondary">Post due charges</button></form>
+                  <span class="mt-1 block text-xs text-ink-muted">Due now and not posted — rent, NNN and expense recoveries.</span>
+                {% elif row.lease.needs_starting_account %}<span class="mt-1 block text-xs font-medium text-warning">Starting account balance has not been recorded.</span><a href="{% url 'leases:onboard' row.lease.pk %}" class="text-xs rhp-link">Set starting balance</a>
+                {% elif row.lease.is_settled %}<span class="mt-1 block text-xs text-ink-muted">Account settled — reopen it to post or correct anything.</span>{% endif %}
+              </td>
+              <td class="text-right"><a class="rhp-link font-medium" href="{% url 'leases:lease-detail' row.lease.pk %}?section=ledger">Open tenancy →</a></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <p class="text-sm text-ink-muted">{% if search or arrears_only or property_id %}No tenancy balances match that filter.{% else %}No tenancy can owe money yet. Activate a lease and post its due rent charges.{% endif %}</p>
+    {% endif %}
+  </section>
+</div>
 {% endblock %}
