@@ -74,5 +74,6 @@ its ledger. The old property shell, navigator and pagination partial are retired
 The staff workspace is stored in the session ([ADR-043](../decisions/ADR-043-sticky-workspace.md)): opening Portfolio from Business keeps the Business navigation, and the top switch changes the shell without changing the saved landing preference. The Money workflow now has a Rent & Payments hub whose rows open the tenancy ledger, and an Expenses &
 Recoveries hub with portfolio/property scope plus Vendor bills and AP aging. Maintenance is a work queue
 whose request record carries property/unit/tenancy links; the Inbox conversation carries the same links.
-Old money and maintenance shells were retired. Visual review at 1440 and 500 widths is in `docs/design/artifacts/ux-2026-12/`; owner walkthrough
+Old money and maintenance shells were retired. The tenant lease now carries shared documents, insurance
+state and the history/messages entry points. Visual review at 1440 and 500 widths is in `docs/design/artifacts/ux-2026-12/`; owner walkthrough
 remains.

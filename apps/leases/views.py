@@ -823,4 +823,14 @@ class TenantLeaseView(TenantAreaMixin, TemplateView):
         context["ledger"] = ledger_services.build_ledger(lease) if lease else None
         context["deposit_held"] = ledger_deposits.held(lease) if lease else None
         context["activity_limit"] = settings.RHP_LEDGER_ACTIVITY_LIMIT
+        if lease:
+            from apps.insurance import services as insurance_services
+            from apps.insurance.models import TenantState
+
+            context["insurance_state"] = insurance_services.state_for(lease)
+            context["insurance_state_label"] = TenantState(context["insurance_state"]).label
+            context["insurance_current"] = insurance_services.current_proof(lease)
+            context["lease_documents"] = lease.documents.filter(tenant_visible=True).order_by(
+                "-document_date", "-pk"
+            )[:8]
         return context
