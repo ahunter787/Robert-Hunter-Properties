@@ -1,44 +1,31 @@
 {% extends "base.html" %}
-
 {% block title %}Search — RHP{% endblock %}
-
 {% block content %}
-  <div class="mx-auto w-full max-w-4xl space-y-6">
-    <div>
-      <p class="rhp-eyebrow"><a href="{% url 'reports:index' %}" class="underline-offset-2 hover:underline">Reports</a></p>
-      <h1 class="mt-1 text-2xl font-semibold tracking-tight">Search</h1>
-      <form method="get" class="mt-4 flex flex-wrap gap-2">
-        <label class="rhp-label grow">Tenant, property, unit or lease
-          <input class="rhp-input" type="search" name="q" value="{{ q }}" placeholder="At least two characters">
-        </label>
-        <button type="submit" class="rhp-btn rhp-btn-secondary self-end">Search</button>
-      </form>
-      {% if q and not results.tenants and not results.properties and not results.units and not results.leases %}
-        <p class="mt-4 text-sm text-ink-muted">Nothing matched “{{ q }}”. Try a surname, a street, a unit number or a property name.</p>
-      {% elif not q %}
-        <p class="mt-4 text-sm text-ink-muted">Type at least two characters. Results link to the record itself.</p>
-      {% endif %}
-    </div>
-
-    {% if results.tenants %}
-      <section class="rhp-card"><h2 class="text-sm font-semibold">Tenants</h2>
-        <ul class="mt-2 space-y-1 text-sm">{% for row in results.tenants %}<li><a class="rhp-link" href="{% url 'manage:account-detail' row.pk %}">{{ row.display_name }}</a> <span class="text-ink-muted">{{ row.username|default:"" }}{% if row.email %} · {{ row.email }}{% endif %}</span></li>{% endfor %}</ul>
-      </section>
-    {% endif %}
-    {% if results.properties %}
-      <section class="rhp-card"><h2 class="text-sm font-semibold">Properties</h2>
-        <ul class="mt-2 space-y-1 text-sm">{% for row in results.properties %}<li><a class="rhp-link" href="{% url 'portfolio:property-detail' row.pk %}">{{ row.name }}</a> <span class="text-ink-muted">{{ row.street }}, {{ row.city }}</span></li>{% endfor %}</ul>
-      </section>
-    {% endif %}
-    {% if results.units %}
-      <section class="rhp-card"><h2 class="text-sm font-semibold">Units</h2>
-        <ul class="mt-2 space-y-1 text-sm">{% for row in results.units %}<li><a class="rhp-link" href="{% url 'portfolio:unit-detail' row.pk %}">{{ row.identifier }}</a> <span class="text-ink-muted">{{ row.property.name }}</span></li>{% endfor %}</ul>
-      </section>
-    {% endif %}
-    {% if results.leases %}
-      <section class="rhp-card"><h2 class="text-sm font-semibold">Leases</h2>
-        <ul class="mt-2 space-y-1 text-sm">{% for row in results.leases %}<li><a class="rhp-link" href="{% url 'leases:lease-detail' row.pk %}">{{ row.unit.identifier }} · {{ row.unit.property.name }}</a> <span class="text-ink-muted">{{ row.tenant_names }} · {{ row.get_status_display }}</span></li>{% endfor %}</ul>
-      </section>
-    {% endif %}
-  </div>
+<div class="space-y-6">
+  <header class="rhp-page-head">
+    <div><p class="rhp-eyebrow">RHP</p><h1>Search</h1><p class="rhp-page-sub">Find a tenant, property, unit or tenancy. Results open the record itself.</p></div>
+    <a class="rhp-link" href="{% url 'reports:index' %}">All reports →</a>
+  </header>
+  <form method="get" class="rhp-card flex flex-wrap items-end gap-3">
+    <label class="min-w-56 grow"><span class="rhp-label">Search</span><input class="rhp-field" type="search" name="q" value="{{ q }}" placeholder="At least two characters"></label>
+    <button class="rhp-btn rhp-btn-secondary">Search</button>
+  </form>
+  {% if q and not results.tenants and not results.properties and not results.units and not results.leases %}
+    <p class="rhp-card p-4 text-sm text-ink-muted">Nothing matched “{{ q }}”. Try a surname, a street, a unit number or a property name.</p>
+  {% elif not q %}
+    <p class="text-sm text-ink-muted">Type at least two characters. Results link to the record itself.</p>
+  {% endif %}
+  {% if results.tenants %}
+    <section class="rhp-card"><h2 class="text-sm font-semibold">Tenants</h2><div class="mt-2 divide-y divide-surface-muted">{% for row in results.tenants %}<a class="rhp-rowline -mx-4 px-4" href="{% url 'manage:account-detail' row.pk %}"><span class="rhp-rowline-main"><strong>{{ row.display_name }}</strong><p>{{ row.username|default:"" }}{% if row.email %} · {{ row.email }}{% endif %}</p></span><span class="rhp-rowline-arrow" aria-hidden="true">›</span></a>{% endfor %}</div></section>
+  {% endif %}
+  {% if results.properties %}
+    <section class="rhp-card"><h2 class="text-sm font-semibold">Properties</h2><div class="mt-2 divide-y divide-surface-muted">{% for row in results.properties %}<a class="rhp-rowline -mx-4 px-4" href="{% url 'portfolio:property-detail' row.pk %}"><span class="rhp-rowline-main"><strong>{{ row.name }}</strong><p>{{ row.street }}, {{ row.city }}</p></span><span class="rhp-rowline-arrow" aria-hidden="true">›</span></a>{% endfor %}</div></section>
+  {% endif %}
+  {% if results.units %}
+    <section class="rhp-card"><h2 class="text-sm font-semibold">Units</h2><div class="mt-2 divide-y divide-surface-muted">{% for row in results.units %}<a class="rhp-rowline -mx-4 px-4" href="{% url 'portfolio:unit-detail' row.pk %}"><span class="rhp-rowline-main"><strong>{{ row.identifier }}</strong><p>{{ row.property.name }}</p></span><span class="rhp-rowline-arrow" aria-hidden="true">›</span></a>{% endfor %}</div></section>
+  {% endif %}
+  {% if results.leases %}
+    <section class="rhp-card"><h2 class="text-sm font-semibold">Tenancies</h2><div class="mt-2 divide-y divide-surface-muted">{% for row in results.leases %}<a class="rhp-rowline -mx-4 px-4" href="{% url 'leases:lease-detail' row.pk %}"><span class="rhp-rowline-main"><strong>{{ row.unit.identifier }} · {{ row.unit.property.name }}</strong><p>{{ row.tenant_names }} · {{ row.get_status_display }}</p></span><span class="rhp-rowline-arrow" aria-hidden="true">›</span></a>{% endfor %}</div></section>
+  {% endif %}
+</div>
 {% endblock %}

@@ -4,12 +4,14 @@
 {% block title %}{{ report.title }} — RHP{% endblock %}
 
 {% block content %}
-  <div class="mx-auto w-full max-w-6xl space-y-6">
-    <div>
-      <p class="rhp-eyebrow"><a href="{% url 'reports:index' %}" class="underline-offset-2 hover:underline">Reports</a></p>
-      <h1 class="mt-1 text-2xl font-semibold tracking-tight">{{ report.title }}</h1>
-      <p class="mt-2 text-sm text-ink-muted">{{ report.intro }}</p>
-    </div>
+  <div class="space-y-6">
+    <header class="rhp-page-head">
+      <div>
+        <p class="rhp-eyebrow"><a href="{% url 'reports:index' %}" class="rhp-link">Reports</a></p>
+        <h1>{{ report.title }}</h1>
+        <p class="rhp-page-sub">{{ report.intro }}</p>
+      </div>
+    </header>
 
     <div class="report-toolbar mt-3">
       <form method="get" class="report-segment">

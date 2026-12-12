@@ -25,3 +25,6 @@ CSS/JS rule, test or navigation item. Retained legacy code needs an explicit rea
 | UX-5 | `templates/maintenance/index.html` old queue rows | template | Maintenance work queue with contextual request links | replaced in place; maintenance tests |
 | UX-5 | `templates/maintenance/detail.html` old properties-workspace shell | shell | request section strip + property/unit/tenancy context links | replaced in place; maintenance tests |
 | UX-6 | tenant lease documents-only link | tenant UI | contextual documents, insurance and history cards | replaced; tenant context tests |
+| UX-7 | `templates/reports/index.html` old card/max-width shell | template | Reports hub with shared search and scoped groups | replaced in place; report tests |
+| UX-7 | `templates/reports/search.html` old search page | template | contextual search results | replaced in place; search tests |
+| UX-7 | `templates/reports/report.html` old header shell | template | report page with shared toolbar/download | replaced in place; report tests |
