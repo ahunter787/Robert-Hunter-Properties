@@ -22,3 +22,5 @@ CSS/JS rule, test or navigation item. Retained legacy code needs an explicit rea
 | UX-4 | `templates/management/ledger_overview.html` old money table | template | Rent & Payments hub with contextual tenancy links | replaced in place; money tests |
 | UX-4 | `templates/management/recovery_overview.html` old property-picker shell | template | Expenses & Recoveries hub with portfolio/property scope | replaced in place; recovery tests |
 | UX-4 | `templates/management/ledger_lease.html` orphaned old money page | template | tenancy contextual ledger | deleted; reference check |
+| UX-5 | `templates/maintenance/index.html` old queue rows | template | Maintenance work queue with contextual request links | replaced in place; maintenance tests |
+| UX-5 | `templates/maintenance/detail.html` old properties-workspace shell | shell | request section strip + property/unit/tenancy context links | replaced in place; maintenance tests |

@@ -19,6 +19,7 @@
           <h2 id="conversation-title">{{ conversation.subject }}</h2>
           <p>{% for participant in participants %}{{ participant.user.display_name }}{% if not forloop.last %}, {% endif %}{% endfor %} · {{ conversation.lease.unit.label }} · {{ conversation.lease.start_date|date:"M j, Y" }}–{{ conversation.lease.end_date|date:"M j, Y" }}</p>
           <p class="chat-thread-state"><span class="rhp-status" data-conversation-state>{{ conversation.get_state_display }}</span>{% if conversation.frozen_at %} <span class="rhp-status">Read-only</span>{% endif %}</p>
+          {% if not user.is_tenant %}<div class="rhp-action-bar mt-2"><a class="rhp-btn rhp-btn-secondary" href="{% url 'leases:lease-detail' conversation.lease.pk %}">Open tenancy</a><a class="rhp-btn rhp-btn-secondary" href="{% url 'portfolio:property-detail' conversation.lease.unit.property_id %}">Open property</a></div>{% endif %}
         </div>
       </div>
       {% if user.is_manager_or_above %}

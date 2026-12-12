@@ -1,37 +1,61 @@
 {% extends "base.html" %}
-{% block title %}Maintenance · RHP{% endblock %}
+{% load rhp_format %}
+{% block title %}Maintenance — RHP{% endblock %}
 {% block content %}
 <div class="space-y-6">
-  <div class="flex flex-wrap items-center justify-between gap-3"><h1 class="text-2xl font-semibold">Maintenance</h1><div class="flex flex-wrap gap-3">{% if can_create %}<a class="rhp-btn rhp-btn-primary" href="{% url namespace|add:':create' %}">Request maintenance</a>{% endif %}{% if user.is_manager_or_above %}<a class="rhp-btn rhp-btn-secondary" href="{% url 'maintenance:vendors' %}">Vendors</a>{% endif %}</div></div>
-  <p>This portal is not an emergency-dispatch service. For immediate danger, call 911. Contact RHP directly for urgent problems that cannot wait.</p>
-  {% if not user.is_tenant %}<form method="get" data-auto-filters class="rhp-card grid gap-4 p-4 sm:grid-cols-3">
-    <label class="rhp-label">Search requests<input class="rhp-input" type="search" name="q" value="{{ search }}" placeholder="Request, property, or unit"></label>
-    <label class="rhp-label">Status<select class="rhp-input" name="status"><option value="unresolved" {% if selected == 'unresolved' %}selected{% endif %}>Unresolved work</option><option value="all" {% if selected == 'all' %}selected{% endif %}>All requests</option>{% for value,label in statuses %}<option value="{{ value }}" {% if selected == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
-    <label class="rhp-label">Property<select class="rhp-input" name="property"><option value="">All accessible properties</option>{% for property in properties %}<option value="{{ property.pk }}" {% if request.GET.property == property.pk|stringformat:'s' %}selected{% endif %}>{{ property.name }}</option>{% endfor %}</select></label>
-    <label class="rhp-label">Priority<select class="rhp-input" name="priority"><option value="">All priorities</option>{% for value,label in priorities %}<option value="{{ value }}" {% if request.GET.priority == value|stringformat:'s' %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
-    <label class="rhp-label">Assignment<select class="rhp-input" name="assignment"><option value="">All accessible assignments</option><option value="unassigned" {% if request.GET.assignment == 'unassigned' %}selected{% endif %}>Unassigned</option>{% for person in assignees %}<option value="{{ person.pk }}" {% if request.GET.assignment == person.pk|stringformat:'s' %}selected{% endif %}>{{ person.display_name }}</option>{% endfor %}</select></label>
-    <label class="rhp-label">At least this many days old<input class="rhp-input" type="number" name="age" min="0" max="36500" value="{{ request.GET.age }}"></label>
-    <label class="rhp-label">Unresolved follow-up<select class="rhp-input" name="follow_up"><option value="">All</option><option value="yes" {% if request.GET.follow_up == 'yes' %}selected{% endif %}>Needs manager review</option></select></label>
-    <button class="rhp-btn rhp-btn-secondary" type="submit">Apply filters</button><a class="rhp-link" href="{% url namespace|add:':list' %}">Reset filters</a>
-  </form>
-  <p class="text-sm text-ink-muted">Highest priority first, then oldest request.</p>
-  {% else %}<h2 class="text-lg font-semibold">{{ rows|length }} active request{{ rows|length|pluralize }}</h2>{% endif %}
-  <ul class="space-y-3">
-    {% for ticket in rows %}
-      <li class="maintenance-row {% if ticket.status == 'COMPLETED' or ticket.status == 'CLOSED' %}maintenance-complete{% elif ticket.priority >= 3 %}maintenance-high{% elif ticket.priority == 1 %}maintenance-low{% else %}maintenance-normal{% endif %}">
-        <a class="rhp-link text-lg font-semibold" href="{% url namespace|add:':detail' ticket.public_id %}">{{ ticket.title }}</a>
-        <p>{{ ticket.property.name }}{% if ticket.unit %} · Unit {{ ticket.unit.identifier }}{% else %} · Property area{% endif %}</p>
-        <p>{{ ticket.get_status_display }} · {{ ticket.get_priority_display }} priority · Opened {{ ticket.created_at|date:'M j, Y' }}{% if ticket.assigned_to %} · Assigned to {{ ticket.assigned_to.display_name }}{% endif %}</p>
-        {% if ticket.has_follow_up %}<p class="font-semibold text-danger">Unresolved follow-up — needs manager review</p>{% endif %}
-      </li>
-    {% empty %}
-      <li class="rhp-card p-5">{% if user.is_tenant %}No active requests.{% else %}No requests match these filters.
-        <a class="rhp-link" href="{% url namespace|add:':list' %}?status=all">View all accessible requests</a>
-        {% endif %}
-        {% if user.is_manager_or_above %} or <a class="rhp-link" href="{% url namespace|add:':create' %}">request maintenance</a>.{% endif %}
-      </li>
-    {% endfor %}
-  </ul>
-  {% if user.is_tenant %}<details class="workspace-section"><summary class="cursor-pointer font-semibold">Completed history ({{ completed_rows|length }})</summary><ul class="mt-4 space-y-3">{% for ticket in completed_rows %}<li class="maintenance-row maintenance-complete"><a class="rhp-link font-semibold" href="{% url namespace|add:':detail' ticket.public_id %}">{{ ticket.title }}</a><p>{{ ticket.property.name }}{% if ticket.unit %} · {{ ticket.unit.identifier }}{% endif %} · {{ ticket.get_status_display }}</p></li>{% empty %}<li>No completed requests yet.</li>{% endfor %}</ul></details>{% endif %}
+  <header class="rhp-page-head">
+    <div>
+      <p class="rhp-eyebrow">Operations</p>
+      <h1>Maintenance</h1>
+      <p class="rhp-page-sub">Requests, work orders and tenant follow-ups.</p>
+    </div>
+    <div class="rhp-action-bar">
+      {% if can_create %}<a class="rhp-btn rhp-btn-primary" href="{% url namespace|add:':create' %}">Request maintenance</a>{% endif %}
+      {% if user.is_manager_or_above %}<a class="rhp-btn rhp-btn-secondary" href="{% url 'maintenance:vendors' %}">Vendors</a>{% endif %}
+    </div>
+  </header>
+  <p class="rhp-alert">This portal is not an emergency-dispatch service. For immediate danger, call 911. Contact RHP directly for urgent problems that cannot wait.</p>
+
+  {% if user.is_tenant %}
+    <h2 class="text-sm font-semibold">{{ rows|length }} active request{{ rows|length|pluralize }}</h2>
+  {% else %}
+    <form method="get" data-auto-filters class="rhp-card grid gap-4 p-4 sm:grid-cols-3">
+      <label class="rhp-label">Search requests<input class="rhp-field" type="search" name="q" value="{{ search }}" placeholder="Request, property, or unit"></label>
+      <label class="rhp-label">Status<select class="rhp-field" name="status"><option value="unresolved" {% if selected == 'unresolved' %}selected{% endif %}>Unresolved work</option><option value="all" {% if selected == 'all' %}selected{% endif %}>All requests</option>{% for value,label in statuses %}<option value="{{ value }}" {% if selected == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+      <label class="rhp-label">Property<select class="rhp-field" name="property"><option value="">All accessible properties</option>{% for property in properties %}<option value="{{ property.pk }}" {% if request.GET.property == property.pk|stringformat:'s' %}selected{% endif %}>{{ property.name }}</option>{% endfor %}</select></label>
+      <label class="rhp-label">Priority<select class="rhp-field" name="priority"><option value="">All priorities</option>{% for value,label in priorities %}<option value="{{ value }}" {% if request.GET.priority == value|stringformat:'s' %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+      <label class="rhp-label">Assignment<select class="rhp-field" name="assignment"><option value="">All accessible assignments</option><option value="unassigned" {% if request.GET.assignment == 'unassigned' %}selected{% endif %}>Unassigned</option>{% for person in assignees %}<option value="{{ person.pk }}" {% if request.GET.assignment == person.pk|stringformat:'s' %}selected{% endif %}>{{ person.display_name }}</option>{% endfor %}</select></label>
+      <label class="rhp-label">At least this many days old<input class="rhp-field" type="number" name="age" min="0" max="36500" value="{{ request.GET.age }}"></label>
+      <label class="rhp-label">Unresolved follow-up<select class="rhp-field" name="follow_up"><option value="">All</option><option value="yes" {% if request.GET.follow_up == 'yes' %}selected{% endif %}>Needs manager review</option></select></label>
+      <div class="rhp-action-bar"><button class="rhp-btn rhp-btn-secondary" type="submit">Apply filters</button><a class="rhp-btn rhp-btn-secondary" href="{% url namespace|add:':list' %}">Reset filters</a></div>
+    </form>
+  {% endif %}
+
+  <section class="rhp-card">
+    <div class="flex flex-wrap items-baseline justify-between gap-2"><h2 class="text-sm font-semibold">Work queue</h2><span class="text-xs text-ink-muted">Highest priority first, then oldest request.</span></div>
+    <div class="mt-3 divide-y divide-surface-muted">
+      {% for ticket in rows %}
+        <a class="rhp-rowline -mx-4 px-4" href="{% url namespace|add:':detail' ticket.public_id %}">
+          <span class="rhp-rowline-main">
+            <strong>{{ ticket.title }}</strong>
+            <p>{{ ticket.property.name }}{% if ticket.unit %} · {{ ticket.unit.identifier }}{% endif %} · {{ ticket.get_status_display }} · {{ ticket.get_priority_display }} priority{% if ticket.assigned_to %} · {{ ticket.assigned_to.display_name }}{% endif %}</p>
+            {% if ticket.has_follow_up %}<p class="text-danger font-medium">Unresolved follow-up — needs manager review</p>{% endif %}
+          </span>
+          <span class="rhp-rowline-end"><span class="rhp-badge {% if ticket.priority >= 3 %}rhp-badge-danger{% elif ticket.status == 'COMPLETED' or ticket.status == 'CLOSED' %}rhp-badge-good{% endif %}">{{ ticket.get_status_display }}</span><span class="rhp-rowline-arrow" aria-hidden="true">›</span></span>
+        </a>
+      {% empty %}
+        <p class="py-4 text-sm text-ink-muted">{% if user.is_tenant %}No active requests.{% else %}No requests match these filters. <a class="rhp-link" href="{% url namespace|add:':list' %}?status=all">View all accessible requests</a>.{% endif %}</p>
+      {% endfor %}
+    </div>
+  </section>
+
+  {% if user.is_tenant %}
+    <details class="rhp-card">
+      <summary class="cursor-pointer text-sm font-semibold">Completed history ({{ completed_rows|length }})</summary>
+      <div class="mt-3 divide-y divide-surface-muted">
+        {% for ticket in completed_rows %}<a class="rhp-rowline -mx-4 px-4" href="{% url namespace|add:':detail' ticket.public_id %}"><span class="rhp-rowline-main"><strong>{{ ticket.title }}</strong><p>{{ ticket.property.name }}{% if ticket.unit %} · {{ ticket.unit.identifier }}{% endif %} · {{ ticket.get_status_display }}</p></span></a>{% empty %}<p class="py-3 text-sm text-ink-muted">No completed requests yet.</p>{% endfor %}
+      </div>
+    </details>
+  {% endif %}
 </div>
 {% endblock %}
