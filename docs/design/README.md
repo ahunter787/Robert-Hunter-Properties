@@ -49,3 +49,5 @@ study, and it changes nothing in the screens reviewed here.
 - [Records belong in context](records-in-context.md) — the property/tenancy context rule and PR evidence
 - [UX retirement ledger](ux-retirement-ledger.md) — what each UX PR replaces
 - [UX PR checklist](ux-pr-checklist.md) — workflow, context and retirement gates
+- [Staff workspace simplification](staff-workspace-simplification.md) — role study and one-shell proposal
+- [Role capability matrix](../security/role-capability-matrix.md) — manager/admin/owner comparison

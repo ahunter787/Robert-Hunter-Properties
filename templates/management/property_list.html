@@ -1,49 +1,8 @@
-{% extends "base.html" %}
-{% load rhp_format %}
-{% block title %}Portfolio — RHP{% endblock %}
-{% block content %}
-<div class="space-y-6">
-  <header class="rhp-page-head">
-    <div>
-      <p class="rhp-eyebrow">Portfolio</p>
-      <h1>Portfolio</h1>
-      <p class="rhp-page-sub">Every building, its tenancies and the work in it.</p>
-    </div>
-    <a href="{% url 'portfolio:property-create' %}" class="rhp-btn rhp-btn-primary">Add property</a>
-  </header>
-
-  <div class="rhp-metric-grid">
-    <div class="rhp-metric"><span class="rhp-metric-label">Buildings</span><strong>{{ portfolio_totals.properties }}</strong><small>In service and out of service.</small></div>
-    <div class="rhp-metric"><span class="rhp-metric-label">In-service units</span><strong>{{ portfolio_totals.units }}</strong><small>{{ portfolio_totals.occupied }} occupied.</small></div>
-    <div class="rhp-metric"><span class="rhp-metric-label">Past-due rent</span><strong class="money-owed">{{ portfolio_totals.past_due|money }}</strong><small>Across the portfolio.</small></div>
-    <div class="rhp-metric"><span class="rhp-metric-label">Open work</span><strong>{{ portfolio_open_work|default:0 }}</strong><small>Unresolved maintenance requests.</small></div>
-  </div>
-
-  <form class="rhp-card flex flex-wrap items-end gap-3" method="get">
-    <label class="min-w-56 grow"><span class="rhp-label">Search</span><input class="rhp-field" type="search" name="q" value="{{ search }}" placeholder="Name, street, city, or ZIP"></label>
-    <label><span class="rhp-label">Status</span><select class="rhp-field" name="status"><option value="">All</option><option value="active" {% if status == 'active' %}selected{% endif %}>In service</option><option value="inactive" {% if status == 'inactive' %}selected{% endif %}>Out of service</option></select></label>
-    <button class="rhp-btn rhp-btn-secondary">Filter</button>
-  </form>
-
-  <section class="rhp-card overflow-x-auto">
-    <table class="rhp-table">
-      <thead><tr><th>Property</th><th>Occupancy</th><th class="text-right">Past due</th><th class="text-right">Open work</th><th>Status</th><th></th></tr></thead>
-      <tbody>
-        {% for property in properties %}
-          <tr>
-            <td><a class="rhp-link font-semibold" href="{% url 'portfolio:property-detail' property.pk %}">{{ property.name }}</a><span class="block text-xs text-ink-muted">{{ property.address_line }} · {{ property.get_property_type_display }}</span></td>
-            <td>{{ property.workspace_occupied }}/{{ property.unit_active }} <span class="text-ink-muted">units</span></td>
-            <td class="text-right {% if property.past_due %}money-owed{% endif %}">{{ property.past_due|money }}</td>
-            <td class="text-right">{{ property.open_requests }}</td>
-            <td>{% if property.is_active %}<span class="rhp-badge rhp-badge-good">In service</span>{% else %}<span class="rhp-badge">Out of service</span>{% endif %}</td>
-            <td class="text-right"><a class="rhp-link" href="{% url 'portfolio:property-detail' property.pk %}">Open property →</a></td>
-          </tr>
-        {% empty %}
-          <tr><td colspan="6" class="text-ink-muted">No properties match that filter. <a class="rhp-link" href="{% url 'portfolio:property-create' %}">Add a property</a>.</td></tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </section>
-  {% include "components/pagination.html" with page_obj=properties %}
-</div>
+{% extends "management/properties_workspace.html" %}
+{% block title %}Properties — RHP{% endblock %}
+{% block workspace_content %}
+<header class="workspace-page-heading"><h1>Properties</h1><a href="{% url 'portfolio:property-create' %}" class="rhp-btn rhp-btn-primary">New property</a></header>
+<form class="workspace-filters" method="get"><label>Search<input class="rhp-field" type="search" name="q" value="{{ search }}" placeholder="Name, street, city, or ZIP"></label><label>Status<select class="rhp-field" name="status"><option value="">All</option><option value="active" {% if status == 'active' %}selected{% endif %}>In service</option><option value="inactive" {% if status == 'inactive' %}selected{% endif %}>Out of service</option></select></label><button class="rhp-btn rhp-btn-secondary">Filter</button></form>
+<section class="workspace-section"><h2>Portfolio overview</h2><div class="portfolio-grid">{% for p in workspace_properties %}<a href="{{ p.workspace_url }}" class="workspace-row portfolio-row"><div><strong>{{ p.name }}</strong><p>{{ p.address_line }}</p></div><span>{{ p.unit_active }} in service / {{ p.unit_total }} total</span><span>{% if p.is_active %}In service{% else %}Out of service{% endif %}</span></a>{% empty %}<p>No properties match that filter. <a href="{% url 'portfolio:property-create' %}">Add a property</a>.</p>{% endfor %}</div></section>
+{% include "management/workspace_pagination.html" %}
 {% endblock %}

@@ -1,98 +1,16 @@
-{% extends "base.html" %}
+{% extends "management/properties_workspace.html" %}
 {% load rhp_format %}
 {% block title %}{{ property.name }} — RHP{% endblock %}
-{% block content %}
-<div class="properties-content space-y-6">
-  {% if property.banner_url %}<img class="h-44 w-full rounded-card object-cover" src="{{ property.banner_url }}" alt="{{ property.name }}">{% endif %}
-  <header class="rhp-page-head">
-    <div>
-      <p class="rhp-eyebrow"><a class="rhp-link" href="{% url 'portfolio:property-list' %}">Portfolio</a> / {{ property.get_property_type_display }}</p>
-      <h1>{{ property.name }}</h1>
-      <p class="rhp-page-sub">{{ property.address_line }} · {{ property.get_property_type_display }} · {% if property.is_active %}In service{% else %}Out of service{% endif %}</p>
-    </div>
-    <div class="rhp-action-bar">
-      <a class="rhp-btn rhp-btn-secondary" href="{% url 'portfolio:unit-create' %}?property={{ property.pk }}">Add unit</a>
-      <a class="rhp-btn rhp-btn-primary" href="{% url 'portfolio:property-update' property.pk %}">Edit property</a>
-    </div>
-  </header>
-
-  <div class="rhp-metric-grid">
-    <div class="rhp-metric"><span class="rhp-metric-label">Occupancy</span><strong>{{ occupancy|length }}/{{ unit_active }}</strong><small>Occupied in-service units.</small></div>
-    <div class="rhp-metric"><span class="rhp-metric-label">Tenancies</span><strong>{{ property_tenancies|length }}</strong><small>Active, upcoming and historical.</small></div>
-    <div class="rhp-metric"><span class="rhp-metric-label">Past due</span><strong class="{% if property_past_due %}money-owed{% endif %}">{{ property_past_due|money }}</strong><small>Across this property’s tenancies.</small></div>
-    <div class="rhp-metric"><span class="rhp-metric-label">Open work</span><strong>{{ maintenance.count|default:0 }}</strong><small>Maintenance requests to resolve.</small></div>
-  </div>
-  <p class="rhp-help"><strong>Square feet:</strong> {{ total_square_feet|default_if_none:"Not recorded" }} total <span class="sr-only">Total square feet</span></p>
-
-  <section class="rhp-card">
-    <div class="flex flex-wrap items-baseline justify-between gap-2"><h2 class="text-sm font-semibold">Units</h2><a class="rhp-link" href="{% url 'portfolio:unit-create' %}?property={{ property.pk }}">Add unit</a></div>
-    <div class="mt-3 divide-y divide-surface-muted">
-      {% for unit in units %}
-        <a class="rhp-rowline -mx-4 px-4" href="{% url 'portfolio:unit-detail' unit.pk %}">
-          <span class="rhp-rowline-main"><strong>{{ unit.identifier }}</strong><p>{{ property.get_property_type_display }} · {% if unit.square_feet %}{{ unit.square_feet }} sq ft{% else %}Size not recorded{% endif %} · {% if unit.current_lease %}{{ unit.current_lease.tenant_names|default:"No tenants yet" }} · {{ unit.current_lease.current_base_rent|money }} / month{% elif unit.upcoming_lease %}Upcoming {{ unit.upcoming_lease.start_date|date:"M j, Y" }}{% else %}Vacant{% endif %}</p></span>
-          <span class="rhp-rowline-end"><span class="rhp-badge {% if unit.current_lease %}rhp-badge-good{% endif %}">{% if not unit.is_active %}Out of service{% elif unit.current_lease %}Occupied{% else %}Vacant{% endif %}</span><span class="rhp-rowline-arrow" aria-hidden="true">›</span></span>
-        </a>
-      {% empty %}<p class="py-4 text-sm text-ink-muted">No units yet. Add the first unit to start a tenancy.</p>{% endfor %}
-    </div>
-  </section>
-
-  <section class="rhp-card">
-    <div class="flex flex-wrap items-baseline justify-between gap-2"><h2 class="text-sm font-semibold">Occupants and active leases</h2><a class="rhp-link" href="{% url 'leases:lease-create' %}">Create lease</a></div>
-    <div class="mt-3 divide-y divide-surface-muted">
-      {% for lease in property_tenancies %}
-        <a class="rhp-rowline -mx-4 px-4" href="{% url 'leases:lease-detail' lease.pk %}">
-          <span class="rhp-rowline-main"><strong>{{ lease.unit.identifier }} · {{ lease.tenant_names|default:"No tenants yet" }}</strong><p>{{ lease.start_date|date:"M j, Y" }}–{{ lease.end_date|date:"M j, Y" }} · {{ lease.current_base_rent|money }} / month{% if lease.uses_nnn and lease.current_nnn %} + {{ lease.current_nnn|money }} NNN{% endif %}</p></span>
-          <span class="rhp-rowline-end"><span class="rhp-badge {% if lease.status == 'ACTIVE' %}rhp-badge-good{% elif lease.status == 'FUTURE' %}rhp-badge-info{% endif %}">{{ lease.get_status_display }}</span><span class="rhp-link">Open lease</span><span class="rhp-rowline-arrow" aria-hidden="true">›</span></span>
-        </a>
-      {% empty %}<p class="py-4 text-sm text-ink-muted">No active leases at this property.</p>{% endfor %}
-    </div>
-  </section>
-
-  <div class="grid gap-4 lg:grid-cols-2">
-    <section class="rhp-card">
-      <div class="flex flex-wrap items-baseline justify-between gap-2"><h2 class="text-sm font-semibold">Expense recoveries</h2><div class="rhp-action-bar"><a class="rhp-btn rhp-btn-secondary" href="{% url 'responsibilities:responsibility-create' property.pk %}">Add expense recovery</a>{% for row in responsibilities %}{% if forloop.first %}<a class="rhp-btn rhp-btn-secondary" href="{% url 'responsibilities:cycle-stage' row.responsibility.pk %}">Enter bill</a>{% endif %}{% endfor %}</div></div>
-      {% if property.cam_rate %}<p class="mt-2 text-sm">CAM {{ property.cam_rate|money }} a square foot{% if total_square_feet %} · {{ total_square_feet }} sq ft recorded{% endif %}</p>{% endif %}
-      {% for row in responsibilities %}
-        <div class="mt-3 border-t border-surface-muted pt-3 text-sm">
-          <strong>{{ row.responsibility.label }}</strong>
-          {% if not row.responsibility.is_active %}<span class="rhp-badge">Stopped</span>{% endif %}
-          <p class="text-ink-muted">{{ row.responsibility.get_category_display }} · every {{ row.responsibility.cycle_months }} months{% if row.responsibility.note %} · {{ row.responsibility.note }}{% endif %}</p>
-          {% with cycle=row.current_cycle|default:row.next_cycle %}
-            {% if cycle %}
-              <p>{% if row.current_cycle %}Current{% else %}Upcoming{% endif %} billing period · {{ cycle.starts_on|date:"M j, Y" }} – {{ cycle.ends_on|date:"M j, Y" }}</p>
-              <p>{{ cycle.total_amount|money }} · {{ cycle.monthly_total|money }} a month to divide</p>
-            {% else %}<p>No billing period has been scheduled.</p>{% endif %}
-          {% endwith %}
-          {% for share in row.shares %}<p>{{ share.unit.identifier }} · {{ share.monthly_amount|money }} monthly{% if share.share_of_property != None %} · {{ share.share_of_property }}% of property size{% endif %}{% if not share.has_lease %} · Funded by RHP{% endif %}</p>{% endfor %}
-          {% if row.landlord_monthly %}<p>RHP share: {{ row.landlord_monthly|money }} a month of this bill is not carried by a unit.</p>{% endif %}
-        </div>
-      {% empty %}<p class="mt-3 text-sm text-ink-muted">No expense recoveries on this property.</p>{% endfor %}
-    </section>
-    <section class="rhp-card">
-      <div class="flex flex-wrap items-baseline justify-between gap-2"><h2 class="text-sm font-semibold">Maintenance</h2><a class="rhp-link" href="{% url 'maintenance:list' %}?property={{ property.pk }}">Open queue</a></div>
-      <div class="mt-2">{% include "maintenance/summary.html" %}</div>
-    </section>
-  </div>
-
-  <section class="rhp-card">
-    <div class="flex flex-wrap items-baseline justify-between gap-2"><h2 class="text-sm font-semibold">Documents</h2><a class="rhp-link" href="{% url 'documents:list' %}?property={{ property.pk }}">All property documents</a></div>
-    <div class="mt-3 divide-y divide-surface-muted">
-      {% for document in property_documents %}
-        <a class="rhp-rowline -mx-4 px-4" href="{% url 'documents:download' document.pk %}"><span class="rhp-rowline-main"><strong>{{ document.title }}</strong><p>{{ document.get_category_display }}{% if document.document_date %} · {{ document.document_date|date:"M j, Y" }}{% endif %}</p></span><span class="rhp-rowline-arrow" aria-hidden="true">↓</span></a>
-      {% empty %}<p class="py-4 text-sm text-ink-muted">No property documents yet.</p>{% endfor %}
-    </div>
-  </section>
-
-  <section class="rhp-card">
-    <div class="flex flex-wrap items-baseline justify-between gap-2"><h2 class="text-sm font-semibold">Location</h2>{% if map_external_url %}<a class="rhp-link" href="{{ map_external_url }}" target="_blank" rel="noopener">Open in Google Maps</a>{% endif %}</div>
-    {% if map_embed_url %}<iframe src="{{ map_embed_url }}" title="Map of {{ property.address_line }}" class="location-map mt-3" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>{% else %}<p class="mt-3 text-sm text-ink-muted">No map pin yet. Add one from Edit property.</p>{% endif %}
-  </section>
-
-  {% if user.is_admin_or_above %}
-    <section class="rhp-card border-dashed">
-      <div class="flex flex-wrap items-baseline justify-between gap-2"><h2 class="text-sm font-semibold">Ownership</h2><span class="rhp-badge rhp-badge-info">Admin only</span></div>
-      <p class="mt-2 text-sm text-ink-muted">Ownership records are not yet recorded. E19-A will add the owning party and history here.</p>
-    </section>
-  {% endif %}
-</div>
+{% block workspace_content %}
+{% if workspace_section == 'overview' or workspace_section == 'details' %}
+<div class="record-actions"><a class="rhp-btn rhp-btn-secondary" href="{% url 'portfolio:property-update' property.pk %}">Edit property</a><a class="rhp-btn rhp-btn-primary" href="{% url 'portfolio:unit-create' %}?property={{ property.pk }}">Add unit</a><form method="post" action="{% url 'portfolio:property-toggle-active' property.pk %}">{% csrf_token %}<button class="rhp-btn rhp-btn-secondary">{% if property.is_active %}Take out of service{% else %}Return to service{% endif %}</button></form>{% if user.is_admin_or_above %}<a class="rhp-btn rhp-btn-danger" href="{% url 'portfolio:property-delete' property.pk %}">Delete property</a>{% endif %}</div>
+{% if workspace_section == 'overview' %}
+<section class="workspace-section"><h2>Property overview</h2><div class="workspace-metrics"><div><strong>{{ unit_total }}</strong><span>Units</span></div><div><strong>{{ occupancy|length }}</strong><span>Occupied</span></div><div><strong>{{ maintenance.count }}</strong><span>Active maintenance requests</span></div></div><p>{{ property.get_property_type_display }} · {% if property.is_active %}In service{% else %}Out of service{% endif %}</p>{% if total_square_feet %}<p>Total square feet: {{ total_square_feet }} sq ft</p>{% endif %}</section>
+<section class="workspace-section"><h2>Occupants and active leases</h2>{% for row in occupancy %}<div class="workspace-row workspace-row-grid"><div><a href="{% url 'portfolio:unit-detail' row.unit.pk %}"><strong>{{ row.unit.identifier }}</strong></a><p>{{ row.lease.tenant_names }}</p></div><span>{{ row.lease.current_base_rent|money }} / month</span><a href="{% url 'leases:lease-detail' row.lease.pk %}">Open lease</a></div>{% empty %}<p>No active leases at this property.</p>{% endfor %}</section>
+<section class="workspace-section"><h2>Units</h2>{% for row in units %}<a class="workspace-row workspace-row-grid" href="{% url 'portfolio:unit-detail' row.pk %}"><strong>{{ row.identifier }}</strong><span>{% if not row.is_active %}Out of service{% elif row.current_lease %}Occupied{% elif row.upcoming_lease %}Upcoming {{ row.upcoming_lease.start_date|date:"M j, Y" }}{% else %}Vacant{% endif %}</span><span>Square feet: {{ row.square_feet|default_if_none:'Not recorded' }}</span></a>{% empty %}<p>No units yet. Add the first unit so leases can be attached to it.</p>{% endfor %}</section>
+{% else %}
+<section class="workspace-section"><h2>Property details</h2><dl class="workspace-facts"><div><dt>Address</dt><dd>{{ property.address_line }}</dd></div><div><dt>Property type</dt><dd>{{ property.get_property_type_display }}</dd></div><div><dt>Total square feet</dt><dd>{{ total_square_feet|default_if_none:'Not recorded' }}</dd></div><div><dt>Units</dt><dd>{{ unit_active }} in service / {{ unit_total }} total</dd></div>{% if property.cam_rate %}<div><dt>CAM per square foot</dt><dd>{{ property.cam_rate|money }}</dd></div>{% endif %}</dl>{% if property.notes %}<h3>Staff notes</h3><p>{{ property.notes|linebreaksbr }}</p>{% endif %}</section>
+<section class="workspace-section"><div class="section-heading"><h2>Location</h2>{% if map_external_url %}<a href="{{ map_external_url }}" target="_blank" rel="noopener">Open in Google Maps</a>{% endif %}</div>{% if map_embed_url %}<iframe src="{{ map_embed_url }}" title="Map of {{ property.address_line }}" class="location-map" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe><p class="rhp-help">The pin is {{ property.latitude }}, {{ property.longitude }}.</p>{% else %}<p>No map pin yet. Add one from Edit property.</p>{% endif %}</section>
+{% endif %}
+{% else %}{% include "management/location_section.html" %}{% endif %}
 {% endblock %}

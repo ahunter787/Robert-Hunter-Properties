@@ -1,6 +1,6 @@
 # UX review — December 2026
 
-**Status:** Implemented for E21-A and E22; owner walkthrough remains the release gate
+**Status:** Implemented for E21-A, Money, Maintenance, Tenant and Reports; the Properties/Units workspace was rolled back at the owner's request. Owner walkthrough remains the release gate
 **Sources:** the Outline *Design* collection (UX, UX decisions and discussion, Workspaces and navigation,
 Move-out and expense recovery pilots, Finance, banking and access, Phase 11 design inputs and AutoPay, the
 workflow pilot report, and the sample screens), plus the shared [workflow study](https://chatgpt.com/share/6b1d1c85-ed7c-83e9-8d84-887bafbd027b)

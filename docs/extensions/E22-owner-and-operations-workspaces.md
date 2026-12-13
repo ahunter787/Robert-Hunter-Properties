@@ -75,6 +75,6 @@ The staff workspace is stored in the session ([ADR-043](../decisions/ADR-043-sti
 Recoveries hub with portfolio/property scope plus Vendor bills and AP aging. Maintenance is a work queue
 whose request record carries property/unit/tenancy links; the Inbox conversation carries the same links.
 Old money and maintenance shells were retired. The tenant lease now carries shared documents, insurance
-state and the history/messages entry points. Reports is one shared hub with scoped search and download;
+state and the history/messages entry points. The Properties/Units workspace was rolled back at the owner's request; the old property/unit screens are restored. Reports is one shared hub with scoped search and download;
 site administration remains a separate authorized utility. Visual review at 1440 and 500 widths is in `docs/design/artifacts/ux-2026-12/`; owner walkthrough
 remains.

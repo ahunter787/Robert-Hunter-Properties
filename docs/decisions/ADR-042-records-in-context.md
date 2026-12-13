@@ -30,3 +30,11 @@ Staff should not leave a tenancy, open a global module, select the tenant again,
 - Tests must prove contextual access and global-list equivalence; a new page without a record context is
   not complete.
 - Global modules are not removed merely for being global; they are retained as cross-property views.
+
+
+## Implementation note — 2026-12-12
+
+The owner asked for the old **Properties/Units** screens to be restored. That portion of the property/unit
+workspace proposal is rolled back: the old `properties_workspace`, property navigator, property/unit lists
+and detail pages are back. The tenancy context (documents, insurance, history) and the rule itself remain.
+The rollback is recorded in the [retirement ledger](../design/ux-retirement-ledger.md).

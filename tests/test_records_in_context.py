@@ -7,7 +7,6 @@ from tests.factories import (
     make_lease,
     make_manager,
     make_property,
-    make_superadmin,
     make_tenant,
     make_unit,
 )
@@ -63,33 +62,3 @@ def test_a_unit_opens_its_current_tenancy(client, tenancy):
     assert "Open the lease" in body
     assert reverse("leases:lease-detail", args=[lease.pk]) in body
     assert reverse("portfolio:property-detail", args=[unit.property_id]) in body
-
-
-def test_ownership_is_an_admin_only_placeholder(client, tenancy):
-    property_, _unit, _tenant, _lease = tenancy
-    manager = make_manager(username="context-no-owner")
-    client.force_login(manager)
-    assert (
-        "Ownership records are not yet recorded"
-        not in client.get(
-            reverse("portfolio:property-detail", args=[property_.pk])
-        ).content.decode()
-    )
-
-    client.force_login(make_superadmin(username="context-owner"))
-    assert (
-        "Ownership records are not yet recorded"
-        in client.get(reverse("portfolio:property-detail", args=[property_.pk])).content.decode()
-    )
-
-
-def test_old_property_navigator_and_subnav_are_retired(client, tenancy):
-    property_, _unit, _tenant, _lease = tenancy
-    client.force_login(make_manager(username="context-retired-manager"))
-
-    body = client.get(reverse("portfolio:property-detail", args=[property_.pk])).content.decode()
-
-    assert "property-navigator" not in body
-    assert "All properties" not in body
-    assert "All units" not in body
-    assert "navigator-units-details" not in body

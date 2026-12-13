@@ -118,6 +118,6 @@ def test_a_property_panel_does_not_leak_another_propertys_tenants(signed_in):
 
     # The manager's portfolio navigator legitimately includes other property names.
     # The selected record's content must still be scoped to this property.
-    record = body.split('id="main"', 1)[1]
+    record = body.split('class="properties-content"', 1)[1]
     assert "Mine" in record
     assert "Theirs" not in record

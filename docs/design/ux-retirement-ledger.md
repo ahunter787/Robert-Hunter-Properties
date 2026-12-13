@@ -28,3 +28,18 @@ CSS/JS rule, test or navigation item. Retained legacy code needs an explicit rea
 | UX-7 | `templates/reports/index.html` old card/max-width shell | template | Reports hub with shared search and scoped groups | replaced in place; report tests |
 | UX-7 | `templates/reports/search.html` old search page | template | contextual search results | replaced in place; search tests |
 | UX-7 | `templates/reports/report.html` old header shell | template | report page with shared toolbar/download | replaced in place; report tests |
+
+## 2026-12-12 rollback — Properties and Units
+
+The owner requested the **old Properties/Units screens** back. The following were restored from the
+pre-UX-workflow commit and are no longer retired:
+
+- `templates/management/properties_workspace.html`
+- `templates/management/property_navigator.html`
+- `templates/management/workspace_pagination.html`
+- the old `property_list.html`, `property_detail.html`, `unit_list.html` and `unit_detail.html`
+
+The UX-2 rows above are retained as project history; they no longer describe the current tree. Money,
+Maintenance/Inbox, Tenant portal, Reports/Search, records-in-context tenancy sections and the sticky
+workspace remain in place. The old property/unit screens are intentionally outside the current UX
+redesign.

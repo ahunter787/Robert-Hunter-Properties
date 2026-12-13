@@ -7,9 +7,6 @@ LEDGER = Path("docs/design/ux-retirement-ledger.md")
 DELETED_TEMPLATES = (
     "templates/dashboard/home.html",
     "templates/dashboard/_attention.html",
-    "templates/management/properties_workspace.html",
-    "templates/management/property_navigator.html",
-    "templates/management/workspace_pagination.html",
 )
 
 
