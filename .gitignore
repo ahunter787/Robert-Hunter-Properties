@@ -56,3 +56,6 @@ ecosystem/
 
 # Local browser/QA scratch space; never commit profile or screenshots from it.
 .e18/
+
+# Local database/media backups from environment resets; never commit.
+backups/

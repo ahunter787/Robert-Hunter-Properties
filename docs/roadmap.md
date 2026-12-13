@@ -322,3 +322,11 @@ HTTPS, secret management, database and media backups with a tested restore, audi
 brute-force mitigation, email configuration, monitoring, error reporting, file-upload restrictions,
 log retention, privacy review, and disaster-recovery documentation — plus the security test battery
 (tenant isolation, authorization bypass, document and attachment access, id enumeration, sessions).
+
+## Owner-requested backlog (not scheduled)
+
+- **Move-in condition report and damage checklist** — requested 2026-12-13. Support a per-unit move-in
+  checklist with room/area condition, notes and photos, tenant acknowledgment, and a move-out comparison
+  that can feed a damage report or deposit/charge review. This is a future addition; it does not change
+  the current lease, NNN or recovery behavior.
+
