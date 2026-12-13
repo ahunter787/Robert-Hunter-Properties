@@ -1,6 +1,6 @@
 # E22 — Owner and Operations workspaces
 
-**Status:** Building — Business overview, Today, sticky workspace navigation and tenant phone-first implemented; Portfolio → Property → Unit → Tenancy workflows carry records in context; owner review remains
+**Status:** Building, superseded in part — the owner/operations split is replaced by [E23](E23-business-operations-and-nnn.md)/[ADR-044](../decisions/ADR-044-shared-team-and-purpose-workspaces.md). The tenant, tenancy, reporting and shared records work remains.
 **Kind:** Presentation — distinct starting points on one account and permission model
 **Register:** `docs/extensions.md` §17
 **Related:** [UX review — December 2026](../design/ux-december-2026.md) · [E21](E21-workflow-pilots-and-return-path.md) · [E19](E19-ownership-records-and-financial-visibility.md) · [E11](../design/implementation.md) · [E9](../decisions/ADR-021-plain-language-interface.md)

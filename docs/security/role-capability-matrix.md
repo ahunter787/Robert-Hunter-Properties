@@ -1,6 +1,6 @@
 # Role capability matrix
 
-**Status:** Phase 1 study, 2026-12-12
+**Status:** Historical study — superseded for the Robert/Austin pair by [ADR-044](../decisions/ADR-044-shared-team-and-purpose-workspaces.md) (one team, owner flag only; tenant/staff scopes unchanged)
 **Scope:** management portal (`/manage/`), Django site administration and tenant portal
 **Method:** static audit of URL patterns, view classes and mixins, service-level checks and template
 branches, plus read-only GET probes for a manager, a temporary admin and the superadmin. No records were

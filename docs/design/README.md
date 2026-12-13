@@ -51,3 +51,4 @@ study, and it changes nothing in the screens reviewed here.
 - [UX PR checklist](ux-pr-checklist.md) — workflow, context and retirement gates
 - [Staff workspace simplification](staff-workspace-simplification.md) — role study and one-shell proposal
 - [Role capability matrix](../security/role-capability-matrix.md) — manager/admin/owner comparison
+- [Business Operations and NNN](business-operations-nnn.md) — one team, green/blue purposes and the NNN model

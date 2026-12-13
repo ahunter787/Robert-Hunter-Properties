@@ -1,6 +1,6 @@
 # ADR-041 — Owner and Operations workspaces
 
-**Status:** Accepted · 2026-12-12
+**Status:** Superseded in part by [ADR-044](ADR-044-shared-team-and-purpose-workspaces.md) · 2026-12-12
 **Related:** [UX review](../design/ux-december-2026.md) · [E21](../extensions/E21-workflow-pilots-and-return-path.md) · [E22](../extensions/E22-owner-and-operations-workspaces.md) · [E19](../extensions/E19-ownership-records-and-financial-visibility.md) · [ADR-040](ADR-040-move-out-workspace.md)
 
 ## Context

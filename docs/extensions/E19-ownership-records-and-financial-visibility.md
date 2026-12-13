@@ -1,6 +1,6 @@
 # E19 — Ownership records and financial visibility
 
-**Status:** Building — Q7 answered 2026-12-12 and the finance boundary implemented; E19-A ownership records still to build (Q3 provisional)
+**Status:** Building — Q7 answered 2026-12-12 and the finance boundary implemented; E19-A ownership records still to build. **Superseded in part by [E23](E23-business-operations-and-nnn.md)/[ADR-044](../decisions/ADR-044-shared-team-and-purpose-workspaces.md):** Robert and Austin now share staff capabilities and Business records; the owner/manager privacy split no longer applies between them.
 **Kind:** Core-semantic — ownership becomes data, and a financial confidentiality boundary is enforced
 **Register:** `docs/extensions.md` §14
 **Study:** [Owner vs. Manager — industry standards](https://chatgpt.com/share/6b109271-ae80-83e9-acf1-84408736b68e) — six platforms (Innago, Buildium, AppFolio, Yardi Breeze, DoorLoop, Rentec Direct) plus OWASP authorization guidance

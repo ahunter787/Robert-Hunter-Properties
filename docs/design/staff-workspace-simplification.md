@@ -1,7 +1,6 @@
 # Staff workspace simplification
 
-**Status:** Phase 1 proposal for review; no application code changed. The current tree restored the old
-Properties/Units screens at the owner's request; the one-shell proposal below remains a future decision.
+**Status:** Confirmed in direction by [ADR-044](../decisions/ADR-044-shared-team-and-purpose-workspaces.md); the current tree restored the old Properties/Units screens at the owner's request. The one-team direction is accepted; implementation details move to E23.
 **Evidence:** [Role capability matrix](../security/role-capability-matrix.md)
 
 ## The problem

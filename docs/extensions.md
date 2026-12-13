@@ -44,7 +44,8 @@ parser accepts the longer form.
 | **E19** | **Ownership records and financial visibility** — ownership as data (a party that needs no login) and a server-side boundary between operating and ownership finances, with no sixth role | Core-semantic | **Building** — Q7 answered 2026-12-12: managers get operating records/reports/CSVs; journals, company statements, bank statements and reconciliation are Admin+; finance boundary implemented. E19-A ownership records still to build; Q3 provisional. [E19 record](extensions/E19-ownership-records-and-financial-visibility.md) |
 | **E20** | **Accounting home refocus** — one Reports destination, one accounting workspace whose sections switch in place, plain labels instead of kernel identifiers, and a working audited action behind the AR check | Presentation | **In main** — one Reports hub, six-section accounting workspace with Tools, operator-first Overview, net trial balance in Reports, classified pending events and posting safeguards, Admin-only tools; industry review amendments merged 2026-12-11. [record](extensions/E20-accounting-home.md) · [ADR-039](decisions/ADR-039-accounting-workspace-and-reports.md) |
 | **E21** | **Workflow pilots and the return-path standard** — prove move-out and commercial expense recovery end to end, map every route/action, and retire confirmed duplication before any workspace redesign | Presentation and verification | **Building** — E21-A implemented (route map, origin returns, evidence draft, retained-deposit eligibility); E21-B recovery walkthrough and owner walkthrough remain. [record](extensions/E21-workflow-pilots-and-return-path.md) · [UX review](design/ux-december-2026.md) |
-| **E22** | **Owner and Operations workspaces** — Business overview with an Operations switch, Operations Today, attention derived from records, phone-first tenant navigation | Presentation | **Building** — landing preference, Business overview, Today, navigation, read-only Finances and tenant home implemented; owner walkthrough remains. [record](extensions/E22-owner-and-operations-workspaces.md) · [UX review](design/ux-december-2026.md) |
+| **E22** | **Owner and Operations workspaces** — Business overview with an Operations switch, Operations Today, attention derived from records, phone-first tenant navigation | Presentation | **Building, superseded in part** — the owner/operations split is replaced by E23/ADR-044; the tenancy/tenant/reporting work remains. [record](extensions/E22-owner-and-operations-workspaces.md) · [UX review](design/ux-december-2026.md) |
+| **E23** | **Business Operations, team access and NNN** — one staff team with an Owner flag, one Overview toggle between green Landlord and blue Business Operations, property-level annual NNN, and shared ownership/bank/1099-NEC records | Core-semantic and presentation | **Approved** — direction recorded 2026-12-12; implementation plan next. [record](extensions/E23-business-operations-and-nnn.md) · [ADR-044](decisions/ADR-044-shared-team-and-purpose-workspaces.md) · [ADR-045](decisions/ADR-045-annual-nnn.md) |
 
 ## Study-derived extensions (E15–E17)
 
@@ -678,3 +679,14 @@ property/unit/tenancy records are now contextual (ADR-042): a tenancy carries it
 insurance and history rather than sending staff back to a global module. It remains separate from
 Phase 11's live payments. The [E22 record](extensions/E22-owner-and-operations-workspaces.md)
 carries the slices.
+
+## 18. E23 — Business Operations, team access and NNN
+
+The post-review direction: Robert and Austin work as one team with identical navigation and capabilities,
+marked only by Robert's Owner flag. Green is the Landlord/property workspace; blue is Business Operations;
+the only toggle sits on Overview. NNN becomes a property-level annual calculation from property taxes,
+insurance and CAM/maintenance, allocated by rentable square footage with vacancy falling to RHP, effective
+December 1 with no true-up. The tenant sees one NNN line (taxes, insurance, property maintenance) and
+unit-specific recoveries, never the allocation math. Business records carry the LLC/ownership, bank
+accounts and Austin's 1099-NEC consultant relationship. The full direction, open items and implementation
+slices are in the [E23 record](extensions/E23-business-operations-and-nnn.md).

@@ -1,6 +1,6 @@
 # ADR-043 — The staff workspace is sticky
 
-**Status:** Accepted · 2026-12-12
+**Status:** Superseded by [ADR-044](ADR-044-shared-team-and-purpose-workspaces.md) · 2026-12-12
 **Related:** [ADR-041](ADR-041-owner-and-operations-workspaces.md) · [Records in context](../design/records-in-context.md) · [E22](../extensions/E22-owner-and-operations-workspaces.md)
 
 ## Context

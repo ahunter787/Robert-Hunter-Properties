@@ -53,7 +53,8 @@ additions that are **not** phases are proposed, approved and tracked in
 | E19 | Ownership records and financial visibility — ownership as data and a server-side boundary | **Building** — Q7 answered; finance boundary implemented; E19-A ownership records remain | — | — |
 | E20 | Accounting home refocus — one Reports destination and an operator-first workspace | **Built** — in `main` (ADR-039) | [ADR-039](decisions/ADR-039-accounting-workspace-and-reports.md) | folded |
 | E21 | Workflow pilots and return-path standard — move-out and commercial recovery walked, routes mapped, duplicates retired | **Building** — E21-A implemented; recovery and owner walkthrough remain | [UX review](design/ux-december-2026.md) | — |
-| E22 | Owner and Operations workspaces — Business overview, Operations Today, attention, phone-first tenant navigation | **Building** — workspaces and contextual property/unit/tenancy records implemented; owner review remains | [UX review](design/ux-december-2026.md) · [ADR-042](decisions/ADR-042-records-in-context.md) · [ADR-043](decisions/ADR-043-sticky-workspace.md) | — |
+| E22 | Owner and Operations workspaces — Business overview, Operations Today, attention, phone-first tenant navigation | **Building, superseded in part** — E23 replaces the owner/operations split | [UX review](design/ux-december-2026.md) · [ADR-042](decisions/ADR-042-records-in-context.md) · [ADR-043](decisions/ADR-043-sticky-workspace.md) | — |
+| E23 | Business Operations, team access and NNN — one team with Owner flag, Overview-only green/blue toggle, property-level annual NNN, shared business records | **Approved** — direction recorded 2026-12-12; implementation plan next | [E23 record](extensions/E23-business-operations-and-nnn.md) · [ADR-044](decisions/ADR-044-shared-team-and-purpose-workspaces.md) · [ADR-045](decisions/ADR-045-annual-nnn.md) | — |
 
 ## Milestones
 

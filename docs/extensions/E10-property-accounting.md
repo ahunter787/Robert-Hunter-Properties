@@ -5,6 +5,7 @@
 **Register:** `docs/extensions.md` §11
 **Blueprint:** [property accounting](../design/property-accounting.md)
 **B1 contract:** [B1 readiness](../design/b1-readiness.md) · [ADR-032](../decisions/ADR-032-b1-readiness.md)
+**NNN direction:** [E23](E23-business-operations-and-nnn.md) · [ADR-045](../decisions/ADR-045-annual-nnn.md)
 **Decisions:** [ADR-026](../decisions/ADR-026-property-accounting.md) · [ADR-027](../decisions/ADR-027-simple-cutover.md) · [ADR-028](../decisions/ADR-028-one-kernel.md) · [ADR-029](../decisions/ADR-029-lease-future-and-people.md) · [ADR-030](../decisions/ADR-030-people-and-portal-logins.md) · [ADR-031](../decisions/ADR-031-move-out-settlement.md)
 
 ## Open questions for the owner
