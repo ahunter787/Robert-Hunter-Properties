@@ -1,6 +1,6 @@
 # E23 — Business Operations, team access and NNN
 
-**Status:** Approved — owner direction recorded 2026-12-12; implementation plan next
+**Status:** Building on `rhp-e23` — E23-A/B/C and the NNN worksheet/lifecycle are implemented, together with the approved shared staff styling, the Individual Tenancy workspace and the contact focus card. E23-E business records and the final audit/open items remain. The clean `rhp_live` environment is active with Robert/Austin accounts.
 **Kind:** Core-semantic and presentation — one team, two purpose workspaces, and a property-level NNN model
 **Register:** `docs/extensions.md` §18
 **Decisions:** [ADR-044](../decisions/ADR-044-shared-team-and-purpose-workspaces.md) · [ADR-045](../decisions/ADR-045-annual-nnn.md)
@@ -12,11 +12,16 @@ The next RHP direction after the December UX review. It replaces the owner/manag
 keeps the green/blue visual language as two **purposes**, and gives NNN its own property-level annual
 calculation instead of treating it as another manually staged lease rate.
 
-This record captures direction. It does not authorize code until the implementation plan is approved.
+This record captures the direction and the current implementation state. The green portfolio, NNN,
+proration and archive filters are implemented on the preview branch. The clean development environment
+is separate from the previous synthetic database, which was backed up before removal.
 
 ## 1. One team, identical work
 
-- Robert (SUPERADMIN) and Austin (MANAGER) have **identical navigation, screens, actions and data scope**.
+- Robert (SUPERADMIN) and Austin (MANAGER) share one staff shell and one set of records. Both
+  Landlord and Business Operations bands are visible where their permissions allow. Austin's
+  financial access remains the Operating scope; company banking, journals, close and full financial
+  reports are Robert's.
 - The only visible difference is a small **Owner** flag on Robert.
 - No owner-only navigation branch, landing preference, workspace switch or separate manager dashboard.
 - Tenant and maintenance scopes remain separate as before.
@@ -28,9 +33,10 @@ This record captures direction. It does not authorize code until the implementat
 ## 2. Green and blue are purposes, not roles
 
 - **Green — Landlord:** properties, units, tenants, leases, files, maintenance and the property/unit
-  context. Forest shell, warm ivory canvas, serif display headings.
+  context. Forest shell, warm ivory canvas and the approved shared staff typography (system UI,
+  sentence-case 21px card titles; no serif/DM Sans display family).
 - **Blue — Business Operations:** property-level NNN calculation, recoveries, banking, income/expenses
-  and reports. Navy shell, cool pale canvas, blue actions.
+  and reports. Navy shell, cool pale canvas, blue actions, same approved staff typography.
 - **One toggle, on Overview only**, visible to both. It is not repeated in the global header or sidebar.
 - Green property cards contain the blue recovery slice. Opening a blue record from a green property or
   unit uses the blue language and returns to the originating green context.
@@ -120,11 +126,37 @@ Both team members share access. Tenant and staff privacy boundaries are unchange
    distinctions for the team; add the Owner flag; retire the workspace switch/landing preference.
 2. **E23-B — Green Properties/Units overhaul.** Expandable property cards, unit popout, full-page unit,
    property/unit NNN and recovery context; preserve old routes during review.
-3. **E23-C — Blue Business Operations.** Overview-only toggle, blue shell, recoveries and NNN workspace.
+3. **E23-C — Blue Business Operations.** One persistent two-band sidebar, Overview-only switch,
+   blue Business Operations shell, Recoveries with NNN and utilities, and permission-aware Accounting
+   tabs. See [domain navigation](../design/domain-navigation.md) and
+   [ADR-046](../decisions/ADR-046-domain-band-navigation.md).
 4. **E23-D — NNN annual worksheet and Generate NNN.** Components, documents, allocation preview,
    effective Dec 1 output; no true-up.
 5. **E23-E — Tenant NNN line + business records.** Tenant invoice line, 1099-NEC/consultant records,
    ownership/bank records.
+
+## Current implementation state — 14 December 2026
+
+- **E23-A/B/C** — one staff team and Owner flag; persistent Landlord/Business Operations bands;
+  expandable green property cards, unit popout and workspace; blue Recoveries/Accounting with
+  permission-aware tabs; the domain shell and route retirement are recorded in ADR-046 and the
+  route-retirement ledger.
+- **E23-D** — property-level annual NNN worksheet/lifecycle and Generate NNN; ADR-047 is the
+  corrective source-lifecycle decision. Validation, preview and allocation evidence are covered by
+  the E23 tests.
+- **Individual Tenancy** — the approved Phase 1 workspace: open identity, term card with next-change
+  delta/result, Current agreement with selected bill/NNN/unit recoveries, Rent & Payments, restored
+  Recent activity, money-tab Account details and the contact focus modal. See
+  [tenancy workspace](../design/tenancy-workspace.md) and
+  [Phase 1 reference](../design/phase-1-individual-tenancy.md).
+- **Approved shared styling** — system UI, 12px record cards, 17/16/15 reading roles, 21px
+  sentence-case titles and the approved colour/bar system; see
+  [approved shared staff style](../design/approved-shared-staff-style.md).
+- **Property-card radius** — adopted 12px on 14 December 2026 for both the portfolio disclosure
+  card and the static property record card; the shared style now carries that value.
+- **Still building** — E23-E (tenant NNN line, 1099-NEC/consultant, ownership and bank business
+  records), the remaining NNN/import open questions below, E3 adjustments (no verified chain; no
+  demo UI shipped) and the Phase 2 Tenancy directory.
 
 ## Open items
 
@@ -137,3 +169,38 @@ Both team members share access. Tenant and staff privacy boundaries are unchange
 
 No reviewed workflow, no NNN true-up, no automatic scraping, no new role, no owner-only navigation, no
 tenant access to allocation details.
+
+
+## 8. Clean environment
+
+The previous synthetic database was backed up with `pg_dump` and its media volume was archived before
+the reset. The active development database is now **`rhp_live`**; it contains only the migrations and the
+two team accounts.
+
+The team accounts were created with:
+
+```bash
+python manage.py bootstrap_team
+```
+
+- **Robert** — `robert`, `SUPERADMIN`, Owner and team capability, site staff.
+- **Austin** — `austin`, `MANAGER`, team capability, not site staff.
+
+The command creates no properties, units, people, leases, charges, NNN periods or demo balances. The
+owner enters the real portfolio manually through the portal. Email addresses and passwords are supplied
+at the prompt (or through environment variables) and are not stored in the repository.
+
+The old synthetic database was dropped after the new environment passed smoke checks. The database dump
+and media archive remain in the local, gitignored `backups/` directory for rollback.
+
+
+## Audit remediation
+
+The December 2026 independent review found NNN activation, allocation, recovery,
+navigation, cleanup and query-growth defects. The corrective decisions are in
+[ADR-047](../decisions/ADR-047-nnn-source-lifecycle.md); the route dispositions are in
+[route-retirement-ledger](../design/route-retirement-ledger.md).
+
+## Related E3 discovery
+
+The 17 December 2026 decisions approve the expanded [E3 Lease Amendments and Concessions scope](E3-lease-amendments-and-concessions.md) and its first increment: WP1 plus a staff-only, read-only prospective rent preview from WP2. E3 is Next; nothing is implemented yet. WP3 technical investigation may proceed, but its implementation requires later approval. E3 changes no E23 NNN source, rate, vacancy share, allocation or worksheet behavior. E3 and E23 remain separate: E23 is building on `rhp-e23`.

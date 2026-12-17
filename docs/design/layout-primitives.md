@@ -138,3 +138,85 @@ The December 2026 workspaces add shared primitives rather than per-page flex rul
 Business overview uses the spacious 2×2/attention layout; Operations uses the denser 4-up/queue layout.
 Both share the same tokens, badges and record links. Tests render the classes; the visual review at 1440
 and 500 widths is under `docs/design/artifacts/ux-2026-12/`.
+
+
+## 7. Bar Form
+
+A **Bar Form** is a contained segmented bar for countable items, such as property unit status or a
+recovery allocation. It is not a full-width chart.
+
+- one segment per item, with a small gap, so two vacant units are visibly two segments
+- default width 190px; never full-width
+- three-line hover/focus tooltip with a larger colored dot and one equal-sized count/label per status
+- colors are set with `--bar-segment-color` / `--bar-dot-color`; width with `--bar-form-width`
+- the bar carries an accessible summary and `aria-describedby`; the hint is not visible until hover/focus
+- reuse `templates/components/bar_form.html` and the `.rhp-bar-form*` classes
+- a circular version is a future **Pie Form**, not a variation of this primitive
+
+The property card's occupied/vacant/out-of-service bar is the reference implementation.
+
+
+## 8. Domain-band sidebar
+
+The staff shell is one persistent sidebar with:
+
+- a shared **Overview** item above the bands
+- a green **Landlord** band: Properties, Tenancies, Rent & Payments, Maintenance, Inbox
+- a blue **Business Operations** band: Banking, Recoveries, Accounting, Reports
+- a neutral Settings popover in the footer
+- global Search in the header
+
+The destination route determines the page theme, header label and active item. The bands remain
+visible as the user moves between domains. Do not add a second sidebar or a global purpose switch.
+See [domain-navigation](domain-navigation.md) and ADR-046.
+
+## 9. Tenancy identity and term meter
+
+A tenancy is identified by its parties and location before its local sections. The shared workspace header
+shows tenant names, property, unit, occupancy/account state, primary contact, the signed term and one next
+provable event. A passed term on an ACTIVE tenancy is labelled **Review term**; the date bar never changes
+occupancy.
+
+The term meter is a single linear time measure. It is **not** a Bar Form: it has no countable segments,
+no tooltip and no hover hint. Use an accessible progress role with start/end date labels. The directory
+uses the same identity-first row and one next event per lease; it does not build a ledger per row.
+
+Local sections are Overview, Lease, Rent & Payments, Documents and History, plus Move-out for ended
+tenancies. Old section query values remain aliases. Directory, queue and unit origins are bounded query
+state, never an arbitrary return URL. See [tenancy workspace](tenancy-workspace.md).
+
+## 10. Approved shared staff style and record shell
+
+The approved Phase 1 Individual Tenancy package and the shared staff tokens are implemented. See
+[approved shared staff style](approved-shared-staff-style.md) and
+[Phase 1 Individual Tenancy](phase-1-individual-tenancy.md).
+
+- The top record navigation is `.property-detail-nav`: 15px, green links, wrap, margin `0 0 14px`,
+  above the open identity. Do not use an in-page tab strip as a back link.
+- Local tabs are `.rhp-record-tabs` at 17px (16px below 760px), gap 24px/18px, one group that wraps.
+  Landlord records add no second tab strip. Blockers sit below the tabs.
+- Record names use `.rhp-record-title` (system UI, 700, 30–46px, line 1.13, 30px at 820px and
+  below). Card titles use `.rhp-record-heading` at 21px sentence case. Cards use `.rhp-card`.
+  Reading text is 17/16/15px across body/rows/metadata; labels are 12px uppercase.
+- No DM Sans; Georgia is reserved for the R brand mark. No new font download or review-wrapper reset.
+- The shared 12px record-card radius is in use. `.property-card` adopted 12px on 14 December 2026
+  for both the portfolio disclosure and static property card; the 14px baseline is superseded.
+- Properties keeps the residential/commercial icons and accessible labels, blue recovery panel,
+  NNN/recovery table and actions, Edit property/Add unit/expanded-card actions, photos, disclosure,
+  counts, empty states and all data. These are part of the shared presentation, not omissions to
+  copy from the review mockup.
+- Tenancy follows the new approved Overview (term, current agreement, rent and payments, Recent
+  activity), selected-bill facts, two-column term delta, restored Recent activity and no E3 UI.
+
+## 11. Focus popouts
+
+- Native `<dialog>` with `showModal()` is the modal focus card: the backdrop dims the page, focus is
+  trapped, and the dialog returns focus to its trigger.
+- Dismiss on the close control, Escape, and any click in the dim area. Outside-click detection uses the
+  rendered card rectangle, not a CSS-only backdrop.
+- Anchor a popover beside its trigger, clamped to the viewport and re-evaluated on resize/scroll. The
+  reset removes the browser's auto margin, so a dialog without explicit positioning falls to the
+  top-left.
+- The Unit popout is a right-side sheet variant; the tenancy contact card is anchored beneath the
+  contact button. Both share the modal dismissal and focus contract. Static/server-rendered details
+  remain available without JavaScript.

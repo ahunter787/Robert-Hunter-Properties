@@ -52,3 +52,13 @@ study, and it changes nothing in the screens reviewed here.
 - [Staff workspace simplification](staff-workspace-simplification.md) — role study and one-shell proposal
 - [Role capability matrix](../security/role-capability-matrix.md) — manager/admin/owner comparison
 - [Business Operations and NNN](business-operations-nnn.md) — one team, green/blue purposes and the NNN model
+- [Tenancy workspace](tenancy-workspace.md) — identity-first directory, five local sections, origin-aware return and the E3 boundary (December 2026)
+- [Approved shared staff style](approved-shared-staff-style.md) — approved typography, card, width and preservation rules; property-card radius adopted at 12px
+- [Phase 1 Individual Tenancy](phase-1-individual-tenancy.md) — approved individual workspace reference (December 2026)
+- [Domain navigation](domain-navigation.md) — persistent two-band staff sidebar and cross-domain handoffs (ADR-046)
+
+- [E3 — Lease Amendments and Concessions record](../extensions/E3-lease-amendments-and-concessions.md) — approved scope, first increment, transition design, findings and work packages (17 December 2026)
+- [E3 decision sheet](e3-concessions-decisions.md) — recorded decisions, remaining questions and preserved earlier questions
+- [E3 manager brief](e3-concessions-brief.md) — short plain-language summary and approved first step
+- [E24 — Lease Responsibilities](../extensions/E24-lease-responsibilities.md) — separate Discovery/future-development extension; no implementation
+- [E3 15 December discovery archive](archive/e3-concessions-2026-12-15/README.md) — historical discovery and original questions

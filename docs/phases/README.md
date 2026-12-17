@@ -46,7 +46,7 @@ tooling accepts it.
 | P3-E1 | `E1` | Lease templates: Fixed, Step Up, Triple net (NNN), and amounts the lease states | In `main` — [ADR-013](../decisions/ADR-013-lease-templates.md) |
 | P4-E2 | `E2` | Property responsibilities charged to the unit, read as one month by the tenant | In `main` — [ADR-014](../decisions/ADR-014-property-responsibilities.md) |
 | P4-E4 | `E4` | Retroactive onboarding: a live tenancy brought in without inventing a debt | Retired — the onboarding mechanism is retired by [ADR-028](../decisions/ADR-028-one-kernel.md) (ADR-027 governs starting balances); the stated-rent part is in `main` |
-| P4-E3 | `E3` | Concessions: a month forgiven or deferred | Proposed |
+| P4-E3 | `E3` | Concessions: a month forgiven or deferred; approved expanded Lease Amendments and Concessions scope | **Next** — decisions recorded 17 December 2026; first increment WP1 + staff-only read-only WP2 preview approved; implementation not started |
 | P8-E1 | `E12` | Tenant–RHP messaging: private conversations, attachments, unread state and email | In main — [ADR-024](../decisions/ADR-024-communications.md) |
 
 Extensions are listed in the record of the phase whose deliverable they changed most. Several reach

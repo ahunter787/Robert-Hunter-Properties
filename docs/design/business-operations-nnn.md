@@ -1,17 +1,19 @@
 # Business Operations and NNN — design notes
 
-**Status:** Direction captured 2026-12-12; implementation plan next
+**Status:** Building — E23-A/B/C/D and the approved shared staff styling implemented; E23-E business records and final NNN open items remain (December 2026)
 **Source:** [E23](../extensions/E23-business-operations-and-nnn.md) · [ADR-044](../decisions/ADR-044-shared-team-and-purpose-workspaces.md) · [ADR-045](../decisions/ADR-045-annual-nnn.md) · RHP redesign brief and the Properties/Recoveries and Units PDF (owner-supplied, outside the repository)
 
 ## Visual grammar
 
-- **Green — Landlord:** forest sidebar, warm ivory canvas, serif display headings, full-bleed property/unit
-  photography, expandable property cards.
+- **Green — Landlord:** forest sidebar, warm ivory canvas, approved shared staff typography (system UI, 21px
+  sentence-case card titles; Georgia is reserved for the R mark), full-bleed property/unit photography and
+  expandable property cards.
 - **Blue — Business Operations:** navy sidebar, cool pale canvas, blue active actions, financial tables and
-  allocation workspaces.
+  allocation workspaces. Bank, Recoveries, Accounting and Reports share the blue domain shell and the
+  approved staff typography.
 - **Gold/amber:** attention, RHP share/vacancy and overview accent.
-- Body type: DM Sans. Display headings: serif (the supplied PDF uses DejaVu Serif as its rendered display
-  face; do not substitute a generic sans).
+- **No second display family:** DM Sans and serif display headings are superseded by the approved shared
+  staff style; do not reintroduce them.
 - Keep the design language and status colors already supplied. Do not invent a new visual system.
 
 ## Green property card
@@ -25,12 +27,13 @@
 
 ## Unit popout and full page
 
-- Popout: wide right drawer with photo, unit identity, occupancy, area, tenant, base rent, recovery total,
-  **Open unit workspace**, **Back to building**, Close.
-- Full page: breadcrumb, serif title, photo, tabs Overview / Lease & tenant / Recoveries / Files /
-  Maintenance. A direct link without a popout falls back to the building.
+- Popout: right-side focus sheet with photo, unit identity, occupancy, area, tenant, base rent, recovery
+  total and **Open unit workspace**; the dim area, Escape and the close control dismiss it.
+- Full page: breadcrumb, approved shared record title, photo and tabs Overview / Lease & tenant /
+  Recoveries / Files / Maintenance. A direct link without a popout falls back to the building.
 - The popout is a quick check; the full page is the working record. Closing returns to the expanded card
-  and the originating unit.
+  and the originating unit. The tenancy contact focus card uses the same modal dismissal contract and
+  anchors beneath its contact button; it is not a top-left dialog.
 
 ## NNN
 
@@ -80,3 +83,28 @@ establishes:
 Treat its unresolved notes as open rather than instructions: the Phase 2 manager account is labeled
 `role:owner` (likely a typo), disbursement approval is still a question, and the tenant-portal palette is
 separate from the staff green/blue system.
+
+
+## Domain navigation
+
+The updated navigation decision is [domain-navigation](domain-navigation.md) and
+[ADR-046](../decisions/ADR-046-domain-band-navigation.md):
+
+- one persistent sidebar with Overview above a green Landlord group and a blue Business
+  Operations group
+- ten primary destinations for full access: Overview; Properties, Tenancies, Rent & Payments,
+  Maintenance, Inbox; Banking, Recoveries, Accounting, Reports
+- destination-owned page theme and header label; no global purpose switch
+- NNN and utilities are local sections of Recoveries
+- Accounting's local tabs are Income & Expenses, Journals, Chart of Accounts and Close
+- Search is in the header; Settings is a neutral footer popover
+- global record lists move into contextual record sections and global Search
+
+
+## NNN source lifecycle
+
+The audit remediation is recorded in [ADR-047](../decisions/ADR-047-nnn-source-lifecycle.md):
+generated period as the source, activation resolution, frozen area/RHP snapshots,
+one deterministic monthly allocation, explicit rollover pause and carry-forward
+draft. The worksheet is the source of the rate; the card and Recoveries show the
+same preview or snapshot.

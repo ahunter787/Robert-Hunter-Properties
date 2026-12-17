@@ -31,10 +31,13 @@ is easy to distinguish.
 - **Rules in code:** a lease is drafted, activated and ended by a person — never by the calendar; the unit
   is frozen once the lease leaves draft; an ended lease (`Lease.is_editable` false) keeps its terms as
   history and refuses term edits (`_refuse_ended_terms`).
-- **Staff screens** (`/manage/leases/`): list with search, detail, create, edit, activate, **end (a review
-  of what the money will do)**, **settle**, **reopen**, delete a draft, the lease document, the rent schedule,
-  the NNN rate, and the starting-account / existing-history workflow (E10, ADR-027; the old P4-E4
-  onboarding screen was retired by ADR-028).
+- **Staff screens** (`/manage/leases/`): identity-first directory and a tenancy workspace with Overview,
+  Lease, Rent & Payments, Documents and History; create, edit, activate, **end (a review of what the money
+  will do)**, **settle**, **reopen**, delete a draft, the lease document, the rent schedule, the NNN rate,
+  and the starting-account / existing-history workflow (E10, ADR-027; the old P4-E4 onboarding screen was
+  retired by ADR-028). See [the tenancy workspace](../design/tenancy-workspace.md). The five sections and
+  preserved old deep links are a December 2026 presentation change, not a change to the lease model or
+  lifecycle rules.
 - **Tenant page** (`/lease/`): unit, term, rent, deposit, co-tenants, the lease document, and — since
   Phase 4/5 — the balance and activity. The document URL carries no id, so it cannot be pointed at
   somebody else's file.
@@ -79,7 +82,7 @@ and (from P3-E1) the schedule arithmetic.
 
 Balances, charges and payments (Phase 4); the full tenant dashboard (Phase 5); the documents area
 (Phase 6); electronic signatures (not in the specification); a formal amendment flow for the terms of a
-lease that has already been charged.
+lease that has already been charged. The last of these is now carried by [E3](../extensions/E3-lease-amendments-and-concessions.md). E3's expanded scope and first increment (WP1 plus staff-only, read-only prospective rent preview from WP2) were approved on 17 December 2026; implementation has not started. No live amendment billing is in that increment.
 
 ## Known gaps and defects
 

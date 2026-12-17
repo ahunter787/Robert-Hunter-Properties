@@ -7,7 +7,7 @@ is a specification amendment (the states and what they mean for money), recorded
 [ADR-017](decisions/ADR-017-charge-lifecycle.md) and
 [ADR-020](decisions/ADR-020-tenancy-lifecycle.md). **Phase 6 (documents) is complete and in `main`**;
 it is the phase E6 was waiting for, so **E6 is no longer blocked** — it follows **E5 (move-out settlement), built in development (ADR-031)**. **E3
-(concessions) is proposed**, re-scoped by the owner's own 2022 example; **E7 (a unit's ledger history)
+(concessions) is Next for its approved first increment**, with an approved expanded Lease Amendments and Concessions scope; **E7 (a unit's ledger history)
 and E8 (early termination) are proposed; **E10 (property accounting) is building** — the owner's decision to
 build it, and to export to an accountant rather than integrate an external ledger, is
 [ADR-026](decisions/ADR-026-property-accounting.md), and the core-kernel consolidation is
@@ -27,7 +27,7 @@ parser accepts the longer form.
 | --- | --- | --- | --- |
 | **E1** | **Lease templates** (`P3-E1`) — Fixed, Step Up, and Triple Net (NNN) | Core-semantic | **In `main`** — [ADR-013](decisions/ADR-013-lease-templates.md) |
 | **E2** | **Property responsibilities charged to the unit** (`P4-E2`) — utilities and maintenance recovered from the tenant, with the tenant's month readable | Additive | **In `main`** — [ADR-014](decisions/ADR-014-property-responsibilities.md) |
-| **E3** | **Concessions** (`P4-E3`) — forgiveness, a deferral plan, and the term extension that goes with them | Additive | Proposed, re-scoped — see section 4 |
+| **E3** | **Concessions** (`P4-E3`) — forgiveness, a deferral plan, and the term extension that goes with them; approved expanded Lease Amendments and Concessions scope | Additive | **Next** — 17 Dec 2026 decisions: expanded scope approved; first increment WP1 + staff-only read-only WP2 preview approved; implementation not started; WP3 technical investigation approved (implementation later); WP4–WP7 not approved for implementation; billing application authority undecided. [record](extensions/E3-lease-amendments-and-concessions.md) · [decision sheet](design/e3-concessions-decisions.md) · [brief](design/e3-concessions-brief.md) · [section 4](#4-e3--concessions-p4-e3) · [15 Dec archive](design/archive/e3-concessions-2026-12-15/README.md) |
 | **E4** | **Retroactive onboarding** (`P4-E4`) — bringing a tenancy that started before RHP in, without inventing a debt | Core-semantic | **In `main`** — [ADR-016](decisions/ADR-016-retroactive-onboarding.md) |
 | **E5** | **Move-out settlement** (`P4-E5`) — the deposit returned or withheld, deductions with their reasons, a final statement, a forwarding address | Additive | **Built in development** — [ADR-031](decisions/ADR-031-move-out-settlement.md): retained deposit applied to arrears through the reviewed credit action, derived final statement with issued snapshot, forwarding address; the statutory deposit deadline is now known — **ORS 90.300, 31 days** (E10-Q3) — and enforcing it on the final statement is an open E5 follow-up |
 | **E6** | **Post-tenancy charges with their evidence** (`P4-E6`) — damage, cleaning, an unpaid balance, an NSF fee, an early termination fee, each carrying a reason code, the lease clause it rests on and its documents | Additive | **Building** — implemented in development on `rhp-e6-post-tenancy`: reason code, lease clause and staff-only evidence; damage/cleaning post to 4350, unpaid rent to 4000, the rest to 4900; a retained deposit applies against the charge (ADR-032 §9); the move-out home now carries the end-to-settle path and both lease routes expose the same E6 actions (ADR-040); merged into `main` 2026-12-11, owner review of the flow ongoing. [E6 record](extensions/E6-post-tenancy-charges.md) |
@@ -45,7 +45,8 @@ parser accepts the longer form.
 | **E20** | **Accounting home refocus** — one Reports destination, one accounting workspace whose sections switch in place, plain labels instead of kernel identifiers, and a working audited action behind the AR check | Presentation | **In main** — one Reports hub, six-section accounting workspace with Tools, operator-first Overview, net trial balance in Reports, classified pending events and posting safeguards, Admin-only tools; industry review amendments merged 2026-12-11. [record](extensions/E20-accounting-home.md) · [ADR-039](decisions/ADR-039-accounting-workspace-and-reports.md) |
 | **E21** | **Workflow pilots and the return-path standard** — prove move-out and commercial expense recovery end to end, map every route/action, and retire confirmed duplication before any workspace redesign | Presentation and verification | **Building** — E21-A implemented (route map, origin returns, evidence draft, retained-deposit eligibility); E21-B recovery walkthrough and owner walkthrough remain. [record](extensions/E21-workflow-pilots-and-return-path.md) · [UX review](design/ux-december-2026.md) |
 | **E22** | **Owner and Operations workspaces** — Business overview with an Operations switch, Operations Today, attention derived from records, phone-first tenant navigation | Presentation | **Building, superseded in part** — the owner/operations split is replaced by E23/ADR-044; the tenancy/tenant/reporting work remains. [record](extensions/E22-owner-and-operations-workspaces.md) · [UX review](design/ux-december-2026.md) |
-| **E23** | **Business Operations, team access and NNN** — one staff team with an Owner flag, one Overview toggle between green Landlord and blue Business Operations, property-level annual NNN, and shared ownership/bank/1099-NEC records | Core-semantic and presentation | **Approved** — direction recorded 2026-12-12; implementation plan next. [record](extensions/E23-business-operations-and-nnn.md) · [ADR-044](decisions/ADR-044-shared-team-and-purpose-workspaces.md) · [ADR-045](decisions/ADR-045-annual-nnn.md) |
+| **E23** | **Business Operations, team access and NNN** — one staff team with an Owner flag, one Overview toggle between green Landlord and blue Business Operations, property-level annual NNN, and shared ownership/bank/1099-NEC records | Core-semantic and presentation | **Building** — E23-A/B/C, NNN worksheet/lifecycle and approved tenancy/shared styling implemented on `rhp-e23`; E23-E business records and final audit/open items remain; the property-card radius is now 12px. [record](extensions/E23-business-operations-and-nnn.md) · [tenancy workspace](design/tenancy-workspace.md) · [approved style](design/approved-shared-staff-style.md) · [domain navigation](design/domain-navigation.md) · [ADR-044](decisions/ADR-044-shared-team-and-purpose-workspaces.md) · [ADR-045](decisions/ADR-045-annual-nnn.md) · [ADR-046](decisions/ADR-046-domain-band-navigation.md) · [ADR-047](decisions/ADR-047-nnn-source-lifecycle.md) |
+| **E24** | **Lease Responsibilities** — structured landlord/tenant responsibilities for lease preparation, amendments and tenancy context | Additive | **Discovery — future development; proposed only.** Separate from E3; no implementation. [record](extensions/E24-lease-responsibilities.md) |
 
 ## Study-derived extensions (E15–E17)
 
@@ -227,13 +228,15 @@ bill must not depend on a neighbour's vacancy).
 
 ## 4. E3 — Concessions (`P4-E3`)
 
-**Status: proposed, re-scoped 2026-10-07 by the owner's own example.**
+**Status: Next — first increment approved 17 December 2026; implementation not started.** The expanded scope is approved; the registered title remains **E3 — Concessions** and the record uses the expanded working title.
+
+**17 December 2026 decisions:** E3 covers the six contractual and financial capabilities — permanent rent modifications, temporary reductions, RHP assumption of NNN expenses, forgiveness of previously posted amounts, term extensions and deferral/repayment arrangements. Premises modifications are a linked dependency through WP7. The approved first increment is **WP1 plus the staff-only, read-only prospective rent preview from WP2**; it records an existing signed lease and externally signed amendments with evidence and previews rent without changing live billing. The posted boundary is approved as a permanent principle; explicit per-account prepare/verify/record permission is granted to the current owner and manager accounts (not every future Manager), with no mandatory dual approval for ordinary transcription. WP3 technical investigation and a proposed component-allocation methodology may proceed; implementation requires later approval. **Billing application authority remains undecided; no one has apply permission in this increment.** WP4–WP7 are not approved for implementation. The [E3 record](extensions/E3-lease-amendments-and-concessions.md), [decision sheet](design/e3-concessions-decisions.md) and [manager brief](design/e3-concessions-brief.md) hold the decisions, findings, first increment, transition design and remaining questions. The [15 December discovery/questions](design/archive/e3-concessions-2026-12-15/README.md) are preserved as history. No implementation started in this documentation pass.
 
 *"An example concession happened in 2022 during COVID. Several of the tenants needed time to pay their rent,
 so RHP deferred the lease for 6 months. The 2022 Q3 and Q4 payments were conceded and a 5th (Half) year were
 tacked on. It was complicated to do practically without a mechanism governing it."*
 
-That is three things at once, and the earlier proposal covered only the first:
+These are the original three things at once; the approved expansion now adds permanent/temporary rent changes and RHP NNN assumption, with premises as a linked dependency:
 
 1. **Forgiveness** — a charge credited, with a reason. Now available: the tenancy-and-money work
    ([ADR-017](decisions/ADR-017-charge-lifecycle.md)) gives every adjustment a reason and a date, and the
@@ -690,3 +693,9 @@ December 1 with no true-up. The tenant sees one NNN line (taxes, insurance, prop
 unit-specific recoveries, never the allocation math. Business records carry the LLC/ownership, bank
 accounts and Austin's 1099-NEC consultant relationship. The full direction, open items and implementation
 slices are in the [E23 record](extensions/E23-business-operations-and-nnn.md).
+
+## 19. E24 — Lease Responsibilities
+
+**Status: Discovery — future development; proposed only.** This is a separate capability extension, outside E3's approved scope and first increment. It proposes a three-column responsibility assignment interface for lease preparation and amendments, with common and custom responsibilities, optional requirements/approvals/explanations and lease-provision references. It also names future integrations with tenancies, maintenance, documents, tenant portal and reviewed maintenance recharges.
+
+No responsibility model, screen, route, integration, automatic liability, charge, enforcement or maintenance-system replacement is authorized. E3's signed-agreement history must accommodate future links to responsibility-change components, but no E24 data is built in E3. The discovery questions, boundaries and full direction are in the [E24 record](extensions/E24-lease-responsibilities.md).

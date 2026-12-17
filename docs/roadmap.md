@@ -41,7 +41,7 @@ additions that are **not** phases are proposed, approved and tracked in
 | E6 | Post-tenancy charges with their evidence | **Building** — merged into `main`; owner review of the move-out flow ongoing | ADR-036 · ADR-040 | folded |
 | E7 | A unit's ledger history | Proposed | — | — |
 | E8 | A tenant's request for early termination (filed under Phase 3) | Proposed | — | — |
-| E3 | Concessions — forgiveness, a deferral plan, a term extension | Proposed, re-scoped | — | — |
+| E3 | Concessions — forgiveness, a deferral plan, a term extension; approved Lease Amendments and Concessions expansion | **Next** — 17 Dec 2026 decisions: expanded scope approved; first increment WP1 + staff-only read-only WP2 preview approved; implementation not started; WP3 technical investigation approved (implementation later); WP4–WP7 not approved for implementation; billing application authority undecided | [E3 record](extensions/E3-lease-amendments-and-concessions.md) · [decision sheet](design/e3-concessions-decisions.md) · [brief](design/e3-concessions-brief.md) | — |
 | E9 | Plain-language interface — product vocabulary and account-first design | **In `main`** | [ADR-021](decisions/ADR-021-plain-language-interface.md) | folded |
 | E10 | RHP property accounting — general-ledger style books | **Building** — B1–B5, manual matching/OFX, AR aging and the E20 workspace are in `main`; go-live data, provider bank feed and ORS 90.300 enforcement remain | ADR-026 / ADR-027 / ADR-028 / ADR-029 / ADR-030 / ADR-031 / ADR-032 | folded |
 | E11 | Operations desk — shared shell and application migration | In main — owner accepted October 19, 2026; local merge authorized | [Implementation](design/implementation.md) | `codex/operations-desk` |
@@ -54,7 +54,7 @@ additions that are **not** phases are proposed, approved and tracked in
 | E20 | Accounting home refocus — one Reports destination and an operator-first workspace | **Built** — in `main` (ADR-039) | [ADR-039](decisions/ADR-039-accounting-workspace-and-reports.md) | folded |
 | E21 | Workflow pilots and return-path standard — move-out and commercial recovery walked, routes mapped, duplicates retired | **Building** — E21-A implemented; recovery and owner walkthrough remain | [UX review](design/ux-december-2026.md) | — |
 | E22 | Owner and Operations workspaces — Business overview, Operations Today, attention, phone-first tenant navigation | **Building, superseded in part** — E23 replaces the owner/operations split | [UX review](design/ux-december-2026.md) · [ADR-042](decisions/ADR-042-records-in-context.md) · [ADR-043](decisions/ADR-043-sticky-workspace.md) | — |
-| E23 | Business Operations, team access and NNN — one team with Owner flag, Overview-only green/blue toggle, property-level annual NNN, shared business records | **Approved** — direction recorded 2026-12-12; implementation plan next | [E23 record](extensions/E23-business-operations-and-nnn.md) · [ADR-044](decisions/ADR-044-shared-team-and-purpose-workspaces.md) · [ADR-045](decisions/ADR-045-annual-nnn.md) | — |
+| E23 | Business Operations, team access and NNN — persistent Landlord/Business Operations bands, Overview-only switch, property-level annual NNN, shared business records | **Building** — E23-A/B/C, NNN worksheet/lifecycle and approved tenancy/shared styling implemented on `rhp-e23`; E23-E business records and final audit/open items remain; the property-card radius is now 12px | [E23 record](extensions/E23-business-operations-and-nnn.md) · [domain navigation](design/domain-navigation.md) · [ADR-044](decisions/ADR-044-shared-team-and-purpose-workspaces.md) · [ADR-045](decisions/ADR-045-annual-nnn.md) · [ADR-046](decisions/ADR-046-domain-band-navigation.md) · [ADR-047](decisions/ADR-047-nnn-source-lifecycle.md) | — |
 
 ## Milestones
 
@@ -329,4 +329,3 @@ log retention, privacy review, and disaster-recovery documentation — plus the 
   checklist with room/area condition, notes and photos, tenant acknowledgment, and a move-out comparison
   that can feed a damage report or deposit/charge review. This is a future addition; it does not change
   the current lease, NNN or recovery behavior.
-

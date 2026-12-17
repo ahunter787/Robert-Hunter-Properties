@@ -80,10 +80,14 @@ and a signed review binds the saved cents to a manager and a fingerprint of the 
 bill, units, shares and tenancy facts. The responsibility row serializes saving and charge
 generation. No migration or existing financial-data change is required.
 
-**P4-E3 — Concessions** (register id `E3`, **Proposed**, no decision record yet). A month forgiven, or
-moved to a later date, recorded as a decision rather than as a deleted charge. **Not built.** Its scope may
-merge into the charge-lifecycle work below: forgiveness and deferral are charge-lifecycle decisions, and
-answering P4-Q2 and P4-Q3 may settle most of E3's design.
+**P4-E3 — Concessions** (register id `E3`, **Next**, decisions recorded 17 December 2026; no ADR). A month forgiven, or
+moved to a later date, recorded as a decision rather than as a deleted charge. **Not built.** E3 keeps its
+own design under [ADR-017](../decisions/ADR-017-charge-lifecycle.md); P4-Q2 and P4-Q3 govern close-out,
+not E3's scope. The approved expanded [Lease Amendments and Concessions
+record](../extensions/E3-lease-amendments-and-concessions.md) includes WP1 plus a staff-only, read-only
+prospective rent preview from WP2; implementation has not started and there is no live amendment billing.
+WP3's technical investigation is approved; its implementation requires later approval, and billing
+application authority remains undecided.
 
 **P4-E4 — Retroactive onboarding** (register id `E4`, **retired by
 [ADR-028](../decisions/ADR-028-one-kernel.md)**, [ADR-016](../decisions/ADR-016-retroactive-onboarding.md)
