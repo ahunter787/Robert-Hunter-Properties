@@ -5,7 +5,7 @@
     <p class="mt-1 text-sm text-ink-muted">Every posted entry, newest first. Entries are immutable; a correction is a reversing entry.</p>
   </div>
   <form method="get" class="report-toolbar">
-    <input type="hidden" name="section" value="transactions">
+    <input type="hidden" name="section" value="journals">
     <div class="report-segment">
       <label class="rhp-label">Search <input class="rhp-input" type="search" name="q" value="{{ search }}" placeholder="Tenant, property, memo or internal key"></label>
       <button class="rhp-btn rhp-btn-secondary">Search</button>
@@ -33,8 +33,8 @@
   {% if page_obj.has_other_pages %}
     <p class="text-sm text-ink-muted">
       Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}.
-      {% if page_obj.has_previous %}<a class="rhp-link" href="?section=transactions&page={{ page_obj.previous_page_number }}{% if search %}&q={{ search|urlencode }}{% endif %}">Previous</a>{% endif %}
-      {% if page_obj.has_next %}<a class="rhp-link" href="?section=transactions&page={{ page_obj.next_page_number }}{% if search %}&q={{ search|urlencode }}{% endif %}">Next</a>{% endif %}
+      {% if page_obj.has_previous %}<a class="rhp-link" href="?section=journals&page={{ page_obj.previous_page_number }}{% if search %}&q={{ search|urlencode }}{% endif %}">Previous</a>{% endif %}
+      {% if page_obj.has_next %}<a class="rhp-link" href="?section=journals&page={{ page_obj.next_page_number }}{% if search %}&q={{ search|urlencode }}{% endif %}">Next</a>{% endif %}
     </p>
   {% endif %}
 </div>

@@ -15,29 +15,27 @@ def safe(settings):
     settings.MAILERS = {"default": {"BACKEND": "django.core.mail.backends.locmem.EmailBackend"}}
 
 
-def test_manager_navigation_is_grouped_by_job(client):
+def test_manager_navigation_is_grouped_by_domain(client):
     manager = make_manager(username="e18-nav-manager")
     client.force_login(manager)
     response = client.get(reverse("manage:home"))
     assert response.status_code == 200
-    groups = response.context["portal_groups"]
-    assert [group["title"] for group in groups] == ["", "", "", "Administration"]
-    labels = [item["label"] for item in response.context["portal_nav"]]
+    domains = response.context["portal_domains"]
+    assert [domain["label"] for domain in domains] == ["Landlord", "Business Operations"]
+    labels = [response.context["portal_overview_item"]["label"]] + [
+        item["label"] for domain in domains for item in domain["items"]
+    ]
     assert labels == [
-        "Today",
+        "Overview",
         "Properties",
         "Tenancies",
         "Rent & Payments",
-        "Expenses & Recoveries",
         "Maintenance",
         "Inbox",
+        "Banking",
+        "Recoveries",
+        "Accounting",
         "Reports",
-        "Documents",
-        "People",
-        "Timeline",
-        "Insurance",
-        "Announcements",
-        "Search",
     ]
 
 
@@ -49,9 +47,7 @@ def test_messages_badge_uses_authorized_unread_count(client):
     client.force_login(manager)
     response = client.get(reverse("manage:home"))
     assert response.status_code == 200
-    message_item = next(
-        item for item in response.context["portal_nav"] if item["key"] == "communications"
-    )
+    message_item = next(item for item in response.context["portal_nav"] if item["key"] == "inbox")
     assert message_item["badge"] == 1
     assert response.context["portal_unread"] == 1
     assert b"portal-nav-badge" in response.content
@@ -81,7 +77,7 @@ def test_manager_dashboard_surfaces_attention_then_the_metric_groups(client):
     body = response.content.decode().split('id="main"', 1)[1]
     assert "Work queue" in body
     assert "All counts" in body
-    assert "Today" in body
+    assert "Overview" in body
 
 
 def test_manager_setup_checklist_guides_an_empty_install(client):
@@ -112,7 +108,8 @@ def test_sidebar_account_is_one_profile_link_with_avatar(client):
     client.force_login(manager)
     response = client.get(reverse("manage:home"))
     assert response.status_code == 200
-    assert b'class="portal-account"' in response.content
+    assert b'class="portal-account-summary"' in response.content
     assert reverse("accounts:profile").encode() in response.content
     assert b"Profile &amp; account" not in response.content
     assert b'aria-label="No photo"' in response.content
+    assert b"Settings" in response.content

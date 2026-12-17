@@ -49,6 +49,11 @@ class ShareRow:
     has_lease: bool
     note: str = ""
 
+    @property
+    def unit_id(self):
+        """The stable key templates and views use for per-unit lookups."""
+        return self.unit.pk
+
 
 @dataclass
 class ResponsibilityRow:
@@ -61,9 +66,8 @@ class ResponsibilityRow:
 
     @property
     def monthly_total(self) -> Decimal:
-        if self.current_cycle is None:
-            return ZERO
-        return self.current_cycle.monthly_total
+        cycle = self.current_cycle or self.next_cycle
+        return cycle.monthly_total if cycle is not None else ZERO
 
     @property
     def allocated_monthly(self) -> Decimal:
@@ -81,9 +85,9 @@ def property_overview(property_obj: Property) -> list[ResponsibilityRow]:
     Read-only and shaped for the property screen; the shares shown are the current
     cycle's, which is what a tenant is being charged this month.
     """
-    units = list(property_obj.units.order_by("identifier"))
+    units = sorted(property_obj.units.all(), key=lambda unit: unit.identifier)
     rows: list[ResponsibilityRow] = []
-    for responsibility in property_obj.responsibilities.order_by("label"):
+    for responsibility in sorted(property_obj.responsibilities.all(), key=lambda row: row.label):
         current = responsibility.current_cycle()
         staged = responsibility.next_cycle()
         cycle = current or staged

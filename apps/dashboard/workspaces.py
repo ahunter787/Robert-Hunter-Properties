@@ -1,5 +1,6 @@
 """Two staff landing views built from the existing records (December 2026 UX)."""
 
+import datetime as dt
 from collections import defaultdict
 from decimal import Decimal
 
@@ -11,7 +12,7 @@ from apps.accounting.models import ChartAccount
 from apps.dashboard import services
 from apps.leases.models import Lease, LeaseStatus
 from apps.ledger import services as ledger_services
-from apps.properties.models import Property
+from apps.properties.models import Property, PropertyNnnPeriod
 
 ZERO = Decimal("0.00")
 
@@ -88,6 +89,24 @@ def _owner_attention(projection):
                 "tone": "info",
             }
         )
+    today = timezone.localdate()
+    for period in PropertyNnnPeriod.objects.filter(
+        generated_at__isnull=False, period_end__lt=today
+    ).select_related("property"):
+        if PropertyNnnPeriod.objects.filter(
+            property=period.property, period_start=period.period_end + dt.timedelta(days=1)
+        ).exists():
+            continue
+        awareness.append(
+            {
+                "label": f"NNN period missing · {period.property.name}",
+                "detail": f"The generated period ended {period.period_end:%b %d, %Y}.",
+                "url": reverse("portfolio:nnn-detail", args=[period.pk]),
+                "badge": "Decision needed",
+                "tone": "warn",
+            }
+        )
+
     for lease in _unresolved_move_outs():
         awareness.append(
             {
@@ -142,14 +161,14 @@ def business_overview(user):
         "portfolio": _portfolio_rows(),
         "metrics": [
             {
-                "label": "Rent collected this month",
+                "label": "Payments received",
                 "value": metrics["month-payments"].value,
                 "money": True,
                 "help": "Cleared receipts recorded this month.",
                 "tone": "good",
             },
             {
-                "label": "Past-due rent",
+                "label": "Past-due charges",
                 "value": metrics["past-due"].value,
                 "money": True,
                 "help": f"{metrics['overdue-accounts'].value} account"
@@ -276,15 +295,4 @@ def operations_today(user):
         ],
         "queue": _queue(projection),
         "projection": projection,
-    }
-
-
-def finances_snapshot():
-    """What the owner may see about cash: configured accounts and the deposit liability."""
-    banks = accounting_services.bank_snapshot()
-    return {
-        "banks": banks,
-        "operating_cash": book_balance("1110"),
-        "deposits_held": book_balance("2300"),
-        "deposit_register_held": book_balance("2300"),
     }

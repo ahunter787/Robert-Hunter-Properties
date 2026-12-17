@@ -1,0 +1,19 @@
+{% load rhp_format %}
+<dialog class="unit-popout" aria-labelledby="unit-popout-title">
+  <div class="unit-popout-head">
+    <p class="rhp-eyebrow">{{ unit.property.name }} · Unit</p>
+    <button type="button" class="unit-popout-close" data-popout-close aria-label="Close unit preview">×</button>
+  </div>
+  <div class="unit-popout-photo">{% if unit.photo %}{% url 'portfolio:unit-photo' unit.pk as popout_photo %}{% else %}{% firstof unit.property.banner_url '' as popout_photo %}{% endif %}{% include "components/location_image.html" with image_url=popout_photo image_label=unit.identifier image_class="unit-popout-image" %}</div>
+  <h2 id="unit-popout-title">{{ unit.identifier }}</h2>
+  <p class="unit-popout-address">{{ unit.property.address_line }}</p>
+  <span class="rhp-badge {% if not unit.is_active %}rhp-badge-danger{% elif unit.current_lease %}rhp-badge-good{% else %}rhp-badge-vacant{% endif %}">{% if not unit.is_active %}Out of service{% elif unit.current_lease %}Occupied{% else %}Vacant{% endif %}</span>
+  <dl class="unit-popout-facts">
+    <div><dt>Tenant</dt><dd>{% if lease %}{{ lease.tenant_names }}{% else %}—{% endif %}</dd></div>
+    <div><dt>Area</dt><dd>{{ unit.square_feet|default_if_none:'Not recorded' }}{% if unit.square_feet %} sq ft{% endif %}</dd></div>
+    <div><dt>Base rent</dt><dd>{% if lease %}{{ lease.current_base_rent|money }}{% else %}—{% endif %}</dd></div>
+    <div><dt>NNN / month</dt><dd>{% if nnn_monthly %}{{ nnn_monthly|money }}{% else %}—{% endif %}</dd></div>
+    <div><dt>Recovery / month</dt><dd>{{ recoveries_monthly|money }}</dd></div>
+  </dl>
+  <div class="unit-popout-actions"><a class="rhp-btn rhp-btn-primary" href="{% url 'portfolio:unit-detail' unit.pk %}{% if request.GET.open %}?open={{ request.GET.open|urlencode }}{% endif %}">Open unit workspace</a></div>
+</dialog>

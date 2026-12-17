@@ -1,0 +1,44 @@
+{% load rhp_format %}
+<section class="rhp-card tenancy-history-card">
+  <div class="flex flex-wrap items-baseline justify-between gap-2">
+    <h2 class="rhp-record-heading">{% if recent_only %}Recent activity{% else %}Payment history{% endif %}</h2>
+    {% if recent_only %}<a class="rhp-record-action" href="{{ lease_tabs.4.url }}">View history →</a>{% else %}<a class="rhp-record-action" href="{{ lease_tabs.2.url }}">View bill &amp; payments →</a>{% endif %}
+  </div>
+  {% if recent_only %}
+    {% if overview_activity %}
+      <ol class="mt-3 divide-y divide-surface-muted">
+        {% for event in overview_activity %}
+          <li class="event-row">
+            <time>{{ event.date|date:"M j" }}</time>
+            <span><strong>{{ event.title }}</strong></span>
+            <b class="{% if event.tone %}money-{{ event.tone }}{% else %}money-statement{% endif %}">{{ event.amount|money }}</b>
+          </li>
+        {% endfor %}
+      </ol>
+    {% else %}
+      <p class="rhp-record-row mt-3 text-ink-muted">No recent ledger activity.</p>
+    {% endif %}
+  {% else %}
+    {% if tenancy_payments %}
+      <ol class="mt-3 divide-y divide-surface-muted">
+        {% for row in tenancy_payments %}
+          <li class="event-row">
+            <time>{{ row.date|date:"M j, Y" }}</time>
+            <span><strong>{{ row.description }}</strong>{% if row.payment_entry %} <span class="rhp-badge {% if row.payment_entry.status == 'CLEARED' %}rhp-badge-good{% elif row.payment_entry.status == 'PENDING' %}rhp-badge-warn{% endif %}">{{ row.payment_entry.get_status_display }}</span>{% endif %}</span>
+            <b class="money-received">{{ row.payment_entry.amount|money }}</b>
+          </li>
+        {% endfor %}
+      </ol>
+    {% else %}
+      <p class="rhp-record-row mt-3 text-ink-muted">No payments have been recorded for this tenancy.</p>
+    {% endif %}
+  {% endif %}
+</section>
+{% if not recent_only %}
+  <section class="rhp-card tenancy-history-card">
+    <div class="flex flex-wrap items-baseline justify-between gap-2"><h2 class="rhp-record-heading">Other activity</h2><a class="rhp-record-action" href="{{ lease_tabs.2.url }}">Open account →</a></div>
+    <ol class="mt-3 divide-y divide-surface-muted">
+      {% for event in history %}<li class="py-3"><p class="rhp-record-row font-medium">{{ event.summary }}</p><p class="rhp-record-meta">{{ event.created_at|date:"M j, Y, g:i A" }}{% if event.actor %} · {{ event.actor.display_name }}{% endif %}</p></li>{% empty %}<li class="rhp-record-row py-3 text-ink-muted">No other activity recorded yet.</li>{% endfor %}
+    </ol>
+  </section>
+{% endif %}

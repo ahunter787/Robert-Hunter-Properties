@@ -38,7 +38,7 @@
       <p class="rhp-eyebrow">Bank reconciliation</p>
       <p class="mt-1 text-xl font-semibold">{{ banks.awaiting }} awaiting · {{ banks.unmatched }} unmatched</p>
       <p class="mt-1 text-sm text-ink-muted">Importing a statement is not reconciling it.</p>
-      <a class="rhp-link mt-2 inline-block" href="?section=banking">Open banking →</a>
+      <a class="rhp-link mt-2 inline-block" href="{% url 'banking:index' %}">Open banking →</a>
     </section>
     <section class="rhp-card">
       <p class="rhp-eyebrow">Period close</p>
@@ -52,7 +52,7 @@
     {% if pending.postable %}
       <p class="mt-2 text-sm">Charges: {{ pending.counts.charges }} · Payments: {{ pending.counts.payments }} · Credit applications: {{ pending.counts.applications }}</p>
       {% if can_post_pending %}
-        <form method="post" action="?section=bookkeeping" class="mt-3">
+        <form method="post" action="?section=close" class="mt-3">
           {% csrf_token %}
           <input type="hidden" name="action" value="post-pending">
           <button class="rhp-btn rhp-btn-secondary">Post {{ pending.counts.total }} pending entr{{ pending.counts.total|pluralize:"y,ies" }}</button>
@@ -95,7 +95,7 @@
       <li>{% if banks.awaiting %}{{ banks.awaiting }} statement{{ banks.awaiting|pluralize }} awaiting reconciliation{% else %}<span class="rhp-status rhp-status-success">Clear</span>{% endif %} Bank reconciliation</li>
     </ul>
     {% if can_close %}
-      <form method="post" action="?section=bookkeeping" class="mt-4">
+      <form method="post" action="?section=close" class="mt-4">
         {% csrf_token %}
         <input type="hidden" name="action" value="close">
         {% include "components/form.html" with form=close_form %}

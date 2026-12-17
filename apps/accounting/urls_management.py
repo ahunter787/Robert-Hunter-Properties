@@ -16,13 +16,13 @@ urlpatterns = [
     ),
     path(
         "journals/",
-        views.SectionRedirectView.as_view(section="transactions"),
+        views.SectionRedirectView.as_view(section="journals"),
         name="journal-list",
     ),
     path("journals/<int:pk>/", views.JournalDetailView.as_view(), name="journal-detail"),
     path(
         "control/",
-        views.SectionRedirectView.as_view(section="bookkeeping"),
+        views.SectionRedirectView.as_view(section="close"),
         name="control",
     ),
     path(
@@ -33,7 +33,7 @@ urlpatterns = [
     path("opening/new/", views.OpeningBalanceCreateView.as_view(), name="opening-create"),
     path(
         "bills/",
-        views.SectionRedirectView.as_view(section="vendor-bills"),
+        views.SectionRedirectView.as_view(section="income-expenses"),
         name="bill-list",
     ),
     path("bills/new/", views.VendorBillCreateView.as_view(), name="bill-create"),
@@ -77,7 +77,7 @@ urlpatterns = [
     ),
     path(
         "closing/",
-        views.SectionRedirectView.as_view(section="bookkeeping"),
+        views.SectionRedirectView.as_view(section="close"),
         name="closing",
     ),
     path(

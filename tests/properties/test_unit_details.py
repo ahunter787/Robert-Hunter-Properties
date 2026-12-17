@@ -19,6 +19,7 @@ def unit_payload(property_, **overrides):
     payload = {
         "property": property_.pk,
         "identifier": "1",
+        "square_feet": 800,
         "is_active": "on",
     }
     payload.update(overrides)
@@ -39,13 +40,15 @@ def test_square_feet_is_saved(signed_in):
     assert Unit.objects.get(identifier="1").square_feet == 850
 
 
-def test_square_feet_is_optional(signed_in):
+def test_square_feet_is_required_at_setup(signed_in):
     property_ = make_property()
 
-    response = signed_in.post(reverse("portfolio:unit-create"), unit_payload(property_))
+    response = signed_in.post(
+        reverse("portfolio:unit-create"), unit_payload(property_, square_feet="")
+    )
 
-    assert response.status_code == 302
-    assert Unit.objects.get(identifier="1").square_feet is None
+    assert response.status_code == 200
+    assert not Unit.objects.exists()
 
 
 def test_zero_square_feet_is_refused(signed_in):
@@ -260,3 +263,16 @@ def test_pagination_pages_by_property_and_keeps_filters(signed_in):
     # And a filter that leaves one property needs no pagination at all.
     single = signed_in.get(reverse("portfolio:unit-list"), {"q": "Aardvark"})
     assert [property_.name for property_ in single.context["properties"]] == ["Aardvark House"]
+
+
+def test_a_unit_cannot_claim_more_than_the_property_total(signed_in):
+    property_ = make_property(rentable_square_feet=1000)
+    make_unit(property_, identifier="Existing", square_feet=800)
+
+    response = signed_in.post(
+        reverse("portfolio:unit-create"),
+        unit_payload(property_, identifier="Too big", square_feet=300),
+    )
+
+    assert response.status_code == 200
+    assert not Unit.objects.filter(identifier="Too big").exists()

@@ -333,6 +333,7 @@ def test_the_summary_header_sits_with_its_rows(client):
     client.force_login(manager())
 
     body = client.get(reverse("accounting:report-ar-aging")).content.decode()
+    body = body.split('id="main"', 1)[1]
 
     assert body.index("ar-aging-scroll") < body.index("ar-aging-labels") < body.index("<details")
 

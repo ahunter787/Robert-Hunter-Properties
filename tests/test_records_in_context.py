@@ -45,11 +45,18 @@ def test_a_tenancy_carries_its_documents_payments_insurance_and_history(client, 
 
     assert "Documents" in body
     assert "Rent &amp; Payments" in body or "Rent & Payments" in body
-    assert "Insurance" in body
     assert "History" in body
     assert "?section=documents" in body
-    assert "?section=insurance" in body
     assert "?section=history" in body
+    documents = client.get(
+        reverse("leases:lease-detail", args=[lease.pk]), {"section": "documents"}
+    ).content.decode()
+    assert "Insurance" in documents
+    insurance = client.get(
+        reverse("leases:lease-detail", args=[lease.pk]),
+        {"section": "documents", "view": "insurance"},
+    ).content.decode()
+    assert "Insurance" in insurance
 
 
 def test_a_unit_opens_its_current_tenancy(client, tenancy):

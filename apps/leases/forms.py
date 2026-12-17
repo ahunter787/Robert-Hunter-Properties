@@ -97,14 +97,11 @@ class LeaseForm(StyledModelForm):
         # the view say so: a stated lease's amounts are added on the lease page (E4).
         template = cleaned.get("template")
         if template and template not in STEPPING_TEMPLATES:
-            stale = [
-                field
-                for field in ("step_up_month", "step_up_percent", "step_up_amount")
-                if cleaned.get(field)
-            ]
-            if stale:
-                for field in stale:
-                    cleaned[field] = None
+            fields = ("step_up_month", "step_up_percent", "step_up_amount")
+            had_rule = any(cleaned.get(field) for field in fields)
+            for field in fields:
+                cleaned[field] = None
+            if had_rule:
                 self.rule_cleared = True
 
         start_date, end_date = cleaned.get("start_date"), cleaned.get("end_date")

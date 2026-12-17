@@ -59,7 +59,8 @@ def test_recovery_label_and_charge_icons_match_their_records_in_both_routes(clie
     make_charge(lease, amount=Decimal("1850"), description="Rent for October")
     make_payment(lease, amount=Decimal("200"))
     for route in ("leases:lease-detail", "ledger:lease-ledger"):
-        html = client.get(reverse(route, args=[lease.pk])).content.decode()
+        params = {"section": "money"} if route == "leases:lease-detail" else {}
+        html = client.get(reverse(route, args=[lease.pk]), params).content.decode()
         assert "Expense Recovery" in html
         assert "Responsibility" not in html
         assert 'data-financial-icon="recovery"' in html
@@ -89,11 +90,15 @@ def test_both_entry_routes_have_identical_workspace_and_navigation(client):
     lease = lease_for_review()
     make_charge(lease, amount=Decimal("840"), due_date=timezone.localdate() + timedelta(days=15))
     content = []
-    for route in ("leases:lease-detail", "ledger:lease-ledger"):
-        response = client.get(reverse(route, args=[lease.pk]), {"q": "Studio"})
+    expected = {
+        "leases:lease-detail": ("money", "tenancies", {"section": "money", "q": "Studio"}),
+        "ledger:lease-ledger": ("money", "rent-payments", {"q": "Studio"}),
+    }
+    for route, (section, active, params) in expected.items():
+        response = client.get(reverse(route, args=[lease.pk]), params)
         assert response.status_code == 200
-        assert response.context["lease_section"] == "ledger"
-        assert response.context["portal_active"] == "leases"
+        assert response.context["lease_section"] == section
+        assert response.context["portal_active"] == active
         assert b'aria-label="Lease sections"' in response.content
         assert b"Full-width ledger" not in response.content
         assert b"Unit workspace" not in response.content
@@ -103,9 +108,14 @@ def test_both_entry_routes_have_identical_workspace_and_navigation(client):
         content.append(
             re.sub(r'value="[A-Za-z0-9]{64}"', 'value="CSRF"', response.content.decode())
         )
-    assert content[0] == content[1]
+
+    def main_content(html):
+        return html.split('id="main"', 1)[1]
+
+    assert main_content(content[0]) == main_content(content[1])
     response = client.get(reverse("ledger:lease-ledger", args=[lease.pk]), {"section": "terms"})
-    assert response.context["lease_section"] == "ledger"
+    assert response.context["lease_section"] == "lease"
+    assert response.context["lease_view"] == "terms"
 
 
 @pytest.mark.parametrize(
@@ -259,7 +269,8 @@ def test_default_history_is_newest_first_and_keeps_full_history_balances(client)
         (row.date, getattr(row, "kind", "payment")): row.running_balance for row in complete
     }
     for route in ("leases:lease-detail", "ledger:lease-ledger"):
-        response = client.get(reverse(route, args=[lease.pk]))
+        params = {"section": "money"} if route == "leases:lease-detail" else {}
+        response = client.get(reverse(route, args=[lease.pk]), params)
         rows = response.context["transaction_rows"]
         assert response.context["transaction_sort"] == "newest"
         assert response.context["transaction_history"] == "year"
@@ -272,9 +283,13 @@ def test_default_history_is_newest_first_and_keeps_full_history_balances(client)
         )
         assert rows[0].running_balance == Decimal("300")
         assert "Show all history (1 older transaction)" in response.content.decode()
-        all_history = client.get(
-            reverse(route, args=[lease.pk]), {"history": "all", "sort": "oldest", "q": "Studio"}
-        )
+        all_history_params = {
+            "history": "all",
+            "sort": "oldest",
+            "q": "Studio",
+            **({"section": "money"} if route == "leases:lease-detail" else {}),
+        }
+        all_history = client.get(reverse(route, args=[lease.pk]), all_history_params)
         assert len(all_history.context["transaction_rows"]) == 5
         assert all_history.context["transaction_rows"][0].transactions[0].charge_entry == old
         assert all(

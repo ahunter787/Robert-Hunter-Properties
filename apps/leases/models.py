@@ -230,6 +230,8 @@ class Lease(models.Model):
     financial_ready = models.BooleanField(default=False, editable=False)
     start_date = models.DateField()
     end_date = models.DateField()
+    is_archived = models.BooleanField(default=False, db_index=True)
+    archived_at = models.DateTimeField(null=True, blank=True)
     monthly_rent = models.DecimalField(
         max_digits=12,
         decimal_places=2,
@@ -263,8 +265,8 @@ class Lease(models.Model):
         decimal_places=2,
         null=True,
         blank=True,
-        validators=[MinValueValidator(Decimal("0.01"))],
-        help_text="Yearly increase as a percentage: 7 means 7%.",
+        validators=[MinValueValidator(Decimal("0"))],
+        help_text="Yearly increase as a percentage: 7 means 7%. Zero means no increase.",
     )
     step_up_amount = models.DecimalField(
         max_digits=12,
@@ -435,6 +437,11 @@ class Lease(models.Model):
         return self.account_status == LeaseAccountStatus.SETTLED
 
     @property
+    def can_archive(self) -> bool:
+        """An ended, settled tenancy can leave the working list without losing history."""
+        return self.status == LeaseStatus.ENDED and self.is_settled and not self.is_archived
+
+    @property
     def stopped_on(self) -> dt.date:
         """When the tenancy stopped: the day recorded, or the term it ran to.
 
@@ -531,6 +538,14 @@ class Lease(models.Model):
         return self.billing_start_date or self.start_date
 
     @property
+    def starts_before_records(self) -> bool:
+        """Whether this term predates RHP's financial start date."""
+        cutover = FinancialCutover.objects.first()
+        if cutover is not None:
+            return self.start_date < cutover.first_native_date
+        return self.start_date < timezone.localdate().replace(day=1)
+
+    @property
     def needs_starting_account(self) -> bool:
         """A live tenancy from before RHP that nobody has placed yet.
 
@@ -581,7 +596,12 @@ class Lease(models.Model):
         applicable = [r for r in self.nnn_rates_ordered if r.effective_from <= on_date]
         if not applicable:
             return ZERO
-        return applicable[-1].monthly_amount
+        rate = applicable[-1]
+        if rate.source_nnn_id and not (
+            rate.source_nnn.period_start <= on_date <= rate.source_nnn.period_end
+        ):
+            return ZERO
+        return rate.monthly_amount
 
     @property
     def starting_rent(self) -> Decimal:
@@ -601,6 +621,16 @@ class Lease(models.Model):
     def current_month_total(self) -> Decimal:
         """Rent plus NNN at today's figures: what a month costs before utilities."""
         return self.current_base_rent + self.current_nnn
+
+    @property
+    def nnn_source_missing(self) -> bool:
+        """Whether a generated NNN rate has no source period covering today."""
+        if not self.uses_nnn:
+            return False
+        rate = self.current_nnn_rate()
+        return bool(
+            rate and rate.source_nnn_id and timezone.localdate() > rate.source_nnn.period_end
+        )
 
     def next_rent_change(self, *, today=None) -> RentPeriod | None:
         """The next period whose amount starts after today, if there is one."""
@@ -728,6 +758,14 @@ class NnnRate(models.Model):
         max_digits=12, decimal_places=2, validators=[MinValueValidator(Decimal("0"))]
     )
     note = models.CharField(max_length=200, blank=True)
+    source_nnn = models.ForeignKey(
+        "properties.PropertyNnnPeriod",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="leases",
+        help_text="The property NNN worksheet that generated this rate.",
+    )
     set_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.SET_NULL,
@@ -754,7 +792,16 @@ class NnnRate(models.Model):
 
     def clean(self):
         super().clean()
-        _check_due_date(self)
+        if self.source_nnn_id:
+            # A generated NNN rate starts with the property NNN period or the
+            # lease start, not necessarily on the rent due day.
+            if self.lease_id and self.effective_from:
+                if not (self.lease.start_date <= self.effective_from <= self.lease.end_date):
+                    raise ValidationError(
+                        {"effective_from": "That date is outside this lease's term."}
+                    )
+        else:
+            _check_due_date(self)
         if self.lease_id is not None and not self.lease.uses_nnn:
             raise ValidationError({"lease": "Only a lease that carries NNN takes an NNN amount."})
 

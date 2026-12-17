@@ -61,7 +61,7 @@ def test_both_lease_routes_offer_the_e6_action(client):
     client.force_login(manager())
 
     for url in (
-        reverse("leases:lease-detail", args=[lease.pk]),
+        reverse("leases:lease-detail", args=[lease.pk]) + "?section=money",
         reverse("ledger:lease-ledger", args=[lease.pk]),
     ):
         body = client.get(url).content.decode()

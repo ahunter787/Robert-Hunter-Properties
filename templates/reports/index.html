@@ -1,9 +1,9 @@
 {% extends "base.html" %}
 {% block title %}Reports — RHP{% endblock %}
 {% block content %}
-<div class="space-y-6">
+<div class="space-y-6 business-workspace">
   <header class="rhp-page-head">
-    <div><p class="rhp-eyebrow">RHP</p><h1>Reports</h1><p class="rhp-page-sub">One report library. Every figure comes from the ledger and portfolio at the chosen date; the CSV carries the same scope.</p></div>
+    <div><p class="rhp-eyebrow">{{ portal_domain_label|default:"Business Operations" }}</p><h1>Reports</h1><p class="rhp-page-sub">One report library. Every figure comes from the ledger and portfolio at the chosen date; the CSV carries the same scope.</p></div>
     <div class="rhp-action-bar"><a class="rhp-btn rhp-btn-secondary" href="{% url 'reports:search' %}">Search records</a></div>
   </header>
 

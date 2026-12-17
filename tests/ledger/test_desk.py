@@ -316,8 +316,9 @@ def test_the_ledger_of_a_draft_says_there_is_no_ledger_yet(signed_in):
 
     body = signed_in.get(reverse("ledger:lease-ledger", args=[lease.pk])).content.decode()
 
-    assert "No financial account yet" in body
-    assert "Post due rent charges" not in body
+    assert "Activate this tenancy" in body
+    assert "Activate lease" in body
+    assert "Post due charges" not in body
 
 
 def test_the_overview_lists_balances_and_totals(signed_in):

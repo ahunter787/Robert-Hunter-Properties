@@ -1,11 +1,9 @@
 {% extends "base.html" %}
-{% load accounting_tabs %}
-
 {% block title %}Add a bank account — RHP{% endblock %}
 
 {% block content %}
-  {% accounting_tabs "banking" %}
-  <div class="mx-auto w-full max-w-xl space-y-6">
+<p class="mb-3"><a class="rhp-link" href="{% url 'banking:index' %}">← Banking</a></p>
+    <div class="mx-auto w-full max-w-xl space-y-6">
     <div>
       <p class="rhp-eyebrow"><a href="{% url 'accounting:bank-list' %}" class="underline-offset-2 hover:underline">Bank accounts</a></p>
       <h1 class="mt-1 text-2xl font-semibold tracking-tight">Add a bank account</h1>

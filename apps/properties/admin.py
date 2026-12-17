@@ -17,6 +17,7 @@ class PropertyAdmin(admin.ModelAdmin):
     list_display = ("name", "property_type", "city", "state", "is_active", "unit_total")
     list_filter = ("property_type", "is_active", "state")
     search_fields = ("name", "street", "city", "postal_code")
+    filter_horizontal = ("amenities",)
     inlines = [UnitInline]
 
     def get_queryset(self, request):

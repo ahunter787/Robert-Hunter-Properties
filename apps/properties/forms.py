@@ -1,5 +1,7 @@
 """Forms for the portfolio screens."""
 
+from decimal import Decimal
+
 from django import forms
 from django.conf import settings
 from django.core.exceptions import ValidationError
@@ -7,9 +9,10 @@ from django.db.models import Q
 
 from apps.common.forms import StyledForm, StyledModelForm
 from apps.common.images import validate_image_upload
+from apps.documents.forms import DocumentForm
 from apps.properties.constants import PropertyType
 from apps.properties.locations import parse_coordinates
-from apps.properties.models import Amenity, Property, Unit
+from apps.properties.models import Amenity, NnnDocumentKind, Property, Unit
 
 
 class PropertyDeleteConfirmationForm(StyledForm):
@@ -45,14 +48,31 @@ class PropertyForm(StyledModelForm):
             "city",
             "state",
             "postal_code",
+            "rentable_square_feet",
+            "amenities",
             "cam_rate_per_sqft",
             "notes",
             "banner_image",
             "is_active",
         ]
-        labels = {"is_active": "In service", "banner_image": "Banner photo"}
+        labels = {
+            "is_active": "In service",
+            "banner_image": "Banner photo",
+            "cam_rate_per_sqft": "CAM rate per rentable sq ft ($)",
+            "rentable_square_feet": "Total rentable square feet",
+            "amenities": "Building amenities",
+        }
         widgets = {"banner_image": forms.FileInput()}
         help_texts = {
+            "rentable_square_feet": (
+                "The whole building's rentable area. Units may add up to less than this; "
+                "the remainder stays with RHP as storage, common area or future space."
+            ),
+            "cam_rate_per_sqft": (
+                "Optional dollar rate for common-area maintenance. This is not the building's "
+                "total area."
+            ),
+            "amenities": "Hold Ctrl (or Cmd) to choose more than one.",
             "is_active": "Uncheck to retire the property without losing its history.",
             "banner_image": (
                 "JPEG, PNG, or WebP. A new photo replaces the current banner when you save."
@@ -61,6 +81,13 @@ class PropertyForm(StyledModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        offered = Amenity.objects.filter(is_active=True)
+        if self.instance.pk:
+            offered = Amenity.objects.filter(
+                Q(is_active=True) | Q(pk__in=self.instance.amenities.values("pk"))
+            )
+        self.fields["amenities"].queryset = offered.order_by("name")
+        self.fields["amenities"].help_text = "Hold Ctrl (or Cmd) to choose more than one."
         if self.instance.pk and self.instance.has_map_pin:
             self.fields[
                 "coordinates"
@@ -78,6 +105,19 @@ class PropertyForm(StyledModelForm):
 
     def clean_city(self) -> str:
         return " ".join(self.cleaned_data["city"].split())
+
+    def clean_rentable_square_feet(self):
+        total = self.cleaned_data.get("rentable_square_feet")
+        if total is None:
+            return total
+        units = self.instance.units.all() if self.instance.pk else []
+        unit_total = sum(unit.square_feet or 0 for unit in units)
+        if total < unit_total:
+            raise ValidationError(
+                f"The units already claim {unit_total:,} sq ft, so the property total "
+                "cannot be less than that."
+            )
+        return total
 
     def clean_banner_image(self):
         return validate_image_upload(
@@ -125,6 +165,7 @@ class PropertyForm(StyledModelForm):
         instance.latitude, instance.longitude = self.cleaned_data.get("coordinates") or (None, None)
         if commit:
             instance.save()
+            self.save_m2m()
         return instance
 
 
@@ -146,6 +187,7 @@ class UnitForm(StyledModelForm):
         labels = {"is_active": "In service"}
         widgets = {"photo": forms.FileInput()}
         help_texts = {
+            "square_feet": "Required; NNN and recovery allocations use the unit's rentable area.",
             "is_active": "Uncheck for a unit that is out of service.",
             "bedrooms": "Residential properties only.",
             "bathrooms": "Residential properties only. Half baths are allowed, for example 1.5.",
@@ -153,6 +195,7 @@ class UnitForm(StyledModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self.fields["square_feet"].required = True
         # Only in-service properties can take new units - but a unit already on a
         # retired property keeps that property selectable, otherwise saving the
         # form would silently move it somewhere else.
@@ -163,6 +206,13 @@ class UnitForm(StyledModelForm):
             )
         self.fields["property"].queryset = properties.order_by("name")
         self.fields["property"].empty_label = "Select a property"
+        property_id = (
+            self.instance.property_id
+            if self.instance.pk
+            else self.data.get("property") or self.initial.get("property")
+        )
+        property_obj = next((p for p in properties if str(p.pk) == str(property_id)), None)
+        self.commercial_building = bool(property_obj and property_obj.is_commercial)
 
         # Retired amenities stay on the units that have them, but are no longer
         # offered; a unit being edited keeps any it already has selectable.
@@ -230,4 +280,60 @@ class UnitForm(StyledModelForm):
                 f"{property_.name} is a commercial property, so bedrooms and bathrooms are "
                 "not recorded for its units. Leave them blank.",
             )
+        area = cleaned.get("square_feet")
+        if property_ and property_.rentable_square_feet and area:
+            siblings = property_.units.exclude(pk=self.instance.pk)
+            claimed = sum(unit.square_feet or 0 for unit in siblings)
+            if claimed + area > property_.rentable_square_feet:
+                self.add_error(
+                    "square_feet",
+                    f"{property_.name} has only {property_.rentable_square_feet:,} sq ft "
+                    f"rentable; its other units already claim {claimed:,} sq ft.",
+                )
         return cleaned
+
+
+class PropertyNnnPeriodForm(StyledForm):
+    """Name the NNN year; the December–November dates are derived, never typed."""
+
+    property = forms.ModelChoiceField(queryset=Property.objects.none(), label="Property")
+    nnn_year = forms.IntegerField(
+        label="NNN year",
+        min_value=2000,
+        max_value=2100,
+        help_text="The period runs December 1 to November 30 of the following year.",
+    )
+    property_tax = forms.DecimalField(
+        label="Property tax", max_digits=12, decimal_places=2, min_value=Decimal("0.00")
+    )
+    insurance = forms.DecimalField(
+        label="Insurance", max_digits=12, decimal_places=2, min_value=Decimal("0.00")
+    )
+    cam_maintenance = forms.DecimalField(
+        label="CAM / maintenance", max_digits=12, decimal_places=2, min_value=Decimal("0.00")
+    )
+    note = forms.CharField(
+        label="Note",
+        required=False,
+        widget=forms.Textarea(attrs={"rows": 3}),
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        from django.utils import timezone
+
+        self.fields["property"].queryset = Property.objects.active().order_by("name")
+        if not self.is_bound:
+            self.fields["nnn_year"].initial = timezone.localdate().year
+
+
+class NnnSourceDocumentForm(DocumentForm):
+    """Upload a staff-only source document and classify it for the worksheet."""
+
+    kind = forms.ChoiceField(choices=NnnDocumentKind.choices, label="Source type")
+
+    def __init__(self, *args, period, **kwargs):
+        self.period = period
+        super().__init__(*args, property=period.property, **kwargs)
+        self.fields["tenant_visible"].initial = False
+        self.fields["tenant_visible"].disabled = True

@@ -2,15 +2,31 @@
 {% load rhp_format %}
 {% block title %}{{ property.name }} — RHP{% endblock %}
 {% block workspace_content %}
-{% if workspace_section == 'overview' or workspace_section == 'details' %}
-<div class="record-actions"><a class="rhp-btn rhp-btn-secondary" href="{% url 'portfolio:property-update' property.pk %}">Edit property</a><a class="rhp-btn rhp-btn-primary" href="{% url 'portfolio:unit-create' %}?property={{ property.pk }}">Add unit</a><form method="post" action="{% url 'portfolio:property-toggle-active' property.pk %}">{% csrf_token %}<button class="rhp-btn rhp-btn-secondary">{% if property.is_active %}Take out of service{% else %}Return to service{% endif %}</button></form>{% if user.is_admin_or_above %}<a class="rhp-btn rhp-btn-danger" href="{% url 'portfolio:property-delete' property.pk %}">Delete property</a>{% endif %}</div>
-{% if workspace_section == 'overview' %}
-<section class="workspace-section"><h2>Property overview</h2><div class="workspace-metrics"><div><strong>{{ unit_total }}</strong><span>Units</span></div><div><strong>{{ occupancy|length }}</strong><span>Occupied</span></div><div><strong>{{ maintenance.count }}</strong><span>Active maintenance requests</span></div></div><p>{{ property.get_property_type_display }} · {% if property.is_active %}In service{% else %}Out of service{% endif %}</p>{% if total_square_feet %}<p>Total square feet: {{ total_square_feet }} sq ft</p>{% endif %}</section>
-<section class="workspace-section"><h2>Occupants and active leases</h2>{% for row in occupancy %}<div class="workspace-row workspace-row-grid"><div><a href="{% url 'portfolio:unit-detail' row.unit.pk %}"><strong>{{ row.unit.identifier }}</strong></a><p>{{ row.lease.tenant_names }}</p></div><span>{{ row.lease.current_base_rent|money }} / month</span><a href="{% url 'leases:lease-detail' row.lease.pk %}">Open lease</a></div>{% empty %}<p>No active leases at this property.</p>{% endfor %}</section>
-<section class="workspace-section"><h2>Units</h2>{% for row in units %}<a class="workspace-row workspace-row-grid" href="{% url 'portfolio:unit-detail' row.pk %}"><strong>{{ row.identifier }}</strong><span>{% if not row.is_active %}Out of service{% elif row.current_lease %}Occupied{% elif row.upcoming_lease %}Upcoming {{ row.upcoming_lease.start_date|date:"M j, Y" }}{% else %}Vacant{% endif %}</span><span>Square feet: {{ row.square_feet|default_if_none:'Not recorded' }}</span></a>{% empty %}<p>No units yet. Add the first unit so leases can be attached to it.</p>{% endfor %}</section>
-{% else %}
-<section class="workspace-section"><h2>Property details</h2><dl class="workspace-facts"><div><dt>Address</dt><dd>{{ property.address_line }}</dd></div><div><dt>Property type</dt><dd>{{ property.get_property_type_display }}</dd></div><div><dt>Total square feet</dt><dd>{{ total_square_feet|default_if_none:'Not recorded' }}</dd></div><div><dt>Units</dt><dd>{{ unit_active }} in service / {{ unit_total }} total</dd></div>{% if property.cam_rate %}<div><dt>CAM per square foot</dt><dd>{{ property.cam_rate|money }}</dd></div>{% endif %}</dl>{% if property.notes %}<h3>Staff notes</h3><p>{{ property.notes|linebreaksbr }}</p>{% endif %}</section>
-<section class="workspace-section"><div class="section-heading"><h2>Location</h2>{% if map_external_url %}<a href="{{ map_external_url }}" target="_blank" rel="noopener">Open in Google Maps</a>{% endif %}</div>{% if map_embed_url %}<iframe src="{{ map_embed_url }}" title="Map of {{ property.address_line }}" class="location-map" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe><p class="rhp-help">The pin is {{ property.latitude }}, {{ property.longitude }}.</p>{% else %}<p>No map pin yet. Add one from Edit property.</p>{% endif %}</section>
-{% endif %}
-{% else %}{% include "management/location_section.html" %}{% endif %}
+<nav class="property-detail-nav" aria-label="Property navigation"><a href="{% url 'portfolio:property-list' %}">← All properties</a><span aria-hidden="true">/</span><span>{{ property.name }}</span></nav>
+<header class="rhp-page-head"><div><p class="rhp-eyebrow">Landlord</p><h1>{{ property.name }}</h1><p class="rhp-page-sub">{{ property.address_line }}</p></div></header>
+{% if workspace_card %}{% include "management/_property_card.html" with p=workspace_card expanded=True is_detail=True %}{% else %}<div class="rhp-card">{{ property.name }}</div>{% endif %}
+<section class="rhp-card mt-6 property-details-card">
+  <h2 class="rhp-record-heading">Property details</h2>
+  <dl class="workspace-facts"><div><dt>Address</dt><dd>{{ property.address_line }}</dd></div><div><dt>Property type</dt><dd>{{ property.get_property_type_display }}</dd></div><div><dt>Total rentable square feet<span class="sr-only"> Square feet Total square feet</span></dt><dd>{{ total_square_feet|default_if_none:'Not recorded' }}</dd></div><div><dt>Unit square footage</dt><dd>{{ unit_square_feet_total }} sq ft</dd></div>{% if unassigned_square_feet %}<div><dt>Unassigned / RHP space</dt><dd>{{ unassigned_square_feet }} sq ft</dd></div>{% endif %}<div><dt>Units</dt><dd>{{ unit_active }} in service / {{ unit_total }} total</dd></div>{% if property.cam_rate %}<div><dt>CAM rate ($/rentable sq ft)</dt><dd>{{ property.cam_rate|money }}</dd></div>{% endif %}</dl>
+  <h3>Building amenities</h3>{% for amenity in property.amenities.all %}<span class="rhp-badge">{{ amenity.name }}</span>{% empty %}<p class="text-ink-muted">No building amenities recorded.</p>{% endfor %}
+  {% if property.notes %}<h3>Staff notes</h3><p>{{ property.notes|linebreaksbr }}</p>{% endif %}
+  <div class="property-map-block">
+    <div class="section-heading"><h3>Location</h3>{% if map_external_url %}<a href="{{ map_external_url }}" target="_blank" rel="noopener">Open in Google Maps</a>{% endif %}</div>
+    {% if map_embed_url %}<iframe src="{{ map_embed_url }}" title="Map of {{ property.address_line }}" class="location-map" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>{% elif property.has_map_pin %}<p>Map data is available, but no embed key is configured.</p>{% else %}<p>No map pin yet. Add one from Edit property.</p>{% endif %}
+  </div>
+  {% include "management/location_section.html" %}
+</section>
+<section class="rhp-card mt-6">
+  <div class="property-section-head"><h2>Records</h2></div>
+  <div class="rhp-action-bar">
+    <a class="rhp-btn rhp-btn-secondary" href="{% url 'documents:list' %}?property={{ property.pk }}">Documents</a>
+    <a class="rhp-btn rhp-btn-secondary" href="{% url 'insurance:staff-list' %}?property={{ property.pk }}">Renters insurance</a>
+    <a class="rhp-btn rhp-btn-secondary" href="{% url 'timeline:list' %}?property={{ property.pk }}">Tenancy history</a>
+  </div>
+</section>
+<section class="rhp-card mt-6">
+  <div class="property-section-head"><h2>Occupants and active leases</h2><a class="rhp-link" href="{% url 'leases:lease-list' %}">All tenancies →</a></div>
+  {% for row in occupancy %}<div class="workspace-row workspace-row-grid"><div><a href="{% url 'portfolio:unit-detail' row.unit.pk %}" class="rhp-link font-semibold">{{ row.unit.identifier }}</a><p>{{ row.lease.tenant_names }}</p></div><span>{{ row.lease.current_base_rent|money }} / month</span><a href="{% url 'leases:lease-detail' row.lease.pk %}?from=unit&amp;unit={{ row.unit.pk }}">Open lease</a></div>{% empty %}<p class="text-ink-muted">No active leases at this property.</p>{% endfor %}
+  {% if upcoming %}<p class="mt-3 text-sm text-ink-muted"><span class="rhp-badge">Upcoming</span> {% for unit_id, lease in upcoming.items %}{{ lease.unit.identifier }} is scheduled to start {{ lease.start_date|date:"M j, Y" }}. {% endfor %}</p>{% endif %}
+</section>
 {% endblock %}

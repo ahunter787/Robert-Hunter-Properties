@@ -802,7 +802,7 @@ def test_the_lease_page_shows_the_schedule_and_the_staged_nnn(as_admin):
 
     assert "Triple net (NNN)" in body
     assert "Current: $150.00 a month from" in " ".join(body.split())
-    assert "Schedule next NNN amount" in body
+    assert "NNN amounts are generated from the property" in body
     assert f"{first:%b} {first.day}, {first.year}" in body
 
 

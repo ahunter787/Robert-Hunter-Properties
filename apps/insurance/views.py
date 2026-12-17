@@ -6,6 +6,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 
 from apps.common.files import document_response
 from apps.leases.models import Lease
+from apps.properties.models import Property
 
 from . import services
 from .forms import InsuranceProofForm, InsuranceReviewForm
@@ -65,8 +66,18 @@ def staff_list(request):
         .select_related("unit__property")
         .order_by("unit__property__name", "unit__identifier")
     )
+    selected_property = None
+    if raw := request.GET.get("property"):
+        if not raw.isdigit():
+            raise Http404
+        selected_property = get_object_or_404(Property, pk=raw)
+        leases = leases.filter(unit__property=selected_property)
     rows = [{"lease": lease, "state": services.state_for(lease)} for lease in leases]
-    return render(request, "insurance/staff_list.html", {"rows": rows})
+    return render(
+        request,
+        "insurance/staff_list.html",
+        {"rows": rows, "selected_property": selected_property},
+    )
 
 
 @login_required

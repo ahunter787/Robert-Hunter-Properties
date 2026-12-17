@@ -73,3 +73,162 @@
     addEventListener('pagehide', () => sessionStorage.setItem(key(), String(scrollY)));
   } catch { /* Native browser history works when storage is disabled. */ }
 })();
+
+// E23: the unit popout is a native dialog loaded through HTMX. The plain link
+// still reaches the full unit workspace when JavaScript is unavailable.
+(() => {
+  let trigger = null;
+  const root = () => document.getElementById('unit-popout');
+  const dialog = () => root()?.querySelector('dialog.unit-popout');
+
+  function openDialog() {
+    const el = dialog();
+    if (!el) return;
+    if (typeof el.showModal === 'function' && !el.open) el.showModal();
+    el.setAttribute('tabindex', '-1');
+    el.focus();
+  }
+
+  function closeDialog() {
+    const el = dialog();
+    if (el) {
+      if (el.open) el.close();
+      root().replaceChildren();
+    }
+    if (trigger && document.body.contains(trigger)) trigger.focus();
+    trigger = null;
+  }
+
+  document.addEventListener('click', (event) => {
+    const opener = event.target.closest('[data-popout-trigger]');
+    if (opener) trigger = opener;
+    if (event.target.closest('[data-popout-close]')) {
+      event.preventDefault();
+      closeDialog();
+    }
+    const el = dialog();
+    if (!el) return;
+    const box = el.getBoundingClientRect();
+    const outside =
+      event.clientX < box.left ||
+      event.clientX > box.right ||
+      event.clientY < box.top ||
+      event.clientY > box.bottom;
+    if (outside) closeDialog();
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && dialog()) {
+      event.preventDefault();
+      closeDialog();
+    }
+  });
+
+  document.body.addEventListener('htmx:afterSwap', (event) => {
+    if (event.detail.target?.id === 'unit-popout') openDialog();
+  });
+})();
+
+// Tenancy contact uses a native modal dialog. It anchors under the contact
+// button, dims the page through ::backdrop, and closes on the backdrop, Escape,
+// or its close control. Focus returns to the contact button.
+(() => {
+  const dialog = () => document.getElementById('tenancy-contact');
+  let trigger = null;
+
+  function place(el) {
+    if (!trigger || !el) return;
+    const rect = trigger.getBoundingClientRect();
+    const margin = 8;
+    const gap = 8;
+    const width = el.offsetWidth;
+    const height = el.offsetHeight;
+    let left = rect.right - width;
+    left = Math.max(margin, Math.min(left, innerWidth - width - margin));
+    let top = rect.bottom + gap;
+    if (top + height > innerHeight - margin) top = rect.top - height - gap;
+    if (top < margin) top = Math.max(margin, Math.min(top, innerHeight - height - margin));
+    el.style.left = `${left}px`;
+    el.style.top = `${top}px`;
+  }
+
+  function closeContact() {
+    const el = dialog();
+    if (el?.open) el.close();
+    if (trigger && document.body.contains(trigger)) trigger.focus();
+    if (trigger) trigger.setAttribute('aria-expanded', 'false');
+    trigger = null;
+  }
+
+  function openContact(button) {
+    const el = dialog();
+    if (!el) return;
+    trigger = button;
+    if (typeof el.showModal === 'function' && !el.open) el.showModal();
+    el.setAttribute('tabindex', '-1');
+    place(el);
+    requestAnimationFrame(() => place(el));
+    el.focus();
+    trigger.setAttribute('aria-expanded', 'true');
+  }
+
+  document.addEventListener('click', (event) => {
+    const opener = event.target.closest('[data-contact-dialog]');
+    if (opener) {
+      const el = dialog();
+      if (el?.open) closeContact();
+      else openContact(opener);
+      return;
+    }
+    if (event.target.closest('[data-contact-close]')) {
+      closeContact();
+      return;
+    }
+    const el = dialog();
+    if (!el?.open) return;
+    const box = el.getBoundingClientRect();
+    if (
+      event.clientX < box.left ||
+      event.clientX > box.right ||
+      event.clientY < box.top ||
+      event.clientY > box.bottom
+    ) {
+      closeContact();
+    }
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && dialog()?.open) {
+      event.preventDefault();
+      closeContact();
+    }
+  });
+
+  window.addEventListener('resize', () => {
+    const el = dialog();
+    if (el?.open) place(el);
+  });
+  window.addEventListener('scroll', () => {
+    const el = dialog();
+    if (el?.open) place(el);
+  }, true);
+})();
+
+// Old tenancy deep links used to open a hidden subview. The section content is
+// now shown together, so point the reader at the requested block and focus it.
+(() => {
+  const marker = document.querySelector('[data-tenancy-focus]');
+  if (!marker) return;
+  const targets = {
+    terms: 'lease-terms',
+    schedule: 'lease-schedule',
+    tenants: 'lease-tenants',
+    insurance: 'insurance',
+    files: 'documents',
+  };
+  const target = document.getElementById(targets[marker.dataset.tenancyFocus] || marker.dataset.tenancyFocus);
+  if (target) {
+    target.scrollIntoView({ block: 'start' });
+    target.focus({ preventScroll: true });
+  }
+})();

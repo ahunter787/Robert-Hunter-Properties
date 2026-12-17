@@ -32,12 +32,15 @@ class RoleRequiredMixin(LoginRequiredMixin, UserPassesTestMixin):
     """
 
     allowed_roles: frozenset[str] = frozenset()
+    allow_team = True
 
     def test_func(self) -> bool:
         user = self.request.user
         if not user.is_authenticated:
             return False
-        return user.is_superuser or user.role in self.allowed_roles
+        if user.is_superuser or user.role in self.allowed_roles:
+            return True
+        return bool(self.allow_team and getattr(user, "is_team_member", False))
 
     def handle_no_permission(self):
         # Authenticated but wrong role → 403; anonymous → login redirect.
@@ -64,10 +67,17 @@ class AdminRequiredMixin(RoleRequiredMixin):
     allowed_roles = ADMIN_ROLES
 
 
+class CompanyFinanceRequiredMixin(AdminRequiredMixin):
+    """Company books and banking; team convenience does not grant this."""
+
+    allow_team = False
+
+
 class TenantRequiredMixin(RoleRequiredMixin):
     """The tenant area: tenants only. Staff use the management screens instead."""
 
     allowed_roles = frozenset({Role.TENANT})
+    allow_team = False
 
 
 class TenantAreaMixin(TenantRequiredMixin):

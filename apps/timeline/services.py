@@ -34,10 +34,6 @@ def _when(value):
     return timezone.make_aware(dt.datetime.combine(value, dt.time.min))
 
 
-def _amount(value):
-    return f"${value:,.2f}" if value is not None else ""
-
-
 def can_view(lease, viewer):
     if not getattr(viewer, "is_authenticated", False) or not viewer.is_active:
         return False

@@ -5,7 +5,7 @@
       <h2 class="text-lg font-semibold">Banking</h2>
       <p class="mt-1 text-sm text-ink-muted">Accounts the office entered, linked one-to-one to a chart account. The book balance is what RHP's records show; reconcile each statement against the bank.</p>
     </div>
-    <a href="{% url 'accounting:bank-create' %}" class="rhp-btn rhp-btn-primary">Add a bank account</a>
+    {% if can_manage_banks %}<a href="{% url 'accounting:bank-create' %}" class="rhp-btn rhp-btn-primary">Add a bank account</a>{% endif %}
   </div>
   <div class="grid gap-3 sm:grid-cols-3">
     <div class="rhp-card"><p class="rhp-eyebrow">Book balance</p><p class="mt-1 text-xl font-semibold">{{ banks.total|money }}</p><p class="rhp-help mt-1">All active accounts.</p></div>
@@ -18,7 +18,7 @@
       <tbody>
         {% for row in banks.rows %}
           <tr>
-            <td><a class="rhp-link" href="{% url 'accounting:bank-detail' row.account.pk %}">{{ row.account.name }}</a></td>
+            <td>{% if can_manage_banks %}<a class="rhp-link" href="{% url 'accounting:bank-detail' row.account.pk %}">{{ row.account.name }}</a>{% else %}{{ row.account.name }}{% endif %}</td>
             <td>{{ row.account.institution }}</td>
             <td>{{ row.account.last_four }}</td>
             <td>{{ row.account.get_kind_display }}</td>

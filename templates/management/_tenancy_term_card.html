@@ -1,0 +1,26 @@
+{% load rhp_format %}
+<article class="rhp-card tenancy-term-card{% if wide %} tenancy-overview-wide{% endif %}">
+  <div class="tenancy-term-grid">
+    <div class="tenancy-term-main">
+      <div class="tenancy-term-heading">
+        <h2 class="rhp-record-heading">Lease term</h2>
+        <small>{{ tenancy_summary.term_remaining }}</small>
+      </div>
+      <span class="tenancy-meter" role="progressbar" aria-label="{{ tenancy_summary.term_progress }}% of term elapsed" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ tenancy_summary.term_progress }}"><i style="width: {{ tenancy_summary.term_progress }}%"></i></span>
+      <div class="tenancy-term-dates">
+        <small>{{ lease.start_date|date:"M j, Y" }}</small>
+        <small>{{ lease.end_date|date:"M j, Y" }}</small>
+      </div>
+    </div>
+    <div class="tenancy-term-next">
+      {% if tenancy_summary.next_event_label == "Rent changes" and lease.next_rent_change %}
+        <p class="rhp-eyebrow">Next rent change</p>
+        <p class="tenancy-term-event"><strong>{{ lease.next_rent_change.effective_from|date:"M j, Y" }}</strong> <span class="dot">·</span> {% if next_rent_change_delta > 0 %}+{% elif next_rent_change_delta < 0 %}−{% endif %}{{ next_rent_change_delta|absolute|money }} / month</p>
+        <small>{% if next_rent_change_delta > 0 %}Base rent rises to{% elif next_rent_change_delta < 0 %}Base rent falls to{% else %}Base rent stays at{% endif %} {{ lease.next_rent_change.amount|money }}</small>
+      {% else %}
+        <p class="rhp-eyebrow">Next event</p>
+        <p class="tenancy-term-event"><strong>{{ tenancy_summary.next_event_label }}</strong>{% if tenancy_summary.next_event_date %} <span class="dot">·</span> {{ tenancy_summary.next_event_date|date:"M j, Y" }}{% endif %}</p>
+      {% endif %}
+    </div>
+  </div>
+</article>

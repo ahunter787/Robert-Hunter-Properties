@@ -35,8 +35,8 @@
   {% if page_obj.has_other_pages %}
     <p class="text-sm text-ink-muted">
       Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}.
-      {% if page_obj.has_previous %}<a class="rhp-link" href="?section=vendor-bills&page={{ page_obj.previous_page_number }}">Previous</a>{% endif %}
-      {% if page_obj.has_next %}<a class="rhp-link" href="?section=vendor-bills&page={{ page_obj.next_page_number }}">Next</a>{% endif %}
+      {% if page_obj.has_previous %}<a class="rhp-link" href="?section=income-expenses&page={{ page_obj.previous_page_number }}">Previous</a>{% endif %}
+      {% if page_obj.has_next %}<a class="rhp-link" href="?section=income-expenses&page={{ page_obj.next_page_number }}">Next</a>{% endif %}
     </p>
   {% endif %}
 </div>

@@ -1,13 +1,98 @@
 {% extends "base.html" %}
+{% load rhp_format %}
+{% block body_class %}green-workspace{% endblock %}
 {% block content %}
-<div class="space-y-6">
-  <nav class="rhp-section-tabs" aria-label="Lease sections">
+<div class="properties-content">
+  <div class="green-portfolio">
+    <div class="tenancy-workspace">
+  <nav class="property-detail-nav" aria-label="Tenancy navigation">
+    <a href="{{ lease_back_url }}">← {% if lease_origin == 'queue' %}Rent &amp; Payments{% elif lease_origin == 'unit' %}Unit{% else %}All tenancies{% endif %}</a>
+  </nav>
+  <header class="tenancy-workspace-head">
+    <span class="tenancy-workspace-photo">
+      {% if lease.unit.photo %}{% url 'portfolio:unit-photo' lease.unit.pk as tenancy_photo %}{% else %}{% firstof lease.unit.property.banner_url '' as tenancy_photo %}{% endif %}
+      {% include "components/location_image.html" with image_url=tenancy_photo image_label=lease.unit.identifier image_class="tenancy-workspace-image" %}
+    </span>
+    <div class="tenancy-workspace-identity">
+      <div class="tenancy-workspace-name-line">
+        <h1 class="rhp-record-title">{% if lease.tenants %}{{ tenancy_summary.tenant_names }}{% else %}{{ lease.unit.identifier }}{% if lease.status == "DRAFT" %} · Draft tenancy{% endif %}{% endif %}</h1>
+        <span class="rhp-badge {% if tenancy_summary.status_tone == 'good' %}rhp-badge-good{% elif tenancy_summary.status_tone == 'info' %}rhp-badge-info{% elif tenancy_summary.status_tone == 'warn' %}rhp-badge-warn{% endif %}">{{ tenancy_summary.status_label }}</span>
+      </div>
+      <p class="tenancy-workspace-meta">{{ lease.unit.property.name }} <span class="dot">·</span> {{ lease.unit.identifier }} <span class="dot">·</span> {{ lease.unit.property.get_property_type_display }}</p>
+      {% if lease.lease_tenants.all|length > 1 %}
+        <p class="tenancy-workspace-roles">{% for member in lease.lease_tenants.all %}{% if not forloop.first %} <span class="dot">·</span> {% endif %}{{ member.person.display_name }} {% if member.is_primary %}— primary contact{% else %}— {{ member.get_role_display|lower }}{% endif %}{% endfor %}</p>
+      {% endif %}
+      <p class="tenancy-workspace-meta">Occupancy: {{ lease.get_status_display }} <span class="dot">·</span> Financial account: {{ lease.get_account_status_display }}</p>
+    </div>
+    <div class="tenancy-hero-actions">
+      {% if tenancy_summary.primary_contact %}
+        <button type="button" class="rhp-btn rhp-btn-secondary" data-contact-dialog aria-haspopup="dialog" aria-controls="tenancy-contact" aria-expanded="false">{{ tenancy_summary.contact_name }} ↗</button>
+        <noscript><span class="rhp-record-meta">{% if tenancy_summary.contact_email %}<a class="rhp-link" href="mailto:{{ tenancy_summary.contact_email }}">{{ tenancy_summary.contact_email }}</a>{% endif %}{% if tenancy_summary.contact_phone %} · <a class="rhp-link" href="tel:{{ tenancy_summary.contact_phone }}">{{ tenancy_summary.contact_phone }}</a>{% endif %}</span></noscript>
+      {% else %}
+        <span class="rhp-record-meta">No contact recorded</span>
+      {% endif %}
+      <div class="rhp-action-bar tenancy-workspace-actions">
+        {% if lease.is_editable %}<a href="{% url 'leases:lease-update' lease.pk %}" class="rhp-btn rhp-btn-secondary">Edit</a>{% endif %}
+        {% if lease.status == "DRAFT" %}
+          <form method="post" action="{% url 'leases:lease-activate' lease.pk %}">{% csrf_token %}<button type="submit" class="rhp-btn rhp-btn-primary">Activate lease</button></form>
+          {% if user.is_admin_or_above %}<a href="{% url 'leases:lease-delete' lease.pk %}" class="rhp-btn rhp-btn-secondary">Delete draft</a>{% endif %}
+        {% elif lease.status == "FUTURE" %}
+          {% if user.is_admin_or_above %}<a href="{% url 'leases:lease-delete' lease.pk %}" class="rhp-btn rhp-btn-secondary">Delete upcoming lease</a>{% endif %}
+        {% elif lease.status == "ACTIVE" %}
+          <a href="{% url 'leases:lease-end' lease.pk %}" class="rhp-btn rhp-btn-secondary">End this tenancy</a>
+        {% elif lease.status == "ENDED" %}
+          {% if lease.is_archived %}
+            <form method="post" action="{% url 'leases:lease-restore' lease.pk %}">{% csrf_token %}<button class="rhp-btn rhp-btn-secondary">Restore from archive</button></form>
+          {% else %}
+            <a href="{% url 'leases:lease-move-out' lease.pk %}" class="rhp-btn rhp-btn-primary">Continue move-out</a>
+            {% if lease.is_settled %}<a href="{% url 'leases:lease-reopen' lease.pk %}" class="rhp-btn rhp-btn-secondary">Reopen financial account</a>{% elif not move_out_blockers %}<a href="{% url 'leases:lease-settle' lease.pk %}" class="rhp-btn rhp-btn-secondary">Settle financial account</a>{% endif %}
+            {% if lease.can_archive %}<form method="post" action="{% url 'leases:lease-archive' lease.pk %}">{% csrf_token %}<button class="rhp-btn rhp-btn-secondary">Archive tenancy</button></form>{% endif %}
+          {% endif %}
+        {% endif %}
+      </div>
+    </div>
+  </header>
+
+  <div class="tenancy-notices">
+  {% if tenancy_summary.term_passed %}<p class="rhp-alert border-warning text-sm" role="status"><strong>Review the term.</strong> The term ended {{ lease.end_date|date:"M j, Y" }}, but this tenancy is still ACTIVE. End it or correct the term; RHP does not infer occupancy from the date bar.</p>{% endif %}
+  {% if lease.is_settled %}<p class="rounded-card bg-surface-muted px-4 py-3 text-sm text-ink-muted">This tenancy's financial account is settled. Reopen it to post or correct anything.</p>{% endif %}
+  {% if lease.status == "ENDED" %}<p class="rounded-card bg-surface-muted px-4 py-3 text-sm text-ink-muted">This lease is kept as a record. Occupancy ended {{ lease.stopped_on|date:"M j, Y" }} · {{ lease.get_end_reason_display }}.{% if lease.is_archived %} It is archived and hidden from the working list.{% endif %}</p>{% endif %}
+
+  </div>
+  <nav class="rhp-record-tabs" aria-label="Lease sections">
     {% for tab in lease_tabs %}<a href="{{ tab.url }}" {% if tab.active %}aria-current="page"{% endif %}>{{ tab.label }}</a>{% endfor %}
   </nav>
-  <div class="properties-content space-y-6">
-    <p class="text-sm text-ink-muted">Occupancy: {{ lease.get_status_display }} · Financial account: {{ lease.get_account_status_display }}</p>
-    {% block lease_content %}{% endblock %}
+  {% if activation_blocker %}
+    <section class="rhp-alert border-warning text-sm" aria-labelledby="activation-blocker-heading">
+      <p id="activation-blocker-heading"><strong>Activation blocked.</strong> {{ activation_blocker }}</p>
+      <div class="rhp-action-bar mt-3">
+        {% if lease.uses_nnn %}
+          <a class="rhp-btn rhp-btn-secondary" href="{% url 'responsibilities:overview' %}?property={{ lease.unit.property_id }}&amp;category=nnn&amp;return=tenancy&amp;tenancy={{ lease.pk }}">Open NNN worksheet</a>
+          <a class="rhp-btn rhp-btn-secondary" href="{% url 'leases:nnn-stage' lease.pk %}">Stage an explicit NNN amount</a>
+        {% endif %}
+        {% if not lease.unit.square_feet %}<a class="rhp-btn rhp-btn-secondary" href="{% url 'portfolio:unit-update' lease.unit.pk %}">Record square footage</a>{% endif %}
+      </div>
+    </section>
+  {% endif %}
+  <div class="tenancy-section-stack">
+    {% if lease_focus %}<span hidden data-tenancy-focus="{{ lease_focus }}"></span>{% endif %}
+    {% if lease_section != "overview" %}{% include "management/_tenancy_term_card.html" %}{% endif %}
+    {% if lease_section == "overview" %}{% include "management/_tenancy_overview.html" %}
+    {% elif lease_section == "lease" %}{% include "management/_tenancy_lease.html" %}
+    {% elif lease_section == "money" %}{% include "management/_tenancy_money.html" %}
+    {% elif lease_section == "documents" %}{% include "management/_tenancy_documents.html" %}
+    {% elif lease_section == "history" %}{% include "management/_tenancy_history.html" %}
+    {% elif lease_section == "move-out" %}{% include "management/lease_move_out.html" %}
+    {% endif %}
   </div>
-  {% block lease_full_width %}{% endblock %}
+
+  <dialog id="tenancy-contact" class="tenancy-contact-dialog" aria-labelledby="tenancy-contact-title" aria-modal="true">
+    <div class="tenancy-contact-head"><h2 id="tenancy-contact-title" class="rhp-record-heading">{{ tenancy_summary.contact_name }}</h2><button type="button" class="rhp-btn rhp-btn-secondary" data-contact-close>Close</button></div>
+    <p class="rhp-record-meta mt-2">Primary contact · {{ lease.unit.property.name }} · {{ lease.unit.identifier }}</p>
+    {% if tenancy_summary.contact_email %}<p class="mt-2"><a class="rhp-link" href="mailto:{{ tenancy_summary.contact_email }}">{{ tenancy_summary.contact_email }}</a></p>{% endif %}
+    {% if tenancy_summary.contact_phone %}<p class="mt-1"><a class="rhp-link" href="tel:{{ tenancy_summary.contact_phone }}">{{ tenancy_summary.contact_phone }}</a></p>{% endif %}
+  </dialog>
+    </div>
+  </div>
 </div>
 {% endblock %}

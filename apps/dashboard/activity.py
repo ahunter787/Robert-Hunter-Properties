@@ -100,7 +100,11 @@ TARGETS = {
 def visible(user):
     authorize(user)
     rows = AuditEvent.objects.all()
-    if user.role != Role.SUPERADMIN and not user.is_superuser:
+    if (
+        user.role != Role.SUPERADMIN
+        and not user.is_superuser
+        and not getattr(user, "is_team_member", False)
+    ):
         rows = rows.exclude(action=AuditAction.ROLE_CHANGED)
     return rows.select_related("actor", "lease__unit__property").order_by("-created_at", "-pk")
 
@@ -131,6 +135,7 @@ class Filters(StyledForm):
                 if key != AuditAction.ROLE_CHANGED
                 or user.role == Role.SUPERADMIN
                 or user.is_superuser
+                or getattr(user, "is_team_member", False)
             ],
         ]
         self.fields["tenancy"].queryset = Lease.objects.select_related("unit__property")

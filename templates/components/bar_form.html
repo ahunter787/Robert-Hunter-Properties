@@ -1,0 +1,14 @@
+{% comment %}
+Bar Form primitive. Pass bar_id, bar_label, bar_segments and bar_lines.
+
+bar_segments: iterable of items with a `color` attribute/key
+bar_lines: iterable of items with `count`, `label`, and `color`
+{% endcomment %}
+<span class="rhp-bar-form" tabindex="0" aria-label="{{ bar_label }}" aria-describedby="{{ bar_id }}">
+  <span class="rhp-bar-form-track" aria-hidden="true">
+    {% for segment in bar_segments %}<span class="rhp-bar-form-segment" style="--bar-segment-color: {{ segment.color }}"></span>{% endfor %}
+  </span>
+  <span class="rhp-bar-form-hint" id="{{ bar_id }}" role="tooltip">
+    {% for line in bar_lines %}<span class="rhp-bar-form-line"><span class="rhp-bar-form-dot" style="--bar-dot-color: {{ line.color }}"></span><span>{{ line.count }} {{ line.label }}</span></span>{% endfor %}
+  </span>
+</span>

@@ -10,7 +10,7 @@
       <div class="chat-toolbar-links">
         <a class="rhp-link" href="{% url 'communications:deliveries' %}">Email delivery</a>
         <a class="rhp-link" href="{% url 'communications:quick-replies' %}">Quick replies</a>
-        {% if archived %}<a class="rhp-link" href="{% url 'communications:index' %}">Active inbox</a>{% else %}<a class="rhp-link" href="?archived=1">Archived for me</a>{% endif %}
+        {% if archived %}<a class="rhp-link" href="{% url 'communications:index' %}{% if search %}?q={{ search|urlencode }}{% endif %}">Active inbox</a>{% else %}<a class="rhp-link" href="?archived=1{% if search %}&amp;q={{ search|urlencode }}{% endif %}">Archived for me</a>{% endif %}
       </div>
     {% endif %}
     <form method="get" class="chat-search" role="search">
@@ -20,9 +20,9 @@
         <button class="rhp-btn rhp-btn-secondary" type="submit">Search</button>
       </div>
       <div class="chat-chips" aria-label="Conversation filters">
-        <a class="chat-chip{% if not request.GET.unread and not request.GET.archived %} active{% endif %}" href="{% url namespace|add:':index' %}">All</a>
-        <a class="chat-chip{% if request.GET.unread %} active{% endif %}" href="?unread=1">Unread</a>
-        {% if archived %}<a class="chat-chip active" href="?archived=1">Archived</a>{% else %}<a class="chat-chip" href="?archived=1">Archived</a>{% endif %}
+        <a class="chat-chip{% if not request.GET.unread and not request.GET.archived %} active{% endif %}" href="{% url namespace|add:':index' %}{% if search %}?q={{ search|urlencode }}{% endif %}">All</a>
+        <a class="chat-chip{% if request.GET.unread %} active{% endif %}" href="?unread=1{% if search %}&amp;q={{ search|urlencode }}{% endif %}">Unread</a>
+        {% if archived %}<a class="chat-chip active" href="?archived=1{% if search %}&amp;q={{ search|urlencode }}{% endif %}">Archived</a>{% else %}<a class="chat-chip" href="?archived=1{% if search %}&amp;q={{ search|urlencode }}{% endif %}">Archived</a>{% endif %}
       </div>
       <div class="chat-filter-row">
         <label class="rhp-label">Work status

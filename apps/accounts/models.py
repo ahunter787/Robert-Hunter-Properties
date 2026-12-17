@@ -95,7 +95,15 @@ class User(AbstractUser):
         max_length=12,
         choices=LandingWorkspace.choices,
         default=LandingWorkspace.OPERATIONS,
-        help_text="The workspace a staff account opens by default. Business is owner-only.",
+        help_text="Legacy landing preference; E23 replaces this with the Overview toggle.",
+    )
+    is_owner = models.BooleanField(
+        default=False,
+        help_text="Shown as an Owner badge. Does not grant a separate permission set.",
+    )
+    is_team_member = models.BooleanField(
+        default=False,
+        help_text="Shared team capability; tenant/maintenance scopes still apply.",
     )
     photo = models.ImageField(
         upload_to=account_photo_path,

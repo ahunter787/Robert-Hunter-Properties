@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% load rhp_format %}
+{% block title %}NNN {{ period.property.name }} — RHP{% endblock %}
+{% block content %}
+<div class="space-y-6 business-workspace">
+  <header class="rhp-page-head">
+    <div><p class="rhp-eyebrow"><a class="rhp-link" href="{% url 'responsibilities:overview' %}?property={{ period.property.pk }}&amp;category=nnn">Recoveries</a> / <a class="rhp-link" href="{% url 'portfolio:nnn-list' %}?property={{ period.property.pk }}">NNN</a></p><h1>{{ period.property.name }}</h1><p class="rhp-page-sub">{{ period.period_start|date:"M j, Y" }} – {{ period.period_end|date:"M j, Y" }}{% if period.generated_at %} · Generated{% else %} · Draft{% endif %}</p></div>
+    <div class="rhp-action-bar">
+      <a class="rhp-btn rhp-btn-secondary" href="{% url 'portfolio:property-detail' period.property.pk %}">View property</a>
+      {% if not period.generated_at %}
+        <a class="rhp-btn rhp-btn-secondary" href="{% url 'portfolio:nnn-update' period.pk %}">Edit worksheet</a>
+        <form method="post" action="{% url 'portfolio:nnn-generate' period.pk %}">{% csrf_token %}<button class="rhp-btn rhp-btn-primary">Generate NNN</button></form>
+      {% elif not reset_blocker %}
+        <form method="post" action="{% url 'portfolio:nnn-reset' period.pk %}" onsubmit="return confirm('Clear the generated shares and lease NNN amounts? No NNN charges exist yet. You can edit and generate again.');">{% csrf_token %}<button class="rhp-btn rhp-btn-secondary">Clear generated NNN</button></form>
+      {% endif %}
+    </div>
+  </header>
+  <div class="rhp-metric-grid">
+    <div class="rhp-metric"><span class="rhp-metric-label">Property taxes</span><strong>{{ period.property_tax|money }}</strong></div>
+    <div class="rhp-metric"><span class="rhp-metric-label">Insurance</span><strong>{{ period.insurance|money }}</strong></div>
+    <div class="rhp-metric"><span class="rhp-metric-label">CAM / maintenance</span><strong>{{ period.cam_maintenance|money }}</strong></div>
+    <div class="rhp-metric"><span class="rhp-metric-label">Annual NNN</span><strong>{{ period.total|money }}</strong><small>Monthly building amount {{ period.monthly_total|money }}</small></div>
+  </div>
+  {% if preview_error %}
+    <section class="rhp-alert border-danger text-danger">
+      <p>{{ preview_error }}</p>
+      {% if missing_units %}
+        <p class="mt-2 font-medium">Fix these units, then return here:</p>
+        <ul class="mt-1 space-y-1">
+          {% for unit in missing_units %}
+            <li><a class="rhp-link font-semibold" href="{% url 'portfolio:unit-update' unit.pk %}?next={{ request.path|urlencode }}">Record square footage for {{ unit.identifier }}</a></li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+    </section>
+  {% endif %}
+  {% if preview %}
+    <section class="rhp-card overflow-x-auto">
+      <div class="flex flex-wrap items-baseline justify-between gap-2"><h2 class="text-sm font-semibold">Preview by rentable square footage</h2><span class="text-sm text-ink-muted">{{ preview.total_square_feet }} sq ft{% if preview.unassigned_square_feet %} · {{ preview.unassigned_square_feet }} sq ft unassigned / RHP{% endif %}</span></div>
+      <table class="rhp-table mt-3"><thead><tr><th>Unit</th><th>Rentable area</th><th class="text-right">Share</th><th class="text-right">Annual</th><th class="text-right">Monthly</th><th>Recipient</th></tr></thead><tbody>
+        {% for share in preview.shares %}<tr><td>{{ share.unit.identifier }}</td><td>{{ share.square_feet }} sq ft</td><td class="text-right">{{ share.share_percent }}%</td><td class="text-right">{{ share.annual_amount|money }}</td><td class="text-right">{{ share.monthly_amount|money }}</td><td>{% if share.recipient == 'RHP' %}<span class="rhp-badge rhp-badge-warn">RHP / vacancy</span>{% else %}<span class="rhp-badge rhp-badge-good">Tenant</span>{% endif %}</td></tr>{% endfor %}
+      </tbody><tfoot><tr><th colspan="4">RHP share</th><td class="text-right">{{ preview.rhp_monthly|money }} / mo.</td><td></td></tr></tfoot></table>
+    </section>
+  {% endif %}
+  {% if reset_blocker %}<p class="rhp-alert border-warning text-sm">{{ reset_blocker }}</p>{% endif %}
+  <section class="rhp-card">
+    <h2 class="text-sm font-semibold">Source documents</h2>
+    <p class="mt-1 text-sm text-ink-muted">Attach the tax, insurance or CAM support for this worksheet. These remain staff-only.</p>
+    {% for link in period.documents.all %}
+      <div class="workspace-row workspace-row-grid mt-2"><a class="rhp-link" href="{% url 'documents:download' link.document.pk %}">{{ link.document.title }}</a><span>{{ link.get_kind_display }}</span><form method="post" action="{% url 'portfolio:nnn-detach-document' period.pk link.document.pk %}">{% csrf_token %}<button class="rhp-btn rhp-btn-secondary">Detach</button></form></div>
+    {% empty %}<p class="mt-2 text-sm text-ink-muted">No source documents attached.</p>{% endfor %}
+    <details class="mt-3"><summary class="cursor-pointer text-sm font-semibold">Attach a source document</summary>
+      <form method="post" enctype="multipart/form-data" action="{% url 'portfolio:nnn-attach-document' period.pk %}" class="rhp-card mt-3">
+        {% csrf_token %}
+        <div class="space-y-3">{% for field in source_document_form %}<div>{% include "components/field.html" with field=field %}</div>{% endfor %}</div>
+        <button class="rhp-btn rhp-btn-primary mt-4" type="submit">Attach document</button>
+      </form>
+    </details>
+  </section>
+  {% if period.generated_at and not next_period %}
+    <section class="rhp-alert border-warning">
+      <p><strong>Next NNN period missing.</strong> NNN charges stop after {{ period.period_end|date:"M j, Y" }} until the {{ next_start|date:"Y" }} worksheet is reviewed and generated.</p>
+      <form method="post" action="{% url 'portfolio:nnn-carry-forward' period.pk %}" class="mt-3">
+        {% csrf_token %}
+        <button class="rhp-btn rhp-btn-secondary" type="submit">Carry forward previous NNN</button>
+      </form>
+    </section>
+  {% endif %}
+  {% if period.generated_at %}
+    <section class="rhp-card"><div class="flex flex-wrap items-baseline justify-between gap-2"><h2 class="text-sm font-semibold">Generated allocations</h2><span class="text-sm text-ink-muted">{{ period.total_square_feet|default_if_none:"—" }} sq ft basis{% if period.unassigned_square_feet %} · {{ period.unassigned_square_feet }} sq ft unassigned{% endif %} · RHP {{ period.rhp_monthly|default_if_none:0|money }} / mo.</span></div><table class="rhp-table mt-3"><thead><tr><th>Unit</th><th>Lease</th><th class="text-right">Area</th><th class="text-right">Monthly</th><th>Recipient</th></tr></thead><tbody>{% for share in period.shares.all %}<tr><td>{{ share.unit.identifier }}</td><td>{% if share.lease %}<a class="rhp-link" href="{% url 'leases:lease-detail' share.lease.pk %}">{{ share.lease.tenant_names }}</a>{% else %}—{% endif %}</td><td class="text-right">{{ share.square_feet }} sq ft</td><td class="text-right">{{ share.monthly_amount|money }}</td><td>{{ share.get_recipient_display }}</td></tr>{% endfor %}{% if period.unassigned_square_feet %}<tr><td>Unassigned / RHP space</td><td>—</td><td class="text-right">{{ period.unassigned_square_feet }} sq ft</td><td class="text-right">—</td><td>RHP</td></tr>{% endif %}</tbody></table></section>
+  {% endif %}
+</div>
+{% endblock %}

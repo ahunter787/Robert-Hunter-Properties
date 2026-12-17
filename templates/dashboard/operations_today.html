@@ -2,19 +2,14 @@
 <div class="space-y-6" data-workspace="operations">
   <header class="rhp-page-head">
     <div>
-      <p class="rhp-eyebrow">Operations</p>
-      <h1>Today</h1>
-      <p class="rhp-page-sub">{{ today.as_of|date:"F j, Y" }} · Operations</p>
+      <p class="rhp-eyebrow">Landlord</p>
+      <h1>Overview</h1>
+      <p class="rhp-page-sub">{{ today.as_of|date:"F j, Y" }} · Landlord</p>
     </div>
     <div class="rhp-action-bar">
       <a class="rhp-btn rhp-btn-secondary" href="{% url 'manage:account-create' %}">Invite a tenant</a>
-      {% if user.is_superuser and landing_workspace != "OPERATIONS" %}
-        <form method="post" action="{% url 'manage:home-preference' %}">
-          {% csrf_token %}
-          <input type="hidden" name="workspace" value="OPERATIONS">
-          <button class="rhp-btn rhp-btn-secondary">Use as my landing page</button>
-        </form>
-      {% endif %}
+      <a class="rhp-btn rhp-btn-secondary" href="{% url 'portfolio:property-list' %}">View properties</a>
+      <a class="rhp-btn rhp-btn-secondary" href="{% url 'ledger:overview' %}">Review tenant payments</a>
     </div>
   </header>
 

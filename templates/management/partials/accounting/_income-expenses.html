@@ -1,0 +1,17 @@
+{% load rhp_format %}
+{% include "management/partials/accounting/_vendor-bills.html" %}
+{% if show_journals %}
+  <section class="rhp-card mt-5 overflow-x-auto">
+    <div class="flex flex-wrap items-baseline justify-between gap-2">
+      <div><h2 class="text-sm font-semibold">Recent journal activity</h2><p class="text-sm text-ink-muted">A debit-side activity sample; use Reports for period income and expenses.</p></div>
+      <a class="rhp-link" href="?section=journals">Open Journals →</a>
+    </div>
+    <table class="rhp-table mt-3">
+      <thead><tr><th>Date</th><th>Entry</th><th>Property</th><th class="text-right">Amount</th></tr></thead>
+      <tbody>
+        {% for entry in recent_entries %}<tr><td>{{ entry.posted_on|date:"M j, Y" }}</td><td><a class="rhp-link" href="{% url 'accounting:journal-detail' entry.pk %}">{{ entry.source_label }}</a></td><td>{{ entry.property.name|default:"—" }}</td><td class="text-right">{{ entry.amount|money }}</td></tr>
+        {% empty %}<tr><td colspan="4" class="text-ink-muted">No journal activity yet.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </section>
+{% endif %}

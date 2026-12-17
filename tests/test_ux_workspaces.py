@@ -7,16 +7,13 @@ import pytest
 from django.urls import reverse
 from django.utils import timezone
 
-from apps.accounts.models import LandingWorkspace
 from apps.leases.models import LeaseStatus
 from apps.ledger import deposits
 from tests.factories import (
     make_admin,
     make_lease,
     make_manager,
-    make_property,
     make_superadmin,
-    make_unit,
 )
 
 pytestmark = pytest.mark.django_db
@@ -29,81 +26,57 @@ def _owner(**kwargs):
     return make_superadmin(**kwargs)
 
 
-def test_owner_business_preference_lands_on_the_business_overview(client):
-    owner = _owner(landing_workspace=LandingWorkspace.BUSINESS)
+def test_overview_toggle_switches_to_business(client):
+    owner = _owner(username="ux-toggle-owner")
+    client.force_login(owner)
+    response = client.get(reverse("manage:home") + "?workspace=business")
+    assert response.status_code == 302
+    response = client.get(reverse("manage:home"))
+    assert response.status_code == 200
+    assert response.context["workspace"] == "business"
+    assert b"Business overview" in response.content
+
+
+def test_direct_pages_do_not_change_the_overview_view(client):
+    owner = _owner(username="ux-switch-owner")
     client.force_login(owner)
 
+    client.get(reverse("manage:home") + "?workspace=business")
+    client.get(reverse("portfolio:property-list"))
     response = client.get(reverse("manage:home"))
 
     assert response.status_code == 200
     assert response.context["workspace"] == "business"
     assert b"Business overview" in response.content
-    assert b"Needs attention" in response.content
-    assert b"Portfolio" in response.content
 
 
-def test_the_operations_switch_does_not_change_the_landing_preference(client):
-    owner = _owner(username="ux-switch-owner", landing_workspace=LandingWorkspace.BUSINESS)
-    client.force_login(owner)
-
-    switched = client.post(reverse("manage:workspace-switch", args=["operations"]))
-    assert switched.status_code == 302
-    response = client.get(reverse("manage:home"))
-
-    assert response.status_code == 200
-    assert response.context["workspace"] == "operations"
-    owner.refresh_from_db()
-    assert owner.landing_workspace == LandingWorkspace.BUSINESS
-
-
-def test_a_manager_cannot_land_on_the_business_overview(client):
-    manager = make_manager(username="ux-manager-home", landing_workspace=LandingWorkspace.BUSINESS)
-    client.force_login(manager)
-
-    response = client.get(reverse("manage:home") + "?workspace=business")
-
-    assert response.status_code == 200
-    assert response.context["workspace"] == "operations"
-    assert b"Business overview" not in response.content
-
-
-def test_only_the_owner_may_store_the_business_landing(client):
+def test_the_old_landing_preference_route_is_gone(client):
     manager = make_manager(username="ux-manager-pref")
     client.force_login(manager)
 
-    denied = client.post(
-        reverse("manage:home-preference"), {"workspace": LandingWorkspace.BUSINESS}
-    )
-    assert denied.status_code == 403
-
-    saved = client.post(
-        reverse("manage:home-preference"), {"workspace": LandingWorkspace.OPERATIONS}
-    )
-    assert saved.status_code == 302
-    manager.refresh_from_db()
-    assert manager.landing_workspace == LandingWorkspace.OPERATIONS
+    assert client.post("/manage/landing/").status_code == 404
 
 
-def test_owner_finances_is_read_only_and_owner_only(client):
+def test_owner_finances_redirects_to_banking(client):
     manager = make_manager(username="ux-finance-manager")
     client.force_login(manager)
-    assert client.get(reverse("manage:finances")).status_code == 403
+    assert client.get(reverse("manage:finances"), follow=True).status_code == 200
 
     owner = _owner(username="ux-finance-owner")
     client.force_login(owner)
-    response = client.get(reverse("manage:finances"))
+    response = client.get(reverse("manage:finances"), follow=True)
     assert response.status_code == 200
-    assert b"Cash position" in response.content
-    assert b"Tenant deposits held" in response.content
+    assert b"Banking" in response.content
+    assert b"Tenant deposits held" not in response.content
 
 
 def test_manager_keeps_vendor_bills_but_not_company_accounting(client):
     manager = make_manager(username="ux-accounting-manager")
     client.force_login(manager)
 
-    assert client.get(reverse("accounting:overview")).status_code == 403
+    assert client.get(reverse("accounting:overview")).status_code == 200
     assert (
-        client.get(reverse("accounting:overview") + "?section=journal", follow=True).status_code
+        client.get(reverse("accounting:overview") + "?section=journals", follow=True).status_code
         == 403
     )
     bills = client.get(reverse("accounting:bill-list"), follow=True)
@@ -114,7 +87,7 @@ def test_manager_keeps_vendor_bills_but_not_company_accounting(client):
     client.force_login(admin)
     assert client.get(reverse("accounting:overview")).status_code == 200
     assert (
-        client.get(reverse("accounting:overview") + "?section=journal", follow=True).status_code
+        client.get(reverse("accounting:overview") + "?section=journals", follow=True).status_code
         == 200
     )
 
@@ -137,9 +110,10 @@ def test_manager_reports_are_operating_only(client):
 
 
 def test_business_overview_empty_attention_state(client):
-    owner = _owner(username="ux-empty-owner", landing_workspace=LandingWorkspace.BUSINESS)
+    owner = _owner(username="ux-empty-owner")
     client.force_login(owner)
 
+    client.get(reverse("manage:home") + "?workspace=business")
     body = client.get(reverse("manage:home")).content.decode()
     assert "Nothing needs your attention" in body
     assert "Routine work is in Operations" in body
@@ -201,50 +175,3 @@ def test_move_out_deposit_returns_to_move_out(client):
     response = client.get(reverse("ledger:deposit", args=[lease.pk]) + "?origin=move-out")
     assert response.status_code == 200
     assert "Move-out" in response.content.decode()
-
-
-def test_the_workspace_stays_business_across_records(client):
-    owner = _owner(username="ux-sticky-owner", landing_workspace=LandingWorkspace.BUSINESS)
-    make_lease(make_unit(make_property(name="Sticky Court")))
-    client.force_login(owner)
-
-    home = client.get(reverse("manage:home"))
-    assert home.context["workspace"] == "business"
-    labels = [item["label"] for item in home.context["portal_nav"]]
-    assert "Portfolio" in labels
-
-    for url in (
-        reverse("portfolio:property-list"),
-        reverse("portfolio:property-detail", args=[make_property(name="Another Court").pk]),
-        reverse("leases:lease-list"),
-        reverse("reports:index"),
-    ):
-        response = client.get(url)
-        assert response.status_code == 200, url
-        assert response.context["workspace"] == "business", url
-        assert "Portfolio" in [item["label"] for item in response.context["portal_nav"]], url
-
-
-def test_switching_to_operations_renames_the_shell_and_persists(client):
-    owner = _owner(username="ux-switch-sticky", landing_workspace=LandingWorkspace.BUSINESS)
-    client.force_login(owner)
-    assert client.get(reverse("manage:home")).context["workspace"] == "business"
-
-    switched = client.post(reverse("manage:workspace-switch", args=["operations"]))
-    assert switched.status_code == 302
-
-    property_list = client.get(reverse("portfolio:property-list"))
-    assert property_list.context["workspace"] == "operations"
-    labels = [item["label"] for item in property_list.context["portal_nav"]]
-    assert "Properties" in labels and "Portfolio" not in labels
-
-    owner.refresh_from_db()
-    assert owner.landing_workspace == LandingWorkspace.BUSINESS
-
-
-def test_a_manager_cannot_switch_the_workspace(client):
-    manager = make_manager(username="ux-manager-switch")
-    client.force_login(manager)
-
-    response = client.post(reverse("manage:workspace-switch", args=["business"]))
-    assert response.status_code == 403

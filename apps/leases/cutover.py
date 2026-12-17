@@ -32,7 +32,9 @@ STALE = "This account changed or the review expired. Review the starting balance
 def authorize(actor, *, admin=False):
     roles = ADMIN_ROLES if admin else MANAGER_ROLES
     if not (
-        actor.is_authenticated and actor.is_active and (actor.is_superuser or actor.role in roles)
+        actor.is_authenticated
+        and actor.is_active
+        and (actor.is_superuser or actor.role in roles or getattr(actor, "is_team_member", False))
     ):
         raise PermissionDenied
 

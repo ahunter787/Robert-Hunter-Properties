@@ -69,24 +69,6 @@
           to change.
         </p>
       </div>
-      <div class="rhp-card">
-        <h2 class="text-sm font-semibold">Landing page</h2>
-        <p class="mt-2 text-sm text-ink-muted">
-          Where RHP opens for you after sign-in. Records you link to directly still open.
-        </p>
-        <form method="post" action="{% url 'manage:home-preference' %}" class="mt-4 flex flex-wrap items-end gap-3">
-          {% csrf_token %}
-          <label class="rhp-label">Open with
-            <select class="rhp-input" name="workspace">
-              <option value="OPERATIONS" {% if user.landing_workspace == "OPERATIONS" %}selected{% endif %}>Operations</option>
-              {% if user.is_superuser %}
-                <option value="BUSINESS" {% if user.landing_workspace == "BUSINESS" %}selected{% endif %}>Business overview</option>
-              {% endif %}
-            </select>
-          </label>
-          <button type="submit" class="rhp-btn rhp-btn-secondary">Save landing page</button>
-        </form>
-      </div>
     {% endif %}
   </div>
 {% endblock %}

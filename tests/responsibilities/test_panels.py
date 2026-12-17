@@ -437,7 +437,7 @@ def test_the_cam_rate_is_reference_only(as_admin):
         lease, through=due_date_in(TODAY.year + (TODAY.month == 12), (TODAY.month % 12) + 1, 31)
     )
 
-    assert "CAM $0.20 a square foot" in body
+    assert "CAM $0.20 per rentable sq ft" in body
     assert "760 sq ft recorded" in body
     assert not Charge.objects.filter(lease=lease, kind="RESPONSIBILITY").exists(), (
         "CAM never becomes a charge of its own"

@@ -3,8 +3,8 @@
 {% block content %}
 <div class="space-y-6">
   <header class="rhp-page-head">
-    <div><p class="rhp-eyebrow">RHP</p><h1>Search</h1><p class="rhp-page-sub">Find a tenant, property, unit or tenancy. Results open the record itself.</p></div>
-    <a class="rhp-link" href="{% url 'reports:index' %}">All reports →</a>
+    <div><p class="rhp-eyebrow">Search</p><h1>Search</h1><p class="rhp-page-sub">Find a tenant, property, unit or tenancy. Results open the record itself.</p></div>
+    <div class="rhp-action-bar"><a class="rhp-btn rhp-btn-secondary" href="{% url 'documents:list' %}">Browse documents</a><a class="rhp-btn rhp-btn-secondary" href="{% url 'contacts:person-list' %}">Browse people</a><a class="rhp-link" href="{% url 'reports:index' %}">All reports →</a></div>
   </header>
   <form method="get" class="rhp-card flex flex-wrap items-end gap-3">
     <label class="min-w-56 grow"><span class="rhp-label">Search</span><input class="rhp-field" type="search" name="q" value="{{ q }}" placeholder="At least two characters"></label>

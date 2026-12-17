@@ -159,14 +159,15 @@ def test_moving_a_unit_into_a_commercial_property_is_refused(signed_in):
     assert unit.property_id == residential.pk
 
 
-def test_a_commercial_units_page_says_not_applicable(signed_in):
+def test_a_commercial_units_page_shows_commercial_features(signed_in):
     property_ = make_property(name="Shops", property_type=PropertyType.COMMERCIAL)
     unit = make_unit(property_, identifier="Storefront")
 
     body = signed_in.get(reverse("portfolio:unit-detail", args=[unit.pk])).content.decode()
 
-    assert "Not applicable" in body
-    assert "commercial property" in body
+    assert "Loading bay" in body
+    assert "3-phase power" in body
+    assert "Commercial building features" in body
 
 
 # --- switching a property that already has residential detail -------------
@@ -239,7 +240,7 @@ def test_a_commercial_property_can_become_residential_again(signed_in):
     assert property_.property_type == PropertyType.RESIDENTIAL
 
 
-def test_a_commercial_property_shows_dashes_for_bedrooms_in_its_unit_table(signed_in):
+def test_a_commercial_property_shows_its_building_features(signed_in):
     property_ = make_property(name="Shops", property_type=PropertyType.COMMERCIAL)
     make_unit(property_, identifier="Storefront")
 
@@ -247,3 +248,51 @@ def test_a_commercial_property_shows_dashes_for_bedrooms_in_its_unit_table(signe
 
     assert "Square feet" in body
     assert "Storefront" in body
+
+
+def test_a_property_can_record_commercial_building_amenities(signed_in):
+    from apps.properties.models import Amenity
+
+    for name in ("3-phase power", "Central heating", "Street parking", "Bathrooms"):
+        Amenity.objects.get_or_create(name=name)
+    selected = list(Amenity.objects.filter(name__in=["3-phase power", "Central heating"]))
+    response = signed_in.post(
+        reverse("portfolio:property-create"),
+        {
+            "name": "910 SE Stark",
+            "property_type": "COMMERCIAL",
+            "street": "910 SE Stark St",
+            "city": "Portland",
+            "state": "OR",
+            "postal_code": "97214",
+            "rentable_square_feet": "4900",
+            "amenities": [amenity.pk for amenity in selected],
+            "is_active": "on",
+        },
+    )
+
+    assert response.status_code == 302
+    property_ = __import__("apps.properties.models", fromlist=["Property"]).Property.objects.get(
+        name="910 SE Stark"
+    )
+    assert set(property_.amenities.values_list("name", flat=True)) == {
+        "3-phase power",
+        "Central heating",
+    }
+    body = signed_in.get(reverse("portfolio:property-detail", args=[property_.pk])).content.decode()
+    assert "3-phase power" in body
+    assert "Central heating" in body
+
+
+def test_commercial_loading_bay_and_three_phase_are_building_amenities(signed_in):
+    from apps.properties.models import Amenity
+
+    property_ = make_property(name="Loading Court", property_type=PropertyType.COMMERCIAL)
+    property_.amenities.set(
+        [Amenity.objects.get(name="Loading bay"), Amenity.objects.get(name="3-phase power")]
+    )
+    unit = make_unit(property_, identifier="Bay 1", square_feet=900)
+
+    body = signed_in.get(reverse("portfolio:unit-detail", args=[unit.pk])).content.decode()
+    assert "Loading bay</dt><dd>Yes" in body
+    assert "3-phase power</dt><dd>Yes" in body

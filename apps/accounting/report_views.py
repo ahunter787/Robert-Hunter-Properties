@@ -10,7 +10,7 @@ from django.utils import timezone
 from django.views import View
 
 from apps.accounting import reports, services
-from apps.accounts.permissions import AdminRequiredMixin, ManagerRequiredMixin
+from apps.accounts.permissions import CompanyFinanceRequiredMixin, ManagerRequiredMixin
 from apps.ledger.models import ChargeKind
 from apps.properties.models import Property
 
@@ -47,7 +47,7 @@ def _csv(name, header, rows):
     return response
 
 
-class IncomeStatementView(AdminRequiredMixin, View):
+class IncomeStatementView(CompanyFinanceRequiredMixin, View):
     template_name = "management/accounting_income_statement.html"
 
     def get(self, request):
@@ -73,7 +73,7 @@ class IncomeStatementView(AdminRequiredMixin, View):
         )
 
 
-class BalanceSheetView(AdminRequiredMixin, View):
+class BalanceSheetView(CompanyFinanceRequiredMixin, View):
     template_name = "management/accounting_balance_sheet.html"
 
     def get(self, request):
@@ -97,7 +97,7 @@ class BalanceSheetView(AdminRequiredMixin, View):
         )
 
 
-class CashFlowView(AdminRequiredMixin, View):
+class CashFlowView(CompanyFinanceRequiredMixin, View):
     template_name = "management/accounting_cash_flow.html"
 
     def get(self, request):
@@ -119,7 +119,7 @@ class CashFlowView(AdminRequiredMixin, View):
         )
 
 
-class ScheduleEView(AdminRequiredMixin, View):
+class ScheduleEView(CompanyFinanceRequiredMixin, View):
     template_name = "management/accounting_schedule_e.html"
 
     def get(self, request):
@@ -289,7 +289,7 @@ class DepositRegisterView(ManagerRequiredMixin, View):
         )
 
 
-class TrialBalanceView(AdminRequiredMixin, View):
+class TrialBalanceView(CompanyFinanceRequiredMixin, View):
     """The conventional trial balance: each account's ending balance on one side."""
 
     template_name = "management/accounting_trial_balance.html"

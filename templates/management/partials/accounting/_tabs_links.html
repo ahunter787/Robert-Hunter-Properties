@@ -1,5 +1,5 @@
 <nav class="accounting-tabs" aria-label="Accounting sections">
   {% for key, label in tabs %}
-    <a href="?section={{ key }}" {% if key == active_tab %}aria-current="page"{% endif %}>{{ label }}</a>
+    <a href="{{ workspace_url }}?section={{ key }}" {% if key == active_tab %}aria-current="page"{% endif %}>{{ label }}</a>
   {% endfor %}
 </nav>

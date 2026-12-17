@@ -6,14 +6,14 @@
 
 {% block content %}
   <div class="mx-auto w-full max-w-5xl space-y-6">
-    {% accounting_tabs active_tab %}
+    {% accounting_tabs "chart" %}
     <nav class="accounting-tools" aria-label="Accounting tools">
       {% for key, label in tools %}
-        <a href="?section={{ key }}" {% if key == "chart" %}aria-current="page"{% endif %}>{{ label }}</a>
+        <a href="{{ workspace_url }}?section={{ key }}" {% if key == "chart" %}aria-current="page"{% endif %}>{{ label }}</a>
       {% endfor %}
     </nav>
     <div>
-      <p class="rhp-eyebrow"><a href="?section=chart" class="underline-offset-2 hover:underline">Chart of accounts</a></p>
+      <p class="rhp-eyebrow"><a href="{% url 'accounting:overview' %}?section=chart" class="underline-offset-2 hover:underline">Chart of accounts</a></p>
       <h1 class="mt-1 text-2xl font-semibold tracking-tight">{{ account.code }} {{ account.name }}</h1>
       <p class="mt-2 text-sm text-ink-muted">{{ account.get_kind_display }} · normal {{ account.get_normal_side_display|lower }} balance · {% if account.is_active %}active{% else %}inactive{% endif %}{% if account.is_control %} · control account{% endif %}</p>
     </div>

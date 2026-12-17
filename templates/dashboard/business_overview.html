@@ -6,13 +6,11 @@
       <h1>Business overview</h1>
       <p class="rhp-page-sub">{{ business.as_of|date:"F j, Y" }} · All properties</p>
     </div>
-    {% if landing_workspace != "BUSINESS" %}
-      <form method="post" action="{% url 'manage:home-preference' %}">
-        {% csrf_token %}
-        <input type="hidden" name="workspace" value="BUSINESS">
-        <button class="rhp-btn rhp-btn-secondary">Use as my landing page</button>
-      </form>
-    {% endif %}
+    <div class="rhp-action-bar">
+      {% if user.is_admin_or_above %}<a class="rhp-btn rhp-btn-secondary" href="{% url 'banking:index' %}">View bank accounts</a>{% endif %}
+      <a class="rhp-btn rhp-btn-secondary" href="{% url 'responsibilities:overview' %}">Review recoveries</a>
+      <a class="rhp-btn rhp-btn-secondary" href="{% url 'reports:index' %}">Open reports</a>
+    </div>
   </header>
 
   <section class="rhp-attention-card" aria-labelledby="attention-title">
@@ -71,7 +69,7 @@
         <div><dt>Tenant deposits held (liability)</dt><dd>{{ business.deposits_held|money }}</dd></div>
       </dl>
       <p class="mt-2 text-sm text-ink-muted">Book figures. Segregated deposit and reserve accounts are planned, not assumed.</p>
-      <a class="rhp-link mt-3 inline-block" href="{% url 'manage:finances' %}">See financial overview →</a>
+      <a class="rhp-link mt-3 inline-block" href="{% url 'banking:index' %}">See financial overview →</a>
     </section>
     <section class="rhp-card">
       <h2 class="text-sm font-semibold">Routine operations</h2>

@@ -1,24 +1,56 @@
-<aside class="portal-sidebar" id="portal-sidebar" aria-label="Portal navigation">
+<aside class="portal-sidebar{% if portal_domains %} portal-sidebar--split{% endif %}" id="portal-sidebar" aria-label="Portal navigation">
   <a class="portal-brand" href="{% if user.is_tenant %}{% url 'accounts:home' %}{% elif user.is_manager_or_above %}{% url 'manage:home' %}{% else %}{% url 'maintenance:list' %}{% endif %}"><span class="portal-brand-mark">R</span><span>Robert Hunter<br><small>PROPERTIES</small></span></a>
   <nav aria-label="Primary" class="portal-nav">
-    {% for group in portal_groups %}
-      {% if group.title %}<p class="portal-nav-heading">{{ group.title }}</p>{% endif %}
-      {% for item in group.items %}
-        <a class="portal-nav-item {% if item.active %}current{% endif %}" href="{{ item.url }}" {% if item.active %}aria-current="page"{% endif %}>
-          <span>{{ item.label }}</span>
-          {% if item.badge %}<span class="portal-nav-badge" aria-label="{{ item.badge_label }}">{{ item.badge }}</span>{% endif %}
-        </a>
-
+    {% if portal_overview_item %}
+      <a class="portal-nav-item portal-overview-item {% if portal_overview_item.active %}current{% endif %}" href="{{ portal_overview_item.url }}" {% if portal_overview_item.active %}aria-current="page"{% endif %}>{{ portal_overview_item.label }}</a>
+    {% endif %}
+    {% if portal_domains %}
+      {% for domain in portal_domains %}
+        <section class="portal-nav-band portal-nav-{{ domain.key }}" aria-labelledby="portal-{{ domain.key }}-heading">
+          <p class="portal-nav-heading" id="portal-{{ domain.key }}-heading">{{ domain.label }}</p>
+          {% for item in domain.items %}
+            <a class="portal-nav-item {% if item.active %}current{% endif %}" href="{{ item.url }}" {% if item.active %}aria-current="page"{% endif %}>
+              <span>{{ item.label }}</span>
+              {% if item.badge %}<span class="portal-nav-badge" aria-label="{{ item.badge_label }}">{{ item.badge }}</span>{% endif %}
+            </a>
+          {% endfor %}
+        </section>
       {% endfor %}
-    {% endfor %}
+    {% else %}
+      {% for group in portal_groups %}
+        {% if group.title %}<p class="portal-nav-heading">{{ group.title }}</p>{% endif %}
+        {% for item in group.items %}
+          <a class="portal-nav-item {% if item.active %}current{% endif %}" href="{{ item.url }}" {% if item.active %}aria-current="page"{% endif %}>
+            <span>{{ item.label }}</span>
+            {% if item.badge %}<span class="portal-nav-badge" aria-label="{{ item.badge_label }}">{{ item.badge }}</span>{% endif %}
+          </a>
+        {% endfor %}
+      {% endfor %}
+    {% endif %}
   </nav>
+
   <div class="portal-utilities">
-    <a class="portal-account" href="{% url 'accounts:profile' %}" {% if portal_active == 'profile' %}aria-current="page"{% endif %}>
-      {% if user.photo %}{% url 'accounts:photo' as account_photo %}{% else %}{% firstof '' as account_photo %}{% endif %}
-      {% include "components/avatar.html" with photo_url=account_photo size="sm" %}
-      <span><strong>{{ user.display_name }}</strong><small>{{ user.get_role_display }}</small></span>
-    </a>
-    {% if user.is_staff %}<a href="{% url 'admin:index' %}">Site administration</a>{% endif %}
-    <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button type="submit">Sign out</button></form>
+    {% if portal_is_tenant %}
+      <a class="portal-account" href="{% url 'accounts:profile' %}" {% if portal_active == 'profile' %}aria-current="page"{% endif %}>
+        {% if user.photo %}{% url 'accounts:photo' as account_photo %}{% else %}{% firstof '' as account_photo %}{% endif %}
+        {% include "components/avatar.html" with photo_url=account_photo size="sm" %}
+        <span><strong>{{ user.display_name }}{% if user.is_owner %} <span class="portal-owner-flag">Owner</span>{% endif %}</strong><small>{% if user.is_team_member %}Team{% else %}{{ user.get_role_display }}{% endif %}</small></span>
+      </a>
+      {% if user.is_staff %}<a href="{% url 'admin:index' %}">Site administration</a>{% endif %}
+      <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button type="submit">Sign out</button></form>
+    {% else %}
+      <a class="portal-account-summary" href="{% url 'accounts:profile' %}" aria-label="My Account">
+        {% if user.photo %}{% url 'accounts:photo' as account_photo %}{% else %}{% firstof '' as account_photo %}{% endif %}
+        {% include "components/avatar.html" with photo_url=account_photo size="sm" %}
+        <span><strong>{{ user.display_name }}</strong><small>{% if user.is_owner %}Owner{% elif user.is_team_member %}Team{% else %}{{ user.get_role_display }}{% endif %}</small></span>
+      </a>
+      <details class="portal-settings">
+        <summary><span aria-hidden="true" class="portal-settings-icon">&#9881;</span><span>Settings</span><span class="portal-settings-toggle" aria-hidden="true"></span></summary>
+        <div class="portal-settings-menu">
+          {% for link in portal_settings_links %}<a href="{{ link.url }}">{{ link.label }}</a>{% endfor %}
+          <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button type="submit">Sign out</button></form>
+        </div>
+      </details>
+    {% endif %}
   </div>
 </aside>

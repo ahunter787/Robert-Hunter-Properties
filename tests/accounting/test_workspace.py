@@ -39,15 +39,18 @@ def test_every_section_renders_the_same_shell(client):
                 "</nav>", body.index('aria-label="Accounting sections"')
             )
         ]
-        assert tabs.count('aria-current="page"') == 1, key
+        if key in workspace.TOOL_SECTION_KEYS:
+            assert 'aria-label="Accounting tools"' in body, key
+        else:
+            assert tabs.count('aria-current="page"') == 1, key
 
 
 def test_tool_pages_mark_the_tools_tab(client):
     signed_in(client, make_admin())
-    body = client.get(reverse("accounting:overview") + "?section=chart").content.decode()
+    body = client.get(reverse("accounting:overview") + "?section=opening").content.decode()
 
     assert 'aria-label="Accounting tools"' in body
-    assert 'href="?section=tools" aria-current="page"' in body
+    assert 'href="?section=opening" aria-current="page"' in body
 
 
 def test_an_unknown_section_falls_back_to_the_overview(client):
@@ -56,19 +59,20 @@ def test_an_unknown_section_falls_back_to_the_overview(client):
     response = client.get(reverse("accounting:overview") + "?section=nonsense")
 
     assert response.status_code == 302
-    assert response.url.endswith("?section=overview")
+    assert response.url.endswith("?section=income-expenses")
 
 
 @pytest.mark.parametrize(
     "alias,section",
     [
-        ("journal", "transactions"),
+        ("journal", "journals"),
+        ("overview", "income-expenses"),
         ("accounts", "chart"),
-        ("book-checks", "bookkeeping"),
+        ("book-checks", "close"),
         ("starting-balances", "opening"),
         ("accountant-exports", "exports"),
         ("owner-money", "owner-equity"),
-        ("period-close", "bookkeeping"),
+        ("period-close", "close"),
     ],
 )
 def test_old_section_names_redirect(client, alias, section):
@@ -84,12 +88,12 @@ def test_old_section_names_redirect(client, alias, section):
     "name,section",
     [
         ("accounting:chart", "chart"),
-        ("accounting:control", "bookkeeping"),
+        ("accounting:control", "close"),
         ("accounting:opening-list", "opening"),
-        ("accounting:bill-list", "vendor-bills"),
+        ("accounting:bill-list", "income-expenses"),
         ("accounting:bank-list", "banking"),
         ("accounting:owner-list", "owner-equity"),
-        ("accounting:closing", "bookkeeping"),
+        ("accounting:closing", "close"),
         ("accounting:export-index", "exports"),
     ],
 )
@@ -108,7 +112,7 @@ def test_old_urls_keep_their_query(client):
     response = client.get(reverse("accounting:journal-list") + "?page=2&q=rent")
 
     assert response.status_code == 302
-    assert "section=transactions" in response.url
+    assert "section=journals" in response.url
     assert "page=2" in response.url
     assert "q=rent" in response.url
 
@@ -126,7 +130,7 @@ def test_the_transactions_screen_uses_business_language(client):
     services.sync_pending()
     signed_in(client, make_admin())
 
-    body = client.get(reverse("accounting:overview") + "?section=transactions").content.decode()
+    body = client.get(reverse("accounting:overview") + "?section=journals").content.decode()
 
     assert f"Tenant charge #{charge.pk}" in body
     assert "charge:" not in body
@@ -191,8 +195,8 @@ def test_the_overview_answers_money_questions(client):
     assert snapshot["receivables"]["gross"]["control"] == Decimal("100.00")
     assert snapshot["receivables"]["difference"] == Decimal("0.00")
     body = client.get(reverse("accounting:overview")).content.decode()
-    assert "Tenant receivables" in body
-    assert "Trial balance" not in body
+    assert "Vendor bills" in body
+    assert "Unpaid" in body
 
 
 def test_the_tenant_ledger_check_separates_gross_receivables_and_credits(client):
@@ -218,7 +222,7 @@ def test_pending_entries_are_classified_and_posted_by_an_admin(client):
     signed_in(client, make_admin())
 
     response = client.post(
-        reverse("accounting:overview") + "?section=bookkeeping",
+        reverse("accounting:overview") + "?section=close",
         {"action": "post-pending"},
     )
 
@@ -278,25 +282,25 @@ def test_events_before_the_last_close_are_blocked_not_posted(client):
     assert not JournalEntry.objects.filter(source_key=f"charge:{late.pk}:created").exists()
 
 
-def test_a_manager_cannot_read_company_bookkeeping(client):
+def test_a_manager_reads_income_expenses_but_not_company_bookkeeping(client):
     make_charge(make_lease(), amount=Decimal("100.00"))
     signed_in(client, make_manager())
 
-    assert client.get(reverse("accounting:overview")).status_code == 403
-    assert client.get(reverse("accounting:overview") + "?section=bookkeeping").status_code == 403
+    assert client.get(reverse("accounting:overview")).status_code == 200
+    assert client.get(reverse("accounting:overview") + "?section=close").status_code == 403
 
 
 def test_an_admin_reads_bookkeeping_and_may_post_or_close(client):
     make_charge(make_lease(), amount=Decimal("100.00"))
     signed_in(client, make_admin())
 
-    read = client.get(reverse("accounting:overview") + "?section=bookkeeping")
+    read = client.get(reverse("accounting:overview") + "?section=close")
     post = client.post(
-        reverse("accounting:overview") + "?section=bookkeeping",
+        reverse("accounting:overview") + "?section=close",
         {"action": "post-pending"},
     )
     close = client.post(
-        reverse("accounting:overview") + "?section=bookkeeping",
+        reverse("accounting:overview") + "?section=close",
         {"action": "close"},
     )
 
@@ -330,7 +334,7 @@ def test_an_administrator_closes_the_period_from_bookkeeping(client):
     signed_in(client, make_admin())
 
     response = client.post(
-        reverse("accounting:overview") + "?section=bookkeeping",
+        reverse("accounting:overview") + "?section=close",
         {"action": "close", "as_of": TODAY.isoformat()},
     )
 

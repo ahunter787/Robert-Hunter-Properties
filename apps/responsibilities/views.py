@@ -13,6 +13,7 @@ from django.contrib import messages
 from django.core import signing
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.db.models import Count, Exists, OuterRef
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -72,20 +73,26 @@ def _refuse_locked(request, cycle) -> bool:
 
 
 class ResponsibilityOverviewView(ManagerRequiredMixin, View):
+    """One Recoveries surface for utilities and NNN, scoped by property."""
+
     def get(self, request):
-        properties = Property.objects.order_by("name")
+        from apps.properties.models import PropertyNnnPeriod
+
+        properties = Property.objects.annotate(
+            responsibility_count=Count("responsibilities", distinct=True),
+            has_nnn=Exists(PropertyNnnPeriod.objects.filter(property=OuterRef("pk"))),
+        ).order_by("name")
         property_obj = None
         rows = []
+        category = request.GET.get("category", "")
+        if category not in ("", "nnn", "utilities"):
+            raise Http404
         if raw := request.GET.get("property"):
             if not raw.isdigit():
-                from django.http import Http404
-
                 raise Http404
             property_obj = get_object_or_404(properties, pk=raw)
         if request.GET.get("unit"):
             if not request.GET["unit"].isdigit():
-                from django.http import Http404
-
                 raise Http404
             get_object_or_404(Unit, pk=request.GET["unit"], property=property_obj)
         if property_obj:
@@ -98,6 +105,19 @@ class ResponsibilityOverviewView(ManagerRequiredMixin, View):
                 for cycle in cycles:
                     cycle.posted = services.cycle_is_locked(cycle)
                 rows.append({"responsibility": responsibility, "cycles": cycles})
+        periods = PropertyNnnPeriod.objects.select_related("property").order_by(
+            "-period_start", "-pk"
+        )
+        if property_obj:
+            periods = periods.filter(property=property_obj)
+        return_lease = None
+        if request.GET.get("return") == "tenancy":
+            lease_id = request.GET.get("tenancy", "")
+            if not lease_id.isdigit():
+                raise Http404
+            return_lease = get_object_or_404(Lease, pk=lease_id)
+            if property_obj is not None and return_lease.unit.property_id != property_obj.pk:
+                raise Http404
         return render(
             request,
             "management/recovery_overview.html",
@@ -105,6 +125,9 @@ class ResponsibilityOverviewView(ManagerRequiredMixin, View):
                 "properties": properties,
                 "selected_property": property_obj,
                 "recovery_rows": rows,
+                "nnn_periods": periods,
+                "category": category,
+                "return_lease": return_lease,
             },
         )
 

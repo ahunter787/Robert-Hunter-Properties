@@ -98,6 +98,12 @@ DEFAULT_AMENITIES = (
     "Security system",
     "Utilities included",
     "Wheelchair accessible",
+    # Commercial-building amenities. The same Amenity rows also serve unit picks.
+    "3-phase power",
+    "Loading bay",
+    "Central heating",
+    "Street parking",
+    "Bathrooms",
 )
 
 

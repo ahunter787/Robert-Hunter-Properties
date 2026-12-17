@@ -1,13 +1,22 @@
 {% load rhp_format %}
     {% if lease.status == "DRAFT" %}
       <section class="rhp-card">
-        <h2 class="text-sm font-semibold">No financial account yet</h2>
-        <p class="mt-2 text-sm text-ink-muted">Activate this lease before posting charges or recording payments.</p>
-        <a href="{% url 'leases:lease-detail' lease.pk %}" class="rhp-btn rhp-btn-secondary mt-4">View lease</a>
+        <h2 class="rhp-record-heading">Activate this tenancy</h2>
+        {% if not has_financial_start %}
+          <p class="mt-2 text-sm text-ink-muted">RHP has no financial start date yet. Set it before activating a tenancy that began before RHP's records.</p>
+          <a href="{% url 'leases:financial-start' %}" class="rhp-btn rhp-btn-secondary mt-4">Set RHP financial start</a>
+        {% elif lease.starts_before_records %}
+          <p class="mt-2 text-sm text-ink-muted">This term began before RHP's records. Activate it, then record its starting account balance. Earlier bills and payments will not be recreated.</p>
+          <form method="post" action="{% url 'leases:lease-activate' lease.pk %}" class="mt-4">{% csrf_token %}<button class="rhp-btn rhp-btn-primary">Activate lease</button></form>
+        {% else %}
+          <p class="mt-2 text-sm text-ink-muted">Activate this lease before posting charges or recording payments.</p>
+          <form method="post" action="{% url 'leases:lease-activate' lease.pk %}" class="mt-4">{% csrf_token %}<button class="rhp-btn rhp-btn-primary">Activate lease</button></form>
+        {% endif %}
+        <a href="{% url 'leases:lease-detail' lease.pk %}" class="rhp-btn rhp-btn-secondary mt-3">Review lease</a>
       </section>
     {% elif lease.status == "FUTURE" %}
       <section class="rhp-card">
-        <h2 class="text-sm font-semibold">This tenancy has not started</h2>
+        <h2 class="rhp-record-heading">This tenancy has not started</h2>
         <p class="mt-2 text-sm text-ink-muted">
           It begins {{ lease.start_date|date:"M j, Y" }}. Rent, NNN and recoveries are posted from that
           date; nothing is owed and nothing is in arrears yet.
@@ -24,7 +33,16 @@
       </section>
 
       <section class="rhp-card">
-        <h2 class="text-sm font-semibold">Actions</h2>
+        <div class="property-section-head"><h2 class="rhp-record-heading">Account details</h2></div>
+        <dl class="rhp-record-facts">
+          <div><dt>Deposit held</dt><dd>{{ deposit_held|money }}</dd></div>
+          <div><dt>Payments received</dt><dd>{{ tenancy_payments_received|money }}</dd></div>
+        </dl>
+        <a class="rhp-record-action" href="{% url 'ledger:deposit' lease.pk %}">Security deposit record →</a>
+      </section>
+
+      <section class="rhp-card">
+        <h2 class="rhp-record-heading">Actions</h2>
         {% if lease.is_settled %}
           <p class="mt-2 text-sm text-ink-muted">This financial account is settled and locked. Reopen it before making a correction.</p>
           <a href="{% url 'leases:lease-reopen' lease.pk %}" class="rhp-btn rhp-btn-secondary mt-4">Reopen financial account</a>

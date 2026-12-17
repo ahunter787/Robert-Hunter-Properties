@@ -5,8 +5,9 @@
 {% block content %}
   <div class="list-page-width space-y-6">
     <div>
-      <h1 class="mt-1 text-2xl font-semibold tracking-tight">Timelines</h1>
-      <p class="mt-2 text-sm text-ink-muted">Open a tenancy to see its lease, money, maintenance, documents and messages in one history.</p>
+      {% if selected_property %}<a class="rhp-link text-sm" href="{% url 'portfolio:property-detail' selected_property.pk %}">← {{ selected_property.name }}</a>{% endif %}
+      <h1 class="mt-1 text-2xl font-semibold tracking-tight">{% if selected_property %}{{ selected_property.name }} activity{% else %}Timelines{% endif %}</h1>
+      <p class="mt-2 text-sm text-ink-muted">{% if selected_property %}Tenancy timelines and staff activity for this property.{% else %}Open a tenancy to see its lease, money, maintenance, documents and messages in one history.{% endif %}</p>
     </div>
 
     <div class="rhp-card">

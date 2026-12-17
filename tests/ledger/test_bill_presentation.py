@@ -75,7 +75,8 @@ def test_six_components_one_bill_payment_separate_and_no_writes(client):
     assert bills[1].running_balance == ledger.balance_due == Decimal("1510.56")
     client.force_login(make_manager())
     for route in ("leases:lease-detail", "ledger:lease-ledger"):
-        response = client.get(reverse(route, args=[lease.pk]))
+        params = {"section": "money"} if route == "leases:lease-detail" else {}
+        response = client.get(reverse(route, args=[lease.pk]), params)
         html = response.content.decode()
         assert "October 5th 2026 Bill" in html
         assert html.count("data-bill-card") == 1

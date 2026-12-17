@@ -29,7 +29,7 @@
   {% else %}<p class="mt-2 text-sm money-statement">{% if transaction_total %}No transactions in this period.{% else %}No charges or payments recorded.{% endif %}</p>{% endif %}
 </section>
 <section class="rhp-card">
-  <h2 class="text-sm font-semibold">Audit history</h2>
+  <h2 class="rhp-record-heading">Audit history</h2>
   <p class="mt-1 text-xs text-ink-muted">Administrative changes, including who made them and why.</p>
   {% if history %}<ul class="mt-4 space-y-3 text-sm">{% for event in history %}<li><p>{{ event.summary }}</p><p class="text-xs text-ink-muted">{{ event.created_at|date:"M j, Y, g:i A" }} · {% if event.actor %}{{ event.actor.display_name }}{% else %}RHP system{% endif %}</p></li>{% endfor %}</ul>{% else %}<p class="mt-2 text-sm text-ink-muted">No administrative changes yet.</p>{% endif %}
 </section>

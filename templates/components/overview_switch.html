@@ -1,0 +1,4 @@
+<div class="rhp-switch" role="group" aria-label="Overview workspace">
+  <a href="{% url 'manage:home' %}?workspace=operations" {% if workspace != 'business' %}aria-current="page"{% endif %}>Landlord</a>
+  <a href="{% url 'manage:home' %}?workspace=business" {% if workspace == 'business' %}aria-current="page"{% endif %}>Business Operations</a>
+</div>

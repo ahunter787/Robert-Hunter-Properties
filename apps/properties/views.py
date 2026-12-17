@@ -16,6 +16,7 @@ from django.db.models.deletion import ProtectedError
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse, reverse_lazy
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.generic import (
     CreateView,
     DeleteView,
@@ -42,12 +43,21 @@ logger = logging.getLogger("apps.properties")
 class WorkspaceMixin:
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
+        location = context.get("unit").property if context.get("unit") else context.get("property")
+        if isinstance(self, (PropertyListView, UnitListView)):
+            properties = context["properties"]
+        elif context.get("property") is not None:
+            properties = [context["property"]]
+        elif location is not None:
+            properties = list(navigation_properties().filter(pk=location.pk))
+        else:
+            properties = []
         context.update(
             workspace_context(
                 self.request,
                 property=context.get("property"),
                 unit=context.get("unit"),
-                properties=context["properties"] if isinstance(self, PropertyListView) else None,
+                properties=properties,
             )
         )
         return context
@@ -88,33 +98,6 @@ class PropertyListView(ManagerRequiredMixin, WorkspaceMixin, ListView):
         context = super().get_context_data(**kwargs)
         context["search"] = self.request.GET.get("q", "")
         context["status"] = self.request.GET.get("status", "")
-        from apps.ledger import services as ledger_services
-
-        past_due = {}
-        for row in ledger_services.ledger_rows():
-            property_id = row.lease.unit.property_id
-            past_due[property_id] = past_due.get(property_id, 0) + row.arrears
-        from apps.maintenance.models import MaintenanceRequest, Status
-
-        open_by_property = {
-            row["property_id"]: row["count"]
-            for row in MaintenanceRequest.objects.visible_to(self.request.user)
-            .exclude(status__in=[Status.COMPLETED, Status.CLOSED])
-            .values("property_id")
-            .annotate(count=Count("pk"))
-        }
-        rows = list(context["properties"])
-        for property_ in rows:
-            property_.past_due = past_due.get(property_.pk, 0)
-            property_.open_requests = open_by_property.get(property_.pk, 0)
-        all_rows = context["workspace_properties"]
-        context["portfolio_open_work"] = sum(open_by_property.values())
-        context["portfolio_totals"] = {
-            "properties": len(all_rows),
-            "units": sum(property_.unit_active for property_ in all_rows),
-            "occupied": sum(property_.workspace_occupied for property_ in all_rows),
-            "past_due": sum(past_due.values()),
-        }
         return context
 
 
@@ -156,7 +139,9 @@ class PropertyDetailView(ManagerRequiredMixin, WorkspaceMixin, DetailView):
         context["maintenance"] = maintenance_summary(self.request.user, property=self.object)
         # Only meaningful when at least one unit records a size; the template hides
         # the line rather than showing "0 sq ft".
-        context["total_square_feet"] = sum(unit.square_feet or 0 for unit in units) or None
+        context["unit_square_feet_total"] = sum(unit.square_feet or 0 for unit in units)
+        context["total_square_feet"] = self.object.total_square_feet
+        context["unassigned_square_feet"] = self.object.unassigned_square_feet
         # Units that are currently under an active lease. Reading this per unit
         # costs one query each; the occupancy rule itself lives in apps.leases.
         context["occupancy"] = [
@@ -180,9 +165,7 @@ class PropertyDetailView(ManagerRequiredMixin, WorkspaceMixin, DetailView):
         from apps.ledger import services as ledger_services
 
         context["property_past_due"] = sum(
-            row.arrears
-            for row in ledger_services.ledger_rows()
-            if row.lease.unit.property_id == self.object.pk
+            row.arrears for row in ledger_services.ledger_rows(property_id=self.object.pk)
         )
         # A unit may be vacant today and already let for a later date. The occupancy
         # rule stays ACTIVE-only; this is a pointer, not a second occupancy definition.
@@ -196,6 +179,7 @@ class PropertyDetailView(ManagerRequiredMixin, WorkspaceMixin, DetailView):
         }
         for unit in units:
             unit.upcoming_lease = upcoming.get(unit.pk)
+        context["upcoming"] = upcoming
         if self.object.has_map_pin:
             context["map_embed_url"] = embed_url(
                 self.object.latitude,
@@ -424,6 +408,16 @@ class UnitCreateView(ManagerRequiredMixin, UnitPhotoSaveMixin, CreateView):
             initial["property"] = int(property_id)
         return initial
 
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        next_url = self.request.GET.get("next", "")
+        if not next_url and self.request.GET.get("property", "").isdigit():
+            next_url = reverse(
+                "portfolio:property-detail", args=[int(self.request.GET["property"])]
+            )
+        context["next"] = next_url
+        return context
+
     def form_valid(self, form):
         response = super().form_valid(form)
         logger.info("unit created pk=%s by=%s", self.object.pk, self.request.user.pk)
@@ -468,9 +462,60 @@ class UnitDetailView(ManagerRequiredMixin, WorkspaceMixin, DetailView):
             .order_by("-start_date", "-pk")
         )
         context["unit_past_due"] = sum(
-            row.arrears
-            for row in ledger_services.ledger_rows()
-            if row.lease.unit_id == self.object.pk
+            row.arrears for row in ledger_services.ledger_rows(unit_id=self.object.pk)
+        )
+        context["unit_lease"] = (
+            self.object.current_lease
+            or self.object.leases.filter(status=LeaseStatus.FUTURE).order_by("start_date").first()
+        )
+        context["unit_nnn"] = self.object.property.nnn_periods.order_by("-period_start").first()
+        context["unit_recoveries"] = responsibility_services.property_overview(self.object.property)
+        return context
+
+
+class UnitPopoutView(ManagerRequiredMixin, DetailView):
+    """The HTMX drawer for one unit; a normal link still reaches the unit page."""
+
+    model = Unit
+    template_name = "management/_unit_popout.html"
+    context_object_name = "unit"
+    pk_url_kwarg = "unit_pk"
+
+    def get_queryset(self):
+        return Unit.objects.select_related("property")
+
+    def get_object(self, queryset=None):
+        unit = super().get_object(queryset)
+        if unit.property_id != self.kwargs.get("property_pk"):
+            raise Http404("That unit is not in this property.")
+        return unit
+
+    def get(self, request, *args, **kwargs):
+        if request.headers.get("HX-Request") != "true":
+            return redirect("portfolio:unit-detail", pk=kwargs["unit_pk"])
+        return super().get(request, *args, **kwargs)
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        unit = self.object
+        lease = (
+            unit.current_lease or unit.leases.filter(status="FUTURE").order_by("start_date").first()
+        )
+        context["lease"] = lease
+        context["nnn_monthly"] = lease.current_nnn if lease and lease.uses_nnn else 0
+        context["recoveries_monthly"] = sum(
+            (
+                share.monthly_amount
+                for row in responsibility_services.property_overview(unit.property)
+                for share in row.shares
+                if share.unit_id == unit.pk
+            ),
+            0,
+        )
+        context["back_url"] = (
+            reverse("portfolio:property-detail", args=[unit.property_id])
+            + "?open="
+            + str(unit.property_id)
         )
         return context
 
@@ -487,7 +532,17 @@ class UnitUpdateView(ManagerRequiredMixin, UnitPhotoSaveMixin, UpdateView):
         return response
 
     def get_success_url(self):
+        target = self.request.POST.get("next") or self.request.GET.get("next")
+        if target and url_has_allowed_host_and_scheme(
+            target, allowed_hosts={self.request.get_host()}, require_https=self.request.is_secure()
+        ):
+            return target
         return reverse("portfolio:unit-detail", args=[self.object.pk])
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["next"] = self.request.GET.get("next", "")
+        return context
 
 
 class UnitToggleActiveView(ManagerRequiredMixin, View):

@@ -356,17 +356,21 @@ def test_the_detail_page_lists_the_tenants(signed_in):
     body = signed_in.get(reverse("leases:lease-detail", args=[lease.pk])).content.decode()
 
     assert "Ada One" in body
+    assert "Current agreement" in body
     tenants = signed_in.get(
-        reverse("leases:lease-detail", args=[lease.pk]), {"section": "tenants"}
+        reverse("leases:lease-detail", args=[lease.pk]), {"section": "lease", "view": "tenants"}
     ).content.decode()
     assert "Primary contact" in tenants
     terms = signed_in.get(
-        reverse("leases:lease-detail", args=[lease.pk]), {"section": "terms"}
+        reverse("leases:lease-detail", args=[lease.pk]), {"section": "lease", "view": "terms"}
     ).content.decode()
     assert "$1,850.00" in terms
     assert "1st of every month" in terms
-    assert "Transactions" in body
-    assert "No charges or payments recorded" in body
+    money = signed_in.get(
+        reverse("leases:lease-detail", args=[lease.pk]), {"section": "money"}
+    ).content.decode()
+    assert "Transactions" in money
+    assert "No charges or payments recorded" in money
 
 
 def test_lease_tenants_are_protected_from_deletion():
@@ -440,3 +444,46 @@ def test_choosing_triple_net_records_the_nnn_term(signed_in):
     lease = Lease.objects.latest("pk")
     assert lease.carries_nnn is True, "the template is the shorthand, the flag is the record"
     assert lease.uses_nnn is True
+
+
+def test_a_fixed_lease_accepts_a_zero_percent_step_up_field(signed_in):
+    unit = make_unit()
+    tenant = make_tenant(username="fixed-zero")
+
+    response = signed_in.post(
+        reverse("leases:lease-create"),
+        lease_post_data(
+            unit,
+            [tenant],
+            step_up_month="1",
+            step_up_percent="0",
+            step_up_amount="",
+        ),
+    )
+
+    assert response.status_code == 302
+    lease = Lease.objects.get()
+    assert lease.template == LeaseTemplate.FIXED
+    assert lease.step_up_percent is None
+    assert lease.step_up_month is None
+
+
+def test_a_backdated_draft_activates_without_charging_and_asks_for_setup(client):
+    tenant = make_tenant(username="backdated-tenant")
+    lease = make_lease(
+        make_unit(square_feet=900),
+        tenants=[tenant],
+        status=LeaseStatus.DRAFT,
+        start_date=dt.date(2020, 1, 1),
+        end_date=dt.date(2029, 12, 31),
+        billing_start_date=None,
+    )
+    client.force_login(make_manager(username="backdated-manager"))
+
+    response = client.post(reverse("leases:lease-activate", args=[lease.pk]))
+
+    assert response.status_code == 302
+    lease.refresh_from_db()
+    assert lease.status == LeaseStatus.ACTIVE
+    assert not lease.charges.exists()
+    assert response.url == reverse("leases:financial-start")

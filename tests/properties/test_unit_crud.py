@@ -23,6 +23,7 @@ def test_create_a_unit_from_a_property(signed_in):
         {
             "property": property_.pk,
             "identifier": "B",
+            "square_feet": 800,
             "bedrooms": 2,
             "bathrooms": "1.5",
             "is_active": "on",
@@ -53,6 +54,7 @@ def test_duplicate_identifier_at_the_same_property_is_reported(signed_in):
         {
             "property": property_.pk,
             "identifier": "A",
+            "square_feet": 800,
             "is_active": "on",
         },
     )
@@ -70,6 +72,7 @@ def test_identifier_whitespace_is_normalised(signed_in):
         {
             "property": property_.pk,
             "identifier": "  B 1 ",
+            "square_feet": 800,
             "is_active": "on",
         },
     )
@@ -83,7 +86,7 @@ def test_the_same_identifier_is_allowed_at_another_property(signed_in):
 
     signed_in.post(
         reverse("portfolio:unit-create"),
-        {"property": other.pk, "identifier": "A", "is_active": "on"},
+        {"property": other.pk, "identifier": "A", "square_feet": 800, "is_active": "on"},
     )
 
     assert Unit.objects.filter(identifier="A").count() == 2
@@ -97,6 +100,7 @@ def test_edit_a_unit(signed_in):
         {
             "property": unit.property_id,
             "identifier": "A",
+            "square_feet": unit.square_feet or 800,
             "bedrooms": 4,
             "bathrooms": "2.0",
             "is_active": "on",

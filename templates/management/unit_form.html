@@ -24,12 +24,13 @@
     <div class="rhp-card">
       <form method="post" enctype="multipart/form-data" novalidate>
         {% csrf_token %}
+        {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
         {% include "components/form.html" with form=form %}
         <div class="mt-6 flex items-center gap-3">
           <button type="submit" class="rhp-btn rhp-btn-primary">
             {% if object %}Save changes{% else %}Add unit{% endif %}
           </button>
-          <a href="{% if object %}{% url 'portfolio:unit-detail' object.pk %}{% else %}{% url 'portfolio:unit-list' %}{% endif %}"
+          <a href="{% if next %}{{ next }}{% elif object %}{% url 'portfolio:unit-detail' object.pk %}{% else %}{% url 'portfolio:unit-list' %}{% endif %}"
              class="rhp-btn rhp-btn-secondary">Cancel</a>
         </div>
       </form>

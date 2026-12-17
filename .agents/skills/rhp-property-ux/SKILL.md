@@ -17,8 +17,21 @@ Follow the supplied Properties/Recoveries reference deck:
 - forest text and primary actions: `#163d31` family
 - recovery panel: pale blue business surface
 - NNN/RHP emphasis: restrained gold/amber, never the only signal
-- serif display headings; DM Sans/system body
+- record shell, navigation, card geometry, page width, surface/shadow and display type follow `rhp-live-ui` and [approved shared staff style](../../../docs/design/approved-shared-staff-style.md); this skill adds only property-specific composition below
 - no decorative gradients or page-specific color experiments
+
+## Approved shared style: preserve the property content
+
+Properties/Units adopt the approved shared typography, card surface/colour/shadow, approved page width
+and shared styling. The property-specific content is part of the implementation, not an omission to
+copy from a style specimen:
+
+- keep residential/commercial icons and their accessible labels;
+- keep the blue expense-recovery panel, NNN values, recovery table and recovery actions;
+- keep **Open property**, **Edit property**, **Add unit** and every expanded-card action;
+- keep photos, disclosure controls, counts, empty states and all data;
+- `.property-card` uses **12px** corners. The 14px baseline is superseded; do not reintroduce it.
+  Card surface colour/shadow follow the approved shared style.
 
 ## Portfolio cards
 
@@ -57,15 +70,21 @@ Follow the supplied Properties/Recoveries reference deck:
 - A page-specific `max-width` must not introduce its own left margin. Prefer full-width content with
   a sane max width and `margin-left: 0`.
 
-## Navigation
+## Navigation destinations
+
+Use the shared record shell in `rhp-live-ui` for the breadcrumb, open identity, record tabs and
+record cards. Keep only these property-specific destinations and permissions here.
 
 - Portfolio page: action bar contains New property.
-- Property page: static card, no collapse control; top `← All properties / Property` breadcrumb;
-  actions only Edit property and Add unit.
-- Unit page: top breadcrumb `← All properties / Property / Unit`; then unit header and the workspace
-  tabs (Overview, Lease & tenant, Recoveries, Files, Maintenance).
-- Do not bury the back navigation in the middle of the record header or duplicate it as an action.
+- Property page: static card, no collapse control; actions only Edit property and Add unit.
+- Unit page: the shared breadcrumb is `← All properties / Property / Unit`; its workspace tabs are
+  Overview, Lease & tenant, Recoveries, Files, Maintenance.
 - Direct property/unit URLs remain canonical; keep old bookmarks working.
+- The property recovery card is a blue Business Operations module inside the green page. Its
+  **Open recoveries** link goes to blue Recoveries filtered to this property; the NNN row carries
+  `category=nnn`. Recoveries **View property** returns to the same green property.
+- Property Documents, Insurance and Activity are contextual links on the property record; they do not
+  belong in the primary sidebar.
 
 ## Unit popout
 
@@ -78,8 +97,9 @@ Follow the supplied Properties/Recoveries reference deck:
 ## Actions
 
 - Peer actions use `.rhp-action-bar` and consistent `.rhp-btn-secondary` styling.
-- Inline recovery navigation actions (`Open recoveries`, `Open NNN`, `Set up NNN`) use the same blue
-  text-link treatment as **Open property**. They are navigation, not white action buttons.
+- Inline recovery navigation actions (`Open recoveries`, `Open NNN`, `Set up NNN`) use blue recovery
+  treatment. Local navigation such as **Open property** uses the green local-link treatment. Keep
+  the two meanings distinct; these are navigation, not white action buttons.
 - Reserve `.rhp-btn` / `.rhp-btn-secondary` for actual peer actions (Edit property, Add unit, Open unit
   workspace), not for inline record navigation.
 - One primary action per context; keep navigation links distinct.
@@ -94,3 +114,23 @@ Follow the supplied Properties/Recoveries reference deck:
 - Run `make test`, lint and Django checks.
 - If a new primitive is genuinely needed, document it in `docs/design/layout-primitives.md` rather than
   leaving the next page to rediscover it.
+
+
+## NNN and recovery correctness
+
+- A generated worksheet is the source of the unit's NNN rate. Resolve it when a
+  lease is activated or scheduled after generation; do not bill rent without a rate
+  or an explicit activation exception.
+- At period end without a replacement, stop NNN and show the missing-period state.
+  Carry-forward creates a reviewed next draft; it never auto-posts.
+- Snapshot total area, unassigned area and RHP monthly at generation. Generated
+  history must not change when the property's current area changes.
+- Cards, Recoveries and worksheets use one allocation projection. Drafts say
+  “Draft · preview”; generated says “Generated”; ended periods say
+  “Ended · new period needed”.
+- Round the monthly building total once and distribute residual cents
+  deterministically; never show a negative or independently rounded RHP residual.
+- One recovery row selects one cycle/as-of date. Show current and upcoming
+  separately; label the column “Allocated to units” and identify the carrier.
+- Unit-specific recovery lookups use `share.unit_id` from the service projection;
+  a recovery cycle must never make the unit popout raise.

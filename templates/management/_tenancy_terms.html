@@ -1,0 +1,108 @@
+{% load rhp_format %}
+    <section class="rhp-card" id="lease-terms" tabindex="-1">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h2 class="rhp-record-heading">Terms</h2>
+        {% if lease.status == "ACTIVE" %}
+          <span class="rounded bg-success/10 px-2 py-0.5 text-xs font-medium text-success">Active</span>
+        {% elif lease.status == "DRAFT" %}
+          <span class="rounded bg-surface-muted px-2 py-0.5 text-xs font-medium text-ink-muted">Draft</span>
+        {% elif lease.status == "FUTURE" %}
+          <span class="rounded bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
+            Upcoming · starts {{ lease.start_date|date:"M j, Y" }}
+          </span>
+        {% else %}
+          <span class="rounded bg-warning/10 px-2 py-0.5 text-xs font-medium text-warning">Ended</span>
+        {% endif %}
+      </div>
+
+      {% if lease.status == "FUTURE" %}
+        <div class="mt-4 rounded-card bg-primary/5 p-4 text-sm" role="status">
+          <p class="font-medium">This tenancy is scheduled, not started.</p>
+          <p class="mt-1 text-ink-muted">
+            It begins {{ lease.start_date|date:"M j, Y" }}. Rent and other charges appear only from that
+            date; a security deposit received earlier is held on the deposit register and is not rent.
+          </p>
+          <a href="{% url 'ledger:deposit' lease.pk %}" class="rhp-link mt-2 inline-block">Security deposit record</a>
+        </div>
+      {% endif %}
+      {% if lease.ended_on or lease.status == "ENDED" %}
+        <div class="mt-4 rounded-card bg-surface-muted p-4 text-sm">
+          <p>
+            <span class="font-medium">Ended {{ lease.stopped_on|date:"M j, Y" }}</span>
+            · {{ lease.get_end_reason_display }}
+            {% if lease.ended_early %}<span class="text-ink-muted">(early: the term ran to {{ lease.end_date|date:"M j, Y" }})</span>{% endif %}
+          </p>
+          {% if lease.end_reason_note %}<p class="mt-1 text-ink-muted">{{ lease.end_reason_note }}</p>{% endif %}
+          {% if lease.is_settled %}
+            <p class="mt-1 text-ink-muted">The financial account is settled and locked. Reopen it before recording a payment or correction.</p>
+          {% else %}
+            <p class="mt-1 text-ink-muted">
+              Occupancy has ended. The financial account remains open for payments and corrections;
+              new charges are not permitted.
+            </p>
+          {% endif %}
+        </div>
+      {% endif %}
+      <dl class="mt-4 grid gap-4 text-sm sm:grid-cols-2">
+        <div>
+          <dt class="text-ink-muted">Term</dt>
+          <dd class="font-medium">{{ lease.start_date|date:"M j, Y" }} → {{ lease.end_date|date:"M j, Y" }}</dd>
+        </div>
+        <div>
+          <dt class="text-ink-muted">Lease template</dt>
+          <dd class="font-medium">{{ lease.template_label }}</dd>
+        </div>
+        <div>
+          <dt class="text-ink-muted">Rent now</dt>
+          <dd class="font-medium">{{ lease.current_base_rent|money }}</dd>
+        </div>
+        <div>
+          <dt class="text-ink-muted">Rent at the start of the term</dt>
+          <dd class="font-medium">{{ lease.starting_rent|money }}</dd>
+        </div>
+        <div>
+          <dt class="text-ink-muted">Rent due</dt>
+          <dd class="font-medium">{{ lease.due_day_label }}</dd>
+        </div>
+        <div>
+          <dt class="text-ink-muted">Security deposit</dt>
+          <dd class="font-medium">{{ lease.deposit|money }}{% if deposit_held %} · {{ deposit_held|money }} held{% endif %}</dd>
+          <dd><a class="rhp-link text-xs" href="{% url 'ledger:deposit' lease.pk %}">Security deposit record</a></dd>
+        </div>
+      </dl>
+      {% if lease.notes %}
+        <div class="mt-4 rounded-card bg-surface-muted p-3">
+          <p class="text-xs font-semibold uppercase tracking-wide text-ink-muted">Notes</p>
+          <p class="mt-1 whitespace-pre-line text-sm">{{ lease.notes }}</p>
+        </div>
+      {% endif %}
+    </section>
+
+    {% if lease.needs_starting_account %}
+      <section class="rhp-card border-warning/30 bg-warning/5">
+        {% if ledger.charges %}
+        <h2 class="rhp-record-heading">Confirm the billing start date</h2>
+        <p class="mt-2 text-sm">This account already has charges and payments. Review and keep its existing history instead of recreating it or entering another opening balance.</p>
+        <a href="{% url 'leases:onboard' lease.pk %}" class="rhp-btn rhp-btn-primary mt-4">Review existing account history</a>
+        {% else %}
+        <h2 class="rhp-record-heading">Set starting account balance</h2>
+        <p class="mt-2 text-sm leading-relaxed">
+          This lease began on {{ lease.start_date|date:"M j, Y" }}. Record the stated amount owed,
+          a credit, or an explicit zero at the RHP start date. Earlier bills and payments are not recreated.
+        </p>
+        {% if user.is_manager_or_above %}
+          <a href="{% url 'leases:onboard' lease.pk %}" class="rhp-btn rhp-btn-primary mt-4">
+            Set starting balance
+          </a>
+        {% endif %}
+        {% endif %}
+      </section>
+    {% elif lease.opening_record %}
+      <section class="rhp-card">
+        <h2 class="rhp-record-heading">Starting account · {{ lease.opening_record.cutover.first_native_date|date:"M j, Y" }}</h2>
+        <p>{{ lease.opening_record.get_kind_display }}: <span class="{% if lease.opening_record.kind == 'CREDIT' %}money-received{% elif lease.opening_record.kind == 'DEBT' %}money-owed{% endif %}">{{ lease.opening_record.amount|money }}</span></p>
+        <p class="mt-2 text-sm">Manager-entered, not independently verified. Historical aging unknown.</p>
+        <p class="mt-2 text-sm">{{ lease.opening_record.note }}</p>
+        {% if lease.opening_record.evidence %}<a class="rhp-link" href="{% url 'documents:download' lease.opening_record.evidence_id %}">{{ lease.opening_record.evidence.title }} · Staff only</a>{% endif %}
+      </section>
+    {% endif %}

@@ -4,6 +4,7 @@ from django.core.paginator import Paginator
 from django.shortcuts import get_object_or_404, redirect, render
 
 from apps.leases.models import Lease
+from apps.properties.models import Property
 from apps.timeline import services
 from apps.timeline.forms import ManualEntryForm
 
@@ -15,7 +16,19 @@ def staff_list(request):
 
         raise PermissionDenied
     leases = Lease.objects.exclude(status="DRAFT").select_related("unit__property")
-    return render(request, "timeline/staff_list.html", {"leases": leases})
+    selected_property = None
+    if raw := request.GET.get("property"):
+        if not raw.isdigit():
+            from django.http import Http404
+
+            raise Http404
+        selected_property = get_object_or_404(Property, pk=raw)
+        leases = leases.filter(unit__property=selected_property)
+    return render(
+        request,
+        "timeline/staff_list.html",
+        {"leases": leases, "selected_property": selected_property},
+    )
 
 
 @login_required

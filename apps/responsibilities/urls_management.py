@@ -5,13 +5,19 @@ screen, and the ledger points back to them rather than growing its own copy.
 """
 
 from django.urls import path
+from django.views.generic import RedirectView
 
 from apps.responsibilities import views
 
 app_name = "responsibilities"
 
 urlpatterns = [
-    path("responsibilities/", views.ResponsibilityOverviewView.as_view(), name="overview"),
+    path("recoveries/", views.ResponsibilityOverviewView.as_view(), name="overview"),
+    path(
+        "responsibilities/",
+        RedirectView.as_view(pattern_name="responsibilities:overview", query_string=True),
+        name="legacy-overview",
+    ),
     path(
         "properties/<int:pk>/responsibilities/new/",
         views.ResponsibilityCreateView.as_view(),

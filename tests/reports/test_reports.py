@@ -228,19 +228,19 @@ def test_the_navigation_marks_reports_active(client):
     }
 
     assert items["Reports"] is True
-    assert items["Today"] is False
+    assert items["Overview"] is False
 
 
-def test_the_navigation_marks_search_active(client):
+def test_search_is_a_header_control_not_a_primary_item(client):
     client.force_login(make_manager())
 
-    items = {
-        item["label"]: item["active"]
-        for item in client.get(reverse("reports:search")).context["portal_nav"]
-    }
+    response = client.get(reverse("reports:search"))
+    items = response.context["portal_nav"]
 
-    assert items["Search"] is True
-    assert items["Today"] is False
+    assert all(item["label"] != "Search" for item in items)
+    assert response.context["portal_domain"] == "admin"
+    assert response.context["portal_active"] is None
+    assert b'class="portal-search"' in response.content
 
 
 def test_a_report_offers_its_download_as_its_own_section(client):

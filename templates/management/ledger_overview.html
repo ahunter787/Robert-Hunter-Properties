@@ -28,6 +28,7 @@
     <label class="min-w-56 grow"><span class="rhp-label">Search</span><input type="search" name="q" value="{{ search }}" class="rhp-field" placeholder="Tenant, unit, or property"></label>
     <label><span class="rhp-label">Property</span><select name="property" class="rhp-field"><option value="">All properties</option>{% for property in properties %}<option value="{{ property.pk }}" {% if property_id == property.pk|stringformat:"s" %}selected{% endif %}>{{ property.name }}</option>{% endfor %}</select></label>
     <label class="flex items-center gap-2 pb-2 text-sm"><input type="checkbox" name="arrears" value="1" {% if arrears_only %}checked{% endif %} class="h-4 w-4 rounded border-surface-muted text-primary">Past due only</label>
+    <label class="flex items-center gap-2 pb-2 text-sm"><input type="checkbox" name="archived" value="1" {% if archived %}checked{% endif %} class="h-4 w-4 rounded border-surface-muted text-primary">Show archived</label>
     <button class="rhp-btn rhp-btn-secondary">Filter</button>
   </form>
 
@@ -38,8 +39,8 @@
         <thead><tr><th>Unit / property</th><th>Tenants</th><th class="text-right">Due now</th><th class="text-right">Account balance</th><th class="text-right">Past due</th><th>Coming due</th><th></th></tr></thead>
         <tbody>
           {% for row in rows %}
-            <tr>
-              <td><a class="rhp-link font-semibold" href="{% url 'leases:lease-detail' row.lease.pk %}?section=ledger">{{ row.lease.unit.identifier }}</a><span class="block text-xs text-ink-muted">{{ row.lease.unit.property.name }}{% if row.lease.is_settled %} · Settled{% elif row.lease.is_ended %} · Ended {{ row.lease.stopped_on|date:"M j, Y" }}{% endif %}</span></td>
+            <tr id="ledger-{{ row.lease.pk }}">
+              <td><a class="rhp-link font-semibold" href="{% url 'leases:lease-detail' row.lease.pk %}?section=money&amp;from=queue{% if queue_query %}&amp;{{ queue_query }}{% endif %}">{{ row.lease.unit.identifier }}</a><span class="block text-xs text-ink-muted">{{ row.lease.unit.property.name }}{% if row.lease.is_archived %} · Archived{% elif row.lease.is_settled %} · Settled{% elif row.lease.is_ended %} · Ended {{ row.lease.stopped_on|date:"M j, Y" }}{% endif %}</span></td>
               <td class="text-ink-muted">{{ row.lease.tenant_names }}</td>
               <td class="text-right font-medium">{{ row.due_now|money }}</td>
               <td class="text-right font-medium">{% if row.balance_due > 0 %}{{ row.balance_due|money }}{% elif row.balance_due < 0 %}<span class="money-received">{{ row.balance_due|absolute|money }} net credit</span>{% elif row.unpaid_charges > 0 %}<span class="money-statement">$0.00 net</span>{% else %}<span class="text-ink-muted">Paid in full</span>{% endif %}{% if row.credit > 0 %}<span class="block text-xs money-received">{{ row.credit|money }} available credit</span>{% endif %}</td>
@@ -52,13 +53,13 @@
                 {% elif row.lease.needs_starting_account %}<span class="mt-1 block text-xs font-medium text-warning">Starting account balance has not been recorded.</span><a href="{% url 'leases:onboard' row.lease.pk %}" class="text-xs rhp-link">Set starting balance</a>
                 {% elif row.lease.is_settled %}<span class="mt-1 block text-xs text-ink-muted">Account settled — reopen it to post or correct anything.</span>{% endif %}
               </td>
-              <td class="text-right"><a class="rhp-link font-medium" href="{% url 'leases:lease-detail' row.lease.pk %}?section=ledger">Open tenancy →</a></td>
+              <td class="text-right"><a class="rhp-link font-medium" href="{% url 'leases:lease-detail' row.lease.pk %}?section=money&amp;from=queue{% if queue_query %}&amp;{{ queue_query }}{% endif %}">Open tenancy →</a></td>
             </tr>
           {% endfor %}
         </tbody>
       </table>
     {% else %}
-      <p class="text-sm text-ink-muted">{% if search or arrears_only or property_id %}No tenancy balances match that filter.{% else %}No tenancy can owe money yet. Activate a lease and post its due rent charges.{% endif %}</p>
+      <p class="text-sm text-ink-muted">{% if search or arrears_only or property_id or archived %}No tenancy balances match that filter.{% else %}No tenancy can owe money yet. Activate a lease and post its due rent charges.{% endif %}</p>
     {% endif %}
   </section>
 </div>

@@ -630,7 +630,11 @@ def download(request, public_id):
 @login_required
 def remove(request, public_id):
     area(request)
-    if request.user.role not in ("ADMIN", "SUPERADMIN") and not request.user.is_superuser:
+    if (
+        request.user.role not in ("ADMIN", "SUPERADMIN")
+        and not request.user.is_superuser
+        and not getattr(request.user, "is_team_member", False)
+    ):
         raise PermissionDenied
     attachment = get_object_or_404(
         Attachment.objects.select_related("update__request", "cost__request"), public_id=public_id

@@ -38,23 +38,19 @@ def test_sidebar_order_and_no_redundant_middle_navigation(client, manager):
     assert response.status_code == 200
     items = response.context["portal_nav"]
     assert [i["label"] for i in items] == [
-        "Today",
+        "Overview",
         "Properties",
         "Tenancies",
         "Rent & Payments",
-        "Expenses & Recoveries",
         "Maintenance",
         "Inbox",
+        "Banking",
+        "Recoveries",
+        "Accounting",
         "Reports",
-        "Documents",
-        "People",
-        "Timeline",
-        "Insurance",
-        "Announcements",
-        "Search",
     ]
     body = response.content.decode()
-    assert "All properties" not in body and "All units" not in body
+    assert "All units" not in body
     assert "Back to" not in body
     assert not any(i["active"] for i in items if i["key"] != "properties")
 
@@ -65,13 +61,12 @@ def test_independent_expansion_deep_links_and_invalid_state(client, manager):
     opened = f"{a.property_id},{b.property_id}"
     response = client.get(url, {"open": opened, "q": "Loft", "page": "2"})
     rows = response.context["workspace_properties"]
-    assert all(p.workspace_open for p in rows)
-    assert all("q=Loft" in p.workspace_url for p in rows)
-    assert all("page=2" in p.workspace_url for p in rows)
+    assert [p.pk for p in rows] == [b.property_id]
+    assert rows[0].workspace_open
+    assert "q=Loft" in rows[0].workspace_url
+    assert "page=2" in rows[0].workspace_url
     response = client.get(url, {"open": str(a.property_id)})
-    assert [p.pk for p in response.context["workspace_properties"] if p.workspace_open] == [
-        a.property_id
-    ]
+    assert not response.context["workspace_properties"][0].workspace_open
     response = client.get(
         url, {"open": "evil,999999999999999999999999", "section": "https://bad.test"}
     )
@@ -79,9 +74,7 @@ def test_independent_expansion_deep_links_and_invalid_state(client, manager):
     assert not any(p.workspace_open for p in response.context["workspace_properties"])
 
 
-@pytest.mark.parametrize(
-    "section", ["overview", "details", "maintenance", "documents", "recoveries"]
-)
+@pytest.mark.parametrize("section", ["overview", "lease", "maintenance", "documents", "recoveries"])
 def test_local_sections_remain_in_properties(client, manager, section):
     unit = make_unit()
     response = client.get(reverse("portfolio:unit-detail", args=[unit.pk]), {"section": section})
@@ -140,6 +133,7 @@ def photo_payload(unit, **values):
     return {
         "property": unit.property_id,
         "identifier": unit.identifier,
+        "square_feet": unit.square_feet or 800,
         "is_active": "on",
         **values,
     }
@@ -273,14 +267,24 @@ def test_rolled_back_deletion_keeps_photo(settings, django_capture_on_commit_cal
     assert (settings.MEDIA_ROOT / old).exists()
 
 
-def test_property_navigator_uses_local_disclosure_and_aligned_row_columns(client, manager):
+def test_property_page_uses_the_green_portfolio_card(client, manager):
     prop = make_property(name="Disclosure Court")
     make_unit(prop, identifier="Unit A")
 
     response = client.get(reverse("portfolio:property-detail", args=[prop.pk]))
     body = response.content.decode()
 
-    assert '<details class="navigator-units-details"' in body
-    assert "navigator-units-details summary" not in body
-    assert "workspace-row workspace-row-grid" in body
-    assert "#property-" not in body, "the expand control must not force a hash scroll"
+    assert 'class="property-card property-card-static"' in body
+    assert "Disclosure Court" in body
+    assert "Unit A" in body
+    assert "data-popout-trigger" in body
+
+
+def test_the_unit_record_uses_the_shared_record_tabs(client):
+    from tests.factories import make_manager, make_unit
+
+    unit = make_unit()
+    client.force_login(make_manager())
+    body = client.get(reverse("portfolio:unit-detail", args=[unit.pk])).content.decode()
+    assert 'class="rhp-record-tabs"' in body
+    assert "unit-tabs" not in body

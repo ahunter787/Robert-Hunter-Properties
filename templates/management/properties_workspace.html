@@ -1,17 +1,29 @@
 {% extends "base.html" %}
+{% block body_class %}green-workspace{% endblock %}
 {% block content %}
-<div class="properties-workspace list-page-width">
-  {% include "management/property_navigator.html" %}
-  <div class="properties-content">
-  {% if workspace_location %}
-    <header class="location-header">
-      {% if unit %}{% if unit.photo %}{% url 'portfolio:unit-photo' unit.pk as header_image %}{% else %}{% firstof '' as header_image %}{% endif %}{% else %}{% firstof workspace_location.banner_url '' as header_image %}{% endif %}
-      {% include "components/location_image.html" with image_url=header_image image_label=unit.display_name|default:workspace_location.name image_class="location-banner" %}
-      <div class="location-header-content"><nav aria-label="Breadcrumb" class="breadcrumbs"><a href="{% url 'portfolio:property-detail' workspace_location.pk %}">{{ workspace_location.name }}</a>{% if unit %}<span aria-hidden="true">/</span><span>{{ unit.display_name }}</span>{% endif %}</nav><h1>{{ unit.display_name|default:workspace_location.name }}</h1><p>{{ workspace_location.address_line }}</p></div>
-    </header>
-    <nav class="location-tabs" aria-label="Record sections">{% for tab in workspace_tabs %}<a href="{{ tab.url }}" {% if tab.active %}aria-current="page"{% endif %}>{{ tab.label }}</a>{% endfor %}</nav>
+<div class="properties-content">
+<div class="green-portfolio">
+  {% if unit %}
+    <div class="unit-workspace">
+      <nav class="property-detail-nav" aria-label="Unit navigation"><a href="{% url 'portfolio:property-list' %}">← All properties</a><span aria-hidden="true">/</span><a href="{% url 'portfolio:property-detail' workspace_location.pk %}?open={{ workspace_location.pk }}">{{ workspace_location.name }}</a><span aria-hidden="true">/</span><span>{{ unit.display_name }}</span></nav>
+      <header class="unit-workspace-head">
+        {% if unit.photo %}{% url 'portfolio:unit-photo' unit.pk as unit_header_image %}{% else %}{% firstof workspace_location.banner_url '' as unit_header_image %}{% endif %}
+        <div class="unit-workspace-photo">{% include "components/location_image.html" with image_url=unit_header_image image_label=unit.display_name image_class="unit-workspace-banner" %}</div>
+        <div class="unit-workspace-title">
+          <p class="rhp-eyebrow">Unit workspace</p>
+          <h1 class="rhp-record-title">{{ unit.display_name }}</h1>
+          <p>{{ workspace_location.address_line }} · {% if unit.is_active %}In service{% else %}Out of service{% endif %}{% if unit.current_lease %} · {{ unit.current_lease.tenant_names }}{% endif %}</p>
+        </div>
+      </header>
+      <nav class="rhp-record-tabs" aria-label="Unit record sections">{% for tab in workspace_tabs %}<a href="{{ tab.url }}" {% if tab.active %}aria-current="page"{% endif %}>{{ tab.label }}</a>{% endfor %}</nav>
+      <div class="unit-workspace-content">
   {% endif %}
   {% block workspace_content %}{% endblock %}
-  </div>
+  {% if unit %}
+      </div>
+    </div>
+  {% endif %}
 </div>
+</div>
+<div id="unit-popout"></div>
 {% endblock %}

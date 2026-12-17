@@ -1,0 +1,4 @@
+{% if lease.status != "DRAFT" %}
+  <div class="lease-financial-history space-y-6">{% include "management/lease_financial_history.html" %}</div>
+{% endif %}
+{% include "management/lease_ledger_content.html" %}

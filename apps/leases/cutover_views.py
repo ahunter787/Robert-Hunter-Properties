@@ -126,7 +126,7 @@ class StartingAccountView(ManagerRequiredMixin, View):
                     "Starting account recorded. No payment was received "
                     "or historical bills recreated.",
                 )
-                return redirect("leases:lease-detail", pk=pk)
+                return redirect("ledger:lease-ledger", pk=pk)
         elif request.method == "POST" and action == "review" and form.is_valid():
             try:
                 review = cutover.prepare(lease, actor=request.user, **form.cleaned_data)

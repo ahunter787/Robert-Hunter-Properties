@@ -96,10 +96,6 @@ def _forget_cached(lease: Lease) -> None:
             delattr(lease, attribute)
 
 
-def _next_month(year: int, month: int) -> tuple[int, int]:
-    return (year + 1, 1) if month == 12 else (year, month + 1)
-
-
 def first_due_on_or_after(lease: Lease, day: dt.date) -> dt.date:
     """The first date this lease's rent falls due on or after ``day``.
 
@@ -360,6 +356,19 @@ def stage_nnn_rate(
     """
     if not lease.uses_nnn:
         raise ValidationError("Only a lease that carries NNN takes an NNN amount.")
+    from apps.properties.models import PropertyNnnPeriod
+
+    generated = PropertyNnnPeriod.objects.filter(
+        property=lease.unit.property,
+        generated_at__isnull=False,
+        period_start__lte=effective_from,
+        period_end__gte=effective_from,
+    )
+    if generated.exists():
+        raise ValidationError(
+            "This date is covered by a generated property worksheet. Use Recoveries to "
+            "review the source; manual rates are only for periods without a worksheet."
+        )
     if monthly_amount is None or monthly_amount < ZERO:
         raise ValidationError({"monthly_amount": "An NNN amount cannot be negative."})
     if _nnn_window_is_charged(lease, effective_from):
@@ -505,6 +514,12 @@ def activate_lease(lease: Lease, *, actor=None, automatic: bool = False) -> Acti
             raise ValidationError("Add at least one tenant before activating this lease.")
         target = LeaseStatus.ACTIVE if lease.start_date <= today else LeaseStatus.FUTURE
 
+    from apps.properties.nnn import nnn_activation_blocker, resolve_generated_nnn
+
+    blocker = nnn_activation_blocker(lease)
+    if blocker:
+        raise ValidationError(blocker)
+
     cutover = FinancialCutover.objects.first()
     boundary = cutover.first_native_date if cutover else today.replace(day=1)
     if lease.start_date >= boundary:
@@ -513,19 +528,26 @@ def activate_lease(lease: Lease, *, actor=None, automatic: bool = False) -> Acti
         lease.financial_ready = True
     lease.status = target
     lease.save(update_fields=["status", "billing_start_date", "financial_ready", "updated_at"])
+    resolve_generated_nnn(lease, actor=actor)
 
     schedule = generate_rent_schedule(lease, actor=actor)
     created: list = []
     through = None
-    if target == LeaseStatus.ACTIVE:
+    needs_starting_account = target == LeaseStatus.ACTIVE and lease.needs_starting_account
+    if target == LeaseStatus.ACTIVE and not needs_starting_account:
         through = ledger_services.charges_due()
         created = ledger_services.generate_charges(lease, through=through, actor=actor)
+    if target == LeaseStatus.ACTIVE:
         record(
             actor,
             AuditAction.LEASE_ACTIVATED,
             obj=lease,
             lease=lease,
-            summary=f"Lease for {lease.unit.label} activated",
+            summary=(
+                f"Lease for {lease.unit.label} activated; starting account required"
+                if needs_starting_account
+                else f"Lease for {lease.unit.label} activated"
+            ),
             template=lease.template,
             start_date=lease.start_date,
             end_date=lease.end_date,
@@ -646,6 +668,47 @@ def end_lease(
         forwarding_address=lease.forwarding_address,
     )
     return adjustments
+
+
+@transaction.atomic
+def archive_lease(lease: Lease, *, actor=None) -> Lease:
+    """Hide an ended, settled tenancy from the working list; keep its record intact."""
+    lease = Lease.objects.select_for_update().get(pk=lease.pk)
+    if lease.status != LeaseStatus.ENDED:
+        raise ValidationError("Only an ended tenancy can be archived.")
+    if not lease.is_settled:
+        raise ValidationError("Settle the financial account before archiving this tenancy.")
+    if lease.is_archived:
+        return lease
+    lease.is_archived = True
+    lease.archived_at = timezone.now()
+    lease.save(update_fields=["is_archived", "archived_at", "updated_at"])
+    record(
+        actor,
+        AuditAction.LEASE_ARCHIVED,
+        obj=lease,
+        lease=lease,
+        summary=f"Tenancy for {lease.unit.label} archived",
+    )
+    return lease
+
+
+@transaction.atomic
+def restore_lease(lease: Lease, *, actor=None) -> Lease:
+    lease = Lease.objects.select_for_update().get(pk=lease.pk)
+    if not lease.is_archived:
+        return lease
+    lease.is_archived = False
+    lease.archived_at = None
+    lease.save(update_fields=["is_archived", "archived_at", "updated_at"])
+    record(
+        actor,
+        AuditAction.LEASE_RESTORED,
+        obj=lease,
+        lease=lease,
+        summary=f"Tenancy for {lease.unit.label} restored from the archive",
+    )
+    return lease
 
 
 def _resolution_blockers(lease, ledger) -> list[dict]:

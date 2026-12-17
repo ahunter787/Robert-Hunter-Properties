@@ -22,7 +22,7 @@ def test_rent_and_payments_rows_open_the_tenancy_money_section(client):
 
     assert "Rent &amp; Payments" in body or "Rent & Payments" in body
     assert "Open tenancy" in body
-    assert reverse("leases:lease-detail", args=[lease.pk]) + "?section=ledger" in body
+    assert reverse("leases:lease-detail", args=[lease.pk]) + "?section=money&amp;from=queue" in body
 
 
 def test_expenses_and_recoveries_offers_a_portfolio_and_a_property_scope(client):

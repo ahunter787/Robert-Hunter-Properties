@@ -558,9 +558,8 @@ def test_a_settled_tenancy_reads_as_settled_in_the_lease_list(as_admin):
 
     body = as_admin.get(reverse("leases:lease-list")).content.decode()
 
-    rows = body.split("<tbody")[1], "the table of leases"
-    assert "settled account" in rows[0]
-    assert "Ended" in rows[0], "occupancy remains ended after financial settlement"
+    assert "Ended · settled" in body
+    assert "Ended" in body, "occupancy remains ended after financial settlement"
 
 
 def test_the_tenant_is_told_when_their_tenancy_ends():

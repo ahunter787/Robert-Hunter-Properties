@@ -1,12 +1,12 @@
 {% extends "base.html" %}
 
-{% block title %}Tenant accounts — RHP{% endblock %}
+{% block title %}Tenant Accounts — RHP{% endblock %}
 
 {% block content %}
   <div class="space-y-6">
     <div class="flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h1 class="mt-1 text-2xl font-semibold tracking-tight">Tenant accounts</h1>
+        <h1 class="mt-1 text-2xl font-semibold tracking-tight">Tenant Accounts</h1>
       </div>
       {% if user.is_manager_or_above %}
         <a href="{% url 'manage:account-create' %}" class="rhp-btn rhp-btn-primary">New tenant</a>
@@ -33,8 +33,8 @@
 
     <div class="rhp-card overflow-x-auto">
       {% if accounts %}
-        <table class="w-full text-left text-sm">
-          <caption class="sr-only">Tenant accounts</caption>
+        <table class="w-full text-left text-sm responsive-list-table">
+          <caption class="sr-only">Tenant Accounts</caption>
           <thead class="text-xs uppercase tracking-wide text-ink-muted">
             <tr>
               <th scope="col" class="py-2 pr-4">Tenant</th>
@@ -47,7 +47,7 @@
           <tbody class="divide-y divide-surface-muted">
             {% for account in accounts %}
               <tr>
-                <td class="py-3 pr-4">
+                <td class="py-3 pr-4" data-label="Tenant">
                   <div class="flex items-center gap-3">
                     {% if account.photo %}
                       {% url 'manage:account-photo' account.pk as photo_url %}
@@ -58,9 +58,9 @@
                     <span class="font-medium">{{ account.display_name }}</span>
                   </div>
                 </td>
-                <td class="py-3 pr-4">{{ account.username }}</td>
-                <td class="py-3 pr-4">{{ account.email|default:"Not set" }}</td>
-                <td class="py-3 pr-4">
+                <td class="py-3 pr-4" data-label="Username">{{ account.username }}</td>
+                <td class="py-3 pr-4" data-label="Email">{{ account.email|default:"Not set" }}</td>
+                <td class="py-3 pr-4" data-label="Status">
                   {% if not account.is_active %}
                     <span class="rounded bg-danger/10 px-2 py-0.5 text-xs font-medium text-danger">Deactivated</span>
                   {% elif account.has_usable_password %}
@@ -69,7 +69,7 @@
                     <span class="rounded bg-warning/10 px-2 py-0.5 text-xs font-medium text-warning">Invitation pending</span>
                   {% endif %}
                 </td>
-                <td class="py-3 text-right">
+                <td class="py-3 text-right" data-label="Action">
                   <a href="{% url 'manage:account-detail' account.pk %}" class="font-medium text-primary underline-offset-2 hover:underline">Open</a>
                 </td>
               </tr>

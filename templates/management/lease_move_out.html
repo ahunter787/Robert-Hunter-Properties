@@ -3,7 +3,7 @@
   <div class="flex flex-wrap items-end justify-between gap-3">
     <div>
       <p class="rhp-eyebrow">Move-out</p>
-      <h2 class="mt-1 text-xl font-semibold tracking-tight">{{ lease.unit.identifier }} · {{ lease.unit.property.name }}</h2>
+      <h2 class="rhp-record-heading mt-1">{{ lease.unit.identifier }} · {{ lease.unit.property.name }}</h2>
       <p class="mt-1 text-sm text-ink-muted">{{ lease.tenant_names }} · occupancy ended {{ lease.stopped_on|date:"M j, Y" }} · financial account {{ lease.get_account_status_display|lower }}</p>
     </div>
     <div class="flex flex-wrap gap-2">

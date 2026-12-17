@@ -22,6 +22,7 @@ urlpatterns = [
     path("manage/people/", include("apps.contacts.urls_management")),
     path("manage/", include("apps.responsibilities.urls_management")),
     path("manage/ledger/", include("apps.ledger.urls_management")),
+    path("manage/banking/", include("apps.accounting.urls_banking")),
     path("manage/accounting/", include("apps.accounting.urls_management")),
     path("manage/timeline/", include("apps.timeline.urls_management")),
     path("manage/", include("apps.reports.urls_management")),

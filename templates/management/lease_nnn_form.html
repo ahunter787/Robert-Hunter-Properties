@@ -5,6 +5,12 @@
 
 {% block content %}
   <div class="mx-auto w-full max-w-2xl space-y-6">
+    <section class="rhp-alert border-warning text-sm">
+      <p class="font-medium">Legacy manual NNN entry.</p>
+      <p class="mt-1 text-ink-muted">New NNN amounts are generated from the property’s annual worksheet in Business Operations. Use this screen only for a grandfathered lease that has no generated period.</p>
+      <a class="rhp-link mt-2 inline-block" href="{% url 'portfolio:nnn-list' %}?property={{ lease.unit.property_id }}">Open the property’s NNN worksheets →</a>
+    </section>
+
     <div>
       <p class="rhp-eyebrow">
         <a href="{% url 'leases:lease-detail' lease.pk %}" class="underline-offset-2 hover:underline">Lease</a>

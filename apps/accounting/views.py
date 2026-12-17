@@ -13,10 +13,10 @@ from django.views.generic import DetailView
 
 from apps.accounting import services, workspace
 from apps.accounting.models import ChartAccount, JournalEntry, JournalLine
-from apps.accounts.permissions import ADMIN_ROLES, AdminRequiredMixin, ManagerRequiredMixin
+from apps.accounts.permissions import ADMIN_ROLES, CompanyFinanceRequiredMixin, ManagerRequiredMixin
 
 
-class JournalDetailView(AdminRequiredMixin, DetailView):
+class JournalDetailView(CompanyFinanceRequiredMixin, DetailView):
     template_name = "management/accounting_journal_detail.html"
     context_object_name = "entry"
 
@@ -26,7 +26,7 @@ class JournalDetailView(AdminRequiredMixin, DetailView):
         ).prefetch_related("lines__account")
 
 
-class OpeningBalanceCreateView(AdminRequiredMixin, View):
+class OpeningBalanceCreateView(CompanyFinanceRequiredMixin, View):
     template_name = "management/accounting_opening_form.html"
 
     def get(self, request):
@@ -176,7 +176,18 @@ class VendorBillDetailView(ManagerRequiredMixin, View):
         )
 
 
-class BankAccountCreateView(AdminRequiredMixin, View):
+class BankingView(ManagerRequiredMixin, View):
+    """The primary Banking destination, readable by Operating users."""
+
+    template_name = "management/accounting_banking.html"
+
+    def get(self, request):
+        context = workspace.section_context("banking", request)
+        context["can_manage_banks"] = request.user.is_admin_or_above
+        return render(request, self.template_name, context)
+
+
+class BankAccountCreateView(CompanyFinanceRequiredMixin, View):
     template_name = "management/accounting_bank_form.html"
 
     def get(self, request):
@@ -204,7 +215,7 @@ class BankAccountCreateView(AdminRequiredMixin, View):
         return render(request, self.template_name, {"form": form})
 
 
-class BankAccountDetailView(AdminRequiredMixin, View):
+class BankAccountDetailView(CompanyFinanceRequiredMixin, View):
     template_name = "management/accounting_bank_detail.html"
 
     def _account(self, pk):
@@ -292,7 +303,7 @@ class BankAccountDetailView(AdminRequiredMixin, View):
         )
 
 
-class BankStatementDetailView(AdminRequiredMixin, View):
+class BankStatementDetailView(CompanyFinanceRequiredMixin, View):
     template_name = "management/accounting_statement_detail.html"
 
     def _statement(self, pk):
@@ -394,7 +405,7 @@ def _parse_date(value, fallback):
         return fallback
 
 
-class JournalExportView(AdminRequiredMixin, View):
+class JournalExportView(CompanyFinanceRequiredMixin, View):
     def get(self, request, kind):
         from django.http import HttpResponse
         from django.utils import timezone
@@ -460,7 +471,7 @@ class AccountingWorkspaceView(ManagerRequiredMixin, View):
                 "section": section,
                 "section_label": workspace.SECTION_LABELS[section],
                 "tabs": workspace.TABS,
-                "visible_tabs": None if self._admin(request) else ("vendor-bills",),
+                "visible_tabs": None if self._admin(request) else ("income-expenses",),
                 "active_tab": workspace.TAB_FOR_SECTION[section],
                 "tools": workspace.TOOLS,
                 "is_tool_section": section in workspace.TOOL_SECTION_KEYS,
@@ -474,27 +485,34 @@ class AccountingWorkspaceView(ManagerRequiredMixin, View):
         return context
 
     def get(self, request):
-        section = request.GET.get("section") or "overview"
+        section = request.GET.get("section") or "income-expenses"
+        if section == "banking":
+            return redirect("banking:index")
         if section in workspace.ALIASES:
             params = request.GET.copy()
             params["section"] = workspace.ALIASES[section]
             return redirect(f"{reverse('accounting:overview')}?{params.urlencode()}")
         if section not in workspace.SECTION_KEYS:
-            return redirect(f"{reverse('accounting:overview')}?section=overview")
-        if not self._admin(request) and section != "vendor-bills":
+            return redirect(f"{reverse('accounting:overview')}?section=income-expenses")
+        if not self._admin(request) and section != "income-expenses":
             return HttpResponseForbidden(
-                "Managers may review vendor bills here; journals and company "
-                "accounting are restricted."
+                "Managers may review bills and operating expenses here; journals and "
+                "company accounting are restricted."
             )
         return render(request, self.template_name, self._context(request, section))
 
     def post(self, request):
+        if not self._admin(request):
+            return HttpResponseForbidden("Company accounting is restricted.")
         section = request.GET.get("section", "")
         if section in workspace.ALIASES:
-            params = request.GET.copy()
-            params["section"] = workspace.ALIASES[section]
-            return redirect(f"{reverse('accounting:overview')}?{params.urlencode()}")
-        if section == "bookkeeping":
+            if request.method == "POST":
+                section = workspace.ALIASES[section]
+            else:
+                params = request.GET.copy()
+                params["section"] = workspace.ALIASES[section]
+                return redirect(f"{reverse('accounting:overview')}?{params.urlencode()}")
+        if section == "close":
             action = request.POST.get("action", "")
             if action == "post-pending":
                 return self._post_pending(request)
@@ -542,7 +560,7 @@ class AccountingWorkspaceView(ManagerRequiredMixin, View):
                 f"{len(counts['failed'])} entr{'y' if len(counts['failed']) == 1 else 'ies'} "
                 "could not be posted; see Bookkeeping.",
             )
-        return self._back("bookkeeping")
+        return self._back("close")
 
     def _post_owner(self, request):
         from django.contrib import messages
@@ -594,11 +612,11 @@ class AccountingWorkspaceView(ManagerRequiredMixin, View):
         return render(
             request,
             self.template_name,
-            self._context(request, "bookkeeping", close_form=form),
+            self._context(request, "close", close_form=form),
         )
 
 
-class ChartAccountDetailView(AdminRequiredMixin, View):
+class ChartAccountDetailView(CompanyFinanceRequiredMixin, View):
     """One account: what it is, what it holds, and the rules that post to it."""
 
     template_name = "management/accounting_chart_detail.html"

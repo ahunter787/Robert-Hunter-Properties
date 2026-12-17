@@ -1,0 +1,134 @@
+{% load rhp_format %}
+    <section class="rhp-card" id="lease-schedule" tabindex="-1">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h2 class="rhp-record-heading">Rent schedule</h2>
+        <span class="text-sm text-ink-muted">{{ lease.template_label }}</span>
+      </div>
+
+      {% if lease.template == "FIXED" %}
+        <p class="mt-3 text-sm leading-relaxed text-ink-muted">
+          One rent of <span class="font-medium">{{ lease.monthly_rent|money }}</span> a month for the
+          whole term. A lease that rises, or that carries NNN on top, is recorded as a step up or
+          triple-net lease when it is edited.
+        </p>
+      {% else %}
+        <p class="mt-3 text-sm leading-relaxed text-ink-muted">
+          The rent for every month of the term is worked out here, once
+          {% if lease.step_up_month %}
+            — the rent rises each year in month {{ lease.step_up_month }} by
+            {% if lease.step_up_percent %}{{ lease.step_up_percent }}%{% else %}{{ lease.step_up_amount|money }}{% endif %}
+          {% endif %}. Months already charged are left exactly as they are.
+        </p>
+
+        {% if rent_schedule %}
+          <table class="mt-4 w-full text-left text-sm">
+            <caption class="sr-only">Rent periods on this lease</caption>
+            <thead class="text-xs uppercase tracking-wide text-ink-muted">
+              <tr>
+                <th scope="col" class="py-2 pr-4">From</th>
+                <th scope="col" class="py-2 pr-4">Monthly rent</th>
+                <th scope="col" class="py-2 pr-4">How</th>
+                <th scope="col" class="py-2"><span class="sr-only">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-surface-muted">
+              {% for row in rent_schedule %}
+                <tr>
+                  <td class="py-3 pr-4 text-ink-muted">{{ row.period.effective_from|date:"M j, Y" }}</td>
+                  <td class="py-3 pr-4 font-medium">{{ row.period.amount|money }}</td>
+                  <td class="py-3 pr-4 text-ink-muted">
+                    {{ row.period.get_origin_display }}
+                    {% if row.period.note %}<span class="block text-xs">{{ row.period.note }}</span>{% endif %}
+                  </td>
+                  <td class="py-3 text-right">
+                    {% if row.locked %}
+                      <span class="rounded bg-surface-muted px-2 py-0.5 text-xs font-medium text-ink-muted">
+                        Charged
+                      </span>
+                    {% elif user.is_manager_or_above and lease.is_editable %}
+                      <span class="flex flex-wrap items-center justify-end gap-3">
+                        <a href="{% url 'leases:rent-period-update' lease.pk row.period.pk %}"
+                           class="font-medium text-primary underline-offset-2 hover:underline">Override amount</a>
+                        {% if row.period.origin == "MANUAL" %}
+                          <form method="post"
+                                action="{% url 'leases:rent-period-remove' lease.pk row.period.pk %}">
+                            {% csrf_token %}
+                            <button type="submit"
+                                    class="font-medium text-ink-muted underline-offset-2 hover:underline">
+                              Remove
+                            </button>
+                          </form>
+                        {% endif %}
+                      </span>
+                    {% endif %}
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        {% else %}
+          <p class="mt-3 text-sm text-warning" role="status">
+            The schedule has not been generated for this lease yet. Generate it to work out the whole
+            term's rent.
+          </p>
+        {% endif %}
+
+        {% if lease.uses_nnn %}
+          <div class="mt-6 border-t border-surface-muted pt-4">
+            <h3 class="rhp-record-heading">NNN</h3>
+            {% if lease.nnn_source_missing %}<p class="rhp-alert border-warning text-sm mt-2">Next NNN period missing. NNN stopped after {{ lease.current_nnn_rate.source_nnn.period_end|date:"M j, Y" }}. Create or carry forward the property worksheet.</p>{% endif %}
+            {% if lease.current_nnn_rate and not lease.nnn_source_missing %}
+              <p class="mt-2 text-sm">
+                Current: <span class="font-medium">{{ lease.current_nnn_rate.monthly_amount|money }}</span>
+                a month from {{ lease.current_nnn_rate.effective_from|date:"M j, Y" }}.
+              </p>
+            {% endif %}
+            {% if lease.next_nnn_change %}
+              <p class="mt-1 text-sm text-ink-muted">
+                Upcoming from {{ lease.next_nnn_change.effective_from|date:"M j, Y" }}:
+                <span class="font-medium">{{ lease.next_nnn_change.monthly_amount|money }}</span> a month.
+              </p>
+            {% elif not lease.current_nnn_rate %}
+              <p class="mt-2 text-sm text-warning" role="status">
+                No triple-net (NNN) amount is scheduled, so rent is currently posted without it.
+              </p>
+            {% endif %}
+            {% if nnn_history %}
+              <ul class="mt-3 space-y-1 text-sm text-ink-muted">
+                {% for rate in nnn_history %}
+                  <li>
+                    {{ rate.effective_from|date:"M j, Y" }} · {{ rate.monthly_amount|money }} a month
+                    {% if rate.note %}· {{ rate.note }}{% endif %}
+                  </li>
+                {% endfor %}
+              </ul>
+            {% endif %}
+            <p class="mt-4 text-sm text-ink-muted">
+              NNN amounts are generated from the property’s annual worksheet in
+              <a href="{% url 'responsibilities:overview' %}?property={{ lease.unit.property_id }}&amp;category=nnn" class="rhp-link">Recoveries</a>.
+            </p>
+          </div>
+        {% endif %}
+
+        {% if user.is_manager_or_above and lease.is_editable %}
+          <div class="mt-4 flex flex-wrap items-center gap-3">
+            <a href="{% url 'leases:rent-period-create' lease.pk %}" class="rhp-btn rhp-btn-secondary">
+              Add a rent amount
+            </a>
+            {% if not lease.is_stated %}
+              <form method="post" action="{% url 'leases:rent-schedule-generate' lease.pk %}">
+                {% csrf_token %}
+                <button type="submit" class="rhp-btn rhp-btn-secondary">Generate rent schedule</button>
+              </form>
+            {% endif %}
+            <span class="text-sm text-ink-muted">
+              {% if lease.is_stated %}
+                Enter the monthly rent amounts stated in the lease.
+              {% else %}
+                Manual rent amounts are preserved when you regenerate the schedule.
+              {% endif %}
+            </span>
+          </div>
+        {% endif %}
+      {% endif %}
+    </section>

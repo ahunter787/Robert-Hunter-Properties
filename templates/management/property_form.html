@@ -40,6 +40,7 @@
             {% endif %}
           {% endfor %}
         </div>
+        {% if object %}<p class="rhp-help mt-5">Unit square footage: {% if object.unit_square_feet_total %}{{ object.unit_square_feet_total }} sq ft{% else %}no units recorded yet{% endif %}.</p>{% endif %}
         <div class="mt-6 flex items-center gap-3">
           <button type="submit" class="rhp-btn rhp-btn-primary">
             {% if object %}Save changes{% else %}Add property{% endif %}

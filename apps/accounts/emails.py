@@ -53,7 +53,11 @@ def send_invitation(user, base_url: str) -> bool:
             "timeout_days": settings.PASSWORD_RESET_TIMEOUT // 86400,
         },
     )
-    send_mail(subject, body, settings.DEFAULT_FROM_EMAIL, [user.email])
+    try:
+        send_mail(subject, body, settings.DEFAULT_FROM_EMAIL, [user.email])
+    except Exception:
+        logger.exception("invitation delivery failed user=%s; the account remains usable", user.pk)
+        return False
 
     if is_console_backend():
         logger.warning(

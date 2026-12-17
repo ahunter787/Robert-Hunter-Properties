@@ -292,3 +292,21 @@ def test_the_tenant_statement_shows_a_brought_forward_balance(client):
 
     assert "Balance brought forward" in body
     assert "$1,450.00" in body
+
+
+def test_a_team_manager_can_set_the_financial_start(client):
+    from apps.leases.models import FinancialCutover
+
+    manager = make_manager(username="team-setup-manager", is_team_member=True)
+    client.force_login(manager)
+    response = client.post(
+        reverse("leases:financial-start"),
+        {
+            "first_native_date": TODAY.isoformat(),
+            "note": "Team setup record",
+        },
+    )
+    assert response.status_code == 200
+    assert "Confirm" in response.content.decode() or response.context["review_token"]
+    # The review token is the product's confirmation step; no date is written yet.
+    assert not FinancialCutover.objects.exists()

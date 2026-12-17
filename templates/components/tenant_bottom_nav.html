@@ -3,7 +3,7 @@
   <a href="{% url 'accounts:home' %}" {% if portal_active == 'dashboard' %}aria-current="page"{% endif %}><span aria-hidden="true">⌂</span>Home</a>
   <a href="{% url 'payments:home' %}" {% if portal_active == 'payments' %}aria-current="page"{% endif %}><span aria-hidden="true">$</span>Rent</a>
   <a href="{% url 'tenancy:lease' %}" {% if portal_active == 'lease' %}aria-current="page"{% endif %}><span aria-hidden="true">▤</span>My lease</a>
-  <a href="{% url 'tenant_maintenance:list' %}" {% if portal_active == 'maintenance' %}aria-current="page"{% endif %}><span aria-hidden="true">⚒</span>Repairs</a>
+  <a href="{% url 'tenant_maintenance:list' %}" {% if portal_active == 'maintenance' %}aria-current="page"{% endif %}><span aria-hidden="true">⚒</span>My requests</a>
   <a href="{% url 'tenant_communications:index' %}" {% if portal_active == 'communications' %}aria-current="page"{% endif %}><span aria-hidden="true">✉</span>Messages{% if portal_unread %}<span class="portal-nav-badge">{{ portal_unread }}</span>{% endif %}</a>
 </nav>
 {% endif %}

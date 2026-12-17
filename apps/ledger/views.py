@@ -64,21 +64,44 @@ class LedgerOverviewView(ManagerRequiredMixin, TemplateView):
     template_name = "management/ledger_overview.html"
 
     def get_context_data(self, **kwargs):
+        # The queue is the root of its own visit; an old tenancy origin must not
+        # leak into a later bookmark.
+        self.request.session.pop("tenancy_origin", None)
+        self.request.session.pop("tenancy_origin_filters", None)
         # Start any scheduled tenancy whose day has arrived before the desk is read
         # (no task queue; ADR-029 D1). Idempotent.
         lease_services.activate_due_leases(actor=self.request.user)
         context = super().get_context_data(**kwargs)
         search = self.request.GET.get("q", "").strip()
         arrears_only = self.request.GET.get("arrears") == "1"
+        archived = self.request.GET.get("archived") == "1"
         property_id = self.request.GET.get("property") or None
 
-        rows = services.ledger_rows(search=search, property_id=property_id)
+        rows = services.ledger_rows(
+            search=search, property_id=property_id, include_archived=archived
+        )
+        from urllib.parse import urlencode
+
+        queue_query = urlencode(
+            {
+                key: value
+                for key, value in (
+                    ("q", search),
+                    ("arrears", "1" if arrears_only else ""),
+                    ("archived", "1" if archived else ""),
+                    ("property", property_id or ""),
+                )
+                if value
+            }
+        )
         context.update(
             {
+                "queue_query": queue_query,
                 "rows": [row for row in rows if row.has_arrears] if arrears_only else rows,
                 "totals": services.totals(rows),
                 "search": search,
                 "arrears_only": arrears_only,
+                "archived": archived,
                 "property_id": property_id,
                 "properties": Property.objects.active().order_by("name"),
             }
@@ -93,7 +116,7 @@ class LeaseLedgerView(LeaseDetailView):
     route and this route cannot drift apart (RHPDEV-120).
     """
 
-    forced_section = "ledger"
+    default_section = "money"
 
 
 # --- actions --------------------------------------------------------------

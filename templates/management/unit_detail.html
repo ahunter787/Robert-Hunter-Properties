@@ -2,17 +2,71 @@
 {% load rhp_format %}
 {% block title %}{{ unit.display_name }} - {{ unit.property.name }} — RHP{% endblock %}
 {% block workspace_content %}
-{% if workspace_section == 'overview' or workspace_section == 'details' %}
-<div class="record-actions"><a href="{% url 'portfolio:unit-update' unit.pk %}" class="rhp-btn rhp-btn-secondary">Edit unit</a><form method="post" action="{% url 'portfolio:unit-toggle-active' unit.pk %}">{% csrf_token %}<button class="rhp-btn rhp-btn-secondary">{% if unit.is_active %}Take out of service{% else %}Return to service{% endif %}</button></form>{% if user.is_admin_or_above %}<a href="{% url 'portfolio:unit-delete' unit.pk %}" class="rhp-btn rhp-btn-secondary">Delete unit</a>{% endif %}</div>
+<div class="unit-actions">
+  <a class="rhp-btn rhp-btn-secondary" href="{% url 'portfolio:unit-update' unit.pk %}">Edit unit</a>
+  <form method="post" action="{% url 'portfolio:unit-toggle-active' unit.pk %}">{% csrf_token %}<button class="rhp-btn rhp-btn-secondary">{% if unit.is_active %}Take out of service{% else %}Return to service{% endif %}</button></form>
+  {% if user.is_admin_or_above or user.is_team_member %}<a class="rhp-btn rhp-btn-secondary" href="{% url 'portfolio:unit-delete' unit.pk %}">Delete unit</a>{% endif %}
+</div>
+
 {% if workspace_section == 'overview' %}
-<section class="workspace-section"><div class="section-heading"><h2>Current tenancy</h2><span class="workspace-badge">{% if not unit.is_active %}Out of service{% elif unit.current_lease %}Occupied{% else %}Vacant{% endif %}</span></div>
-{% with lease=unit.current_lease %}{% if lease %}
-<div class="tenancy-people">{% for tenant in unit.occupants %}<a class="person-link" href="{% url 'manage:account-detail' tenant.pk %}"><span class="person-image">{{ tenant.display_name|first }}{% if tenant.photo %}<img src="{% url 'manage:account-photo' tenant.pk %}" alt="{{ tenant.display_name }}">{% endif %}</span><strong>{{ tenant.display_name }}</strong></a>{% endfor %}</div>
-<dl class="workspace-facts"><div><dt>Current monthly rent</dt><dd>{{ lease.current_base_rent|money }}{% if lease.uses_nnn and lease.current_nnn > 0 %} + {{ lease.current_nnn|money }} NNN{% endif %} · due {{ lease.due_day_label }}</dd></div><div><dt>Lease term</dt><dd>{{ lease.start_date|date:'M j, Y' }} – {{ lease.end_date|date:'M j, Y' }}</dd></div><div><dt>Deposit</dt><dd>{{ lease.deposit|money }}</dd></div><div><dt>Lease / account</dt><dd>{{ lease.get_status_display }} / {{ lease.get_account_status_display }}</dd></div></dl><div class="record-actions"><a class="rhp-btn rhp-btn-primary" href="{% url 'leases:lease-detail' lease.pk %}">Open the lease</a><a class="rhp-btn rhp-btn-secondary" href="{% url 'ledger:lease-ledger' lease.pk %}">Open lease ledger</a></div>
-{% else %}<p>Nobody is on a lease here right now.{% if upcoming_lease %} A tenancy is scheduled to start {{ upcoming_lease.start_date|date:"M j, Y" }}.{% endif %}</p>{% if upcoming_lease %}<div class="record-actions"><a class="rhp-btn rhp-btn-secondary" href="{% url 'leases:lease-detail' upcoming_lease.pk %}">Open the upcoming lease</a></div>{% endif %}{% if unit.is_active %}<a class="rhp-btn rhp-btn-primary" href="{% url 'leases:lease-create' %}?unit={{ unit.pk }}">Start a lease</a>{% endif %}{% endif %}{% endwith %}
+<div class="unit-overview-grid">
+  <section class="rhp-card">
+    <div class="property-section-head"><h2>Current tenancy</h2><span class="rhp-badge {% if not unit.is_active %}rhp-badge-danger{% elif unit.current_lease %}rhp-badge-good{% else %}rhp-badge-vacant{% endif %}">{% if not unit.is_active %}Out of service{% elif unit.current_lease %}Occupied{% else %}Vacant{% endif %}</span></div>
+    {% with lease=unit_lease %}{% if lease and lease.status == "ACTIVE" %}
+      <div class="tenancy-people">{% for tenant in unit.occupants %}<a class="person-link" href="{% url 'manage:account-detail' tenant.pk %}"><span class="person-image">{{ tenant.display_name|first }}{% if tenant.photo %}<img src="{% url 'manage:account-photo' tenant.pk %}" alt="{{ tenant.display_name }}">{% endif %}</span><strong>{{ tenant.display_name }}</strong></a>{% endfor %}</div>
+      <dl class="workspace-facts"><div><dt>Current monthly rent</dt><dd>{{ lease.current_base_rent|money }} · due {{ lease.due_day_label }}</dd></div>{% if lease.uses_nnn %}<div><dt>NNN</dt><dd>{{ lease.current_nnn|money }} / month</dd></div>{% endif %}<div><dt>Lease term</dt><dd>{{ lease.start_date|date:'M j, Y' }} – {{ lease.end_date|date:'M j, Y' }}</dd></div><div><dt>Deposit</dt><dd>{{ lease.deposit|money }}</dd></div></dl>
+      <div class="record-actions"><a class="rhp-btn rhp-btn-primary" href="{% url 'leases:lease-detail' lease.pk %}?from=unit&amp;unit={{ unit.pk }}">Open the lease</a><a class="rhp-btn rhp-btn-secondary" href="{% url 'leases:lease-detail' lease.pk %}?section=money&amp;from=unit&amp;unit={{ unit.pk }}">Open ledger</a></div>
+    {% elif lease %}
+      <p>{{ lease.unit.identifier }} is scheduled to start {{ lease.start_date|date:"M j, Y" }}.</p><a class="rhp-btn rhp-btn-secondary" href="{% url 'leases:lease-detail' lease.pk %}?from=unit&amp;unit={{ unit.pk }}">Open the upcoming lease</a>
+    {% else %}
+      <p class="text-ink-muted">Nobody is on a lease here right now.</p>{% if unit.is_active %}<a class="rhp-btn rhp-btn-primary mt-3" href="{% url 'leases:lease-create' %}?unit={{ unit.pk }}">Start a lease</a>{% endif %}
+    {% endif %}{% endwith %}
+  </section>
+
+  <section class="rhp-card">
+    <div class="property-section-head"><h2>Monthly recovery</h2>{% if unit_lease and unit_lease.uses_nnn %}<span class="rhp-badge rhp-badge-warn">Triple net</span>{% endif %}</div>
+    <dl class="workspace-facts"><div><dt>NNN</dt><dd>{% if unit_lease and unit_lease.uses_nnn %}{{ unit_lease.current_nnn|money }}{% else %}—{% endif %}</dd></div><div><dt>Unit-specific charges</dt><dd>{% for row in unit_recoveries %}{% for share in row.shares %}{% if share.unit_id == unit.pk %}{{ share.monthly_amount|money }}{% endif %}{% endfor %}{% empty %}—{% endfor %}</dd></div><div><dt>Past due</dt><dd>{{ unit_past_due|money }}</dd></div></dl>
+    <a class="rhp-link rhp-recovery-link mt-3 inline-block" href="{% url 'portfolio:unit-detail' unit.pk %}?section=recoveries">View recovery detail →</a>
+  </section>
+</div>
+
+<section class="rhp-card mt-6">
+  <h2 class="rhp-record-heading">Unit details</h2>
+  <dl class="workspace-facts"><div><dt>Property type</dt><dd>{{ unit.property.get_property_type_display }}</dd></div><div><dt>Square feet</dt><dd>{% if unit.square_feet %}{{ unit.square_feet }} sq ft{% else %}<span class="text-danger">Not recorded</span>{% endif %}</dd></div>{% if unit.is_commercial %}<div><dt>Loading bay</dt><dd>{% if unit.property.has_loading_bay %}Yes{% else %}No{% endif %}</dd></div><div><dt>3-phase power</dt><dd>{% if unit.property.has_three_phase_power %}Yes{% else %}No{% endif %}</dd></div>{% else %}<div><dt>Bedrooms</dt><dd>{{ unit.bedrooms|default_if_none:'—' }}</dd></div><div><dt>Bathrooms</dt><dd>{{ unit.bathrooms|default_if_none:'—' }}</dd></div>{% endif %}</dl>
+  <h3>Amenities</h3>{% for amenity in unit.amenities.all %}<span class="rhp-badge">{{ amenity.name }}</span>{% empty %}<p class="text-ink-muted">No amenities recorded.</p>{% endfor %}
+  {% if unit.is_commercial %}<p class="rhp-help">Commercial building features are recorded on the property’s Building amenities.</p>{% endif %}
 </section>
 {% include "maintenance/summary.html" %}
+
+{% elif workspace_section == 'lease' %}
+<section class="rhp-card">
+  <div class="property-section-head"><h2>Lease &amp; tenant</h2>{% if unit_lease %}<a class="rhp-link" href="{% url 'leases:lease-detail' unit_lease.pk %}?from=unit&amp;unit={{ unit.pk }}">Open lease →</a>{% endif %}</div>
+  {% if unit_lease %}<dl class="workspace-facts"><div><dt>Status</dt><dd>{{ unit_lease.get_status_display }}</dd></div><div><dt>Term</dt><dd>{{ unit_lease.start_date|date:"M j, Y" }} – {{ unit_lease.end_date|date:"M j, Y" }}</dd></div><div><dt>Base rent</dt><dd>{{ unit_lease.current_base_rent|money }}</dd></div><div><dt>Due day</dt><dd>{{ unit_lease.due_day_label }}</dd></div></dl>
+    <h3 class="mt-5">Tenants</h3>{% for tenant in unit.occupants %}<p>{{ tenant.display_name }}{% if tenant.email %} · {{ tenant.email }}{% endif %}</p>{% empty %}<p class="text-ink-muted">No tenant is attached.</p>{% endfor %}
+  {% else %}<p class="text-ink-muted">No lease is attached to this unit.</p>{% endif %}
+  <h3 class="mt-5">Tenancy history</h3>{% for tenancy in unit_tenancies %}<div class="workspace-row workspace-row-grid"><span>{{ tenancy.start_date|date:"M j, Y" }} – {{ tenancy.end_date|date:"M j, Y" }}</span><span>{{ tenancy.tenant_names }}</span><span>{{ tenancy.get_status_display }}</span><a href="{% url 'leases:lease-detail' tenancy.pk %}?from=unit&amp;unit={{ unit.pk }}">Open</a></div>{% empty %}<p class="text-ink-muted">No tenancy history.</p>{% endfor %}
+</section>
+
+{% elif workspace_section == 'recoveries' %}
+<section class="rhp-card">
+  <div class="property-section-head"><h2>Recoveries</h2><a class="rhp-link rhp-recovery-link" href="{% url 'responsibilities:overview' %}?property={{ unit.property_id }}&amp;unit={{ unit.pk }}">Recovery tools →</a></div>
+  <div class="property-recovery-table">
+    <div class="property-recovery-head"><span>Recovery</span><span>Building / mo.</span><span>This unit / mo.</span><span>Status</span></div>
+    {% for row in unit_recoveries %}<div class="property-recovery-row"><span><strong>{{ row.responsibility.label }}</strong><small>{{ row.responsibility.get_category_display }}</small></span><span>{{ row.monthly_total|money }}</span><span>{% for share in row.shares %}{% if share.unit_id == unit.pk %}{{ share.monthly_amount|money }}{% endif %}{% empty %}—{% endfor %}</span><span class="rhp-badge">{% if row.current_cycle %}Current{% elif row.next_cycle %}Upcoming{% else %}Not staged{% endif %}</span></div>{% empty %}<p class="text-ink-muted">No recoveries are staged for this property.</p>{% endfor %}
+  </div>
+  <div class="property-nnn-row mt-4"><div><span class="rhp-eyebrow">Triple net · NNN</span>{% if unit_nnn %}<strong>{{ unit_nnn.period_start|date:"M j, Y" }} – {{ unit_nnn.period_end|date:"M j, Y" }}</strong>{% else %}<strong>No worksheet yet</strong>{% endif %}</div>{% if unit_nnn %}<a class="rhp-link rhp-recovery-link" href="{% url 'portfolio:nnn-detail' unit_nnn.pk %}">Open NNN →</a>{% endif %}</div>
+</section>
+
+{% elif workspace_section == 'documents' %}
+<section class="rhp-card">
+  <div class="property-section-head"><h2>Files</h2><a class="rhp-link" href="{% url 'documents:list' %}">All documents →</a></div>
+  {% for document in unit_documents %}<div class="workspace-row workspace-row-grid"><a href="{% url 'documents:download' document.pk %}">{{ document.title }}</a><span>{{ document.get_category_display }}</span><span>{{ document.document_date|date:"M j, Y" }}</span></div>{% empty %}<p class="text-ink-muted">No files are attached to this unit or its tenancy.</p>{% endfor %}
+</section>
+
+{% elif workspace_section == 'maintenance' %}
+<section class="rhp-card">
+  <div class="property-section-head"><h2>Maintenance</h2><a class="rhp-link" href="{% url 'maintenance:list' %}">All requests →</a></div>
+  {% for request in workspace_requests %}<div class="workspace-row workspace-row-grid"><a href="{% url 'maintenance:detail' request.public_id %}">#{{ request.pk }} {{ request.title }}</a><span>{{ request.get_status_display }}</span><span>{{ request.created_at|date:"M j, Y" }}</span></div>{% empty %}<p class="text-ink-muted">No maintenance requests for this unit.</p>{% endfor %}
+</section>
 {% endif %}
-<section class="workspace-section"><h2>Unit details</h2><dl class="workspace-facts"><div><dt>Property type</dt><dd>{{ unit.property.get_property_type_display }}</dd></div><div><dt>Square feet</dt><dd>{% if unit.square_feet %}{{ unit.square_feet }} sq ft{% else %}Not recorded{% endif %}</dd></div><div><dt>Bedrooms</dt><dd>{% if unit.is_commercial %}Not applicable{% else %}{{ unit.bedrooms|default_if_none:'Not recorded' }}{% endif %}</dd></div><div><dt>Bathrooms</dt><dd>{% if unit.is_commercial %}Not applicable{% else %}{{ unit.bathrooms|default_if_none:'Not recorded' }}{% endif %}</dd></div></dl>{% if unit.is_commercial %}<p class="rhp-help">This is a commercial property; bedrooms and bathrooms are not recorded.</p>{% endif %}<h3>Amenities</h3>{% for amenity in unit.amenities.all %}<span class="workspace-badge">{{ amenity.name }}</span>{% empty %}<p>No amenities recorded for this unit yet.</p>{% endfor %}</section>
-{% else %}{% include "management/location_section.html" %}{% endif %}
 {% endblock %}

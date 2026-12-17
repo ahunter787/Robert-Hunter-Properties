@@ -7,6 +7,7 @@ the session so there is no id in a tenant-facing URL to enumerate.
 
 import datetime as dt
 import logging
+from urllib.parse import urlencode
 
 from django.conf import settings
 from django.contrib import messages
@@ -14,7 +15,7 @@ from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
-from django.urls import reverse_lazy
+from django.urls import reverse, reverse_lazy
 from django.utils import timezone
 from django.views import View
 from django.views.generic import (
@@ -44,15 +45,17 @@ from apps.leases.forms import (
     RentPeriodForm,
 )
 from apps.leases.models import (
+    FinancialCutover,
     Lease,
     LeaseStatus,
     RentPeriod,
 )
+from apps.leases.presentation import directory_row, directory_rows, tenancy_overview
 from apps.leases.workspace import workspace_context
 from apps.ledger import deposits as ledger_deposits
 from apps.ledger import services as ledger_services
 from apps.ledger.models import ChargeKind
-from apps.ledger.presentation import transaction_history
+from apps.ledger.presentation import financial_summary, transaction_history
 from apps.properties.models import Unit
 
 logger = logging.getLogger("apps.leases")
@@ -74,6 +77,12 @@ class LeaseListView(ManagerRequiredMixin, ListView):
     context_object_name = "leases"
 
     def get(self, request, *args, **kwargs):
+        # The desk is the root of a fresh tenancy visit; do not carry an old
+        # queue/unit origin into a later bookmark.
+        from apps.leases.workspace import ORIGIN_FILTERS_SESSION_KEY, ORIGIN_SESSION_KEY
+
+        request.session.pop(ORIGIN_SESSION_KEY, None)
+        request.session.pop(ORIGIN_FILTERS_SESSION_KEY, None)
         # RHP has no task queue: reading the lease desk starts any tenancy whose day
         # has arrived. Idempotent, and the management command does the same on deploy.
         lease_services.activate_due_leases(actor=request.user)
@@ -83,8 +92,13 @@ class LeaseListView(ManagerRequiredMixin, ListView):
 
     def get_queryset(self):
         queryset = Lease.objects.select_related("unit__property").prefetch_related(
-            "lease_tenants__person__portal_user__tenant_profile"
+            "lease_tenants__person__portal_user__tenant_profile",
+            "rent_periods",
         )
+        if self.request.GET.get("archived") == "1":
+            queryset = queryset.filter(is_archived=True)
+        else:
+            queryset = queryset.filter(is_archived=False)
         search = self.request.GET.get("q", "").strip()
         if search:
             queryset = queryset.filter(
@@ -108,6 +122,16 @@ class LeaseListView(ManagerRequiredMixin, ListView):
         context["status"] = self.request.GET.get("status", "")
         context["expiring"] = self.request.GET.get("expiring", "")
         context["status_choices"] = LeaseStatus.choices
+        context["archived"] = self.request.GET.get("archived", "")
+        rows = directory_rows(context["object_list"])
+        filters = {
+            key: self.request.GET.get(key, "")
+            for key in ("q", "status", "expiring", "archived", "page")
+        }
+        for row in rows:
+            query = {**{k: v for k, v in filters.items() if v}, "from": "tenancies"}
+            row.url = reverse("leases:lease-detail", args=[row.lease.pk]) + "?" + urlencode(query)
+        context["lease_rows"] = rows
         return context
 
 
@@ -169,8 +193,9 @@ def _blocker_links(request, lease, blockers):
 class LeaseDetailView(ManagerRequiredMixin, DetailView):
     template_name = "management/lease_detail.html"
     context_object_name = "lease"
-    #: Set by the routes that own a specific workspace section.
+    #: Routes that own a default section; an explicit section query still wins.
     forced_section = None
+    default_section = "overview"
 
     def get(self, request, *args, **kwargs):
         lease_services.activate_due_leases(actor=request.user)
@@ -206,21 +231,59 @@ class LeaseDetailView(ManagerRequiredMixin, DetailView):
         context["can_raise_post_tenancy_charge"] = (
             self.object.status == LeaseStatus.ENDED and not self.object.is_settled
         )
-        context.update(workspace_context(self.request, self.object, section=self.forced_section))
+        context["has_financial_start"] = FinancialCutover.objects.exists()
+        if self.object.status == LeaseStatus.DRAFT:
+            from apps.properties.nnn import nnn_activation_blocker
+
+            context["activation_blocker"] = nnn_activation_blocker(self.object)
+        context.update(
+            workspace_context(
+                self.request,
+                self.object,
+                section=self.forced_section,
+                default_section=self.default_section,
+            )
+        )
         if self.object.status == LeaseStatus.ENDED:
             context["move_out_blockers"] = _blocker_links(
                 self.request,
                 self.object,
                 lease_services.settlement_blockers(self.object),
             )
-        context.update(
-            transaction_history(
-                context["ledger"],
-                sort=self.request.GET.get("sort", "newest"),
-                history=self.request.GET.get("history", "year"),
-            )
+        history_projection = transaction_history(
+            context["ledger"],
+            sort=self.request.GET.get("sort", "newest"),
+            history=self.request.GET.get("history", "year"),
+        )
+        context.update(history_projection)
+        all_transaction_rows = transaction_history(
+            context["ledger"],
+            sort="newest",
+            history="all",
+        )["transaction_rows"]
+        all_payment_rows = [
+            row for row in all_transaction_rows if getattr(row, "payment_entry", None) is not None
+        ]
+        context["tenancy_payments"] = all_payment_rows
+        context["tenancy_payments_received"] = sum(
+            (payment.amount for payment in context["ledger"].effective_payments),
+            0,
+        )
+        context["financial_summary"] = financial_summary(context["ledger"])
+        context["tenancy_overview"] = tenancy_overview(
+            self.object,
+            context["ledger"],
+            all_transaction_rows,
+        )
+        context["current_bill"] = context["tenancy_overview"].current_bill
+        context["overview_activity"] = context["tenancy_overview"].recent_activity
+        next_change = self.object.next_rent_change()
+        context["next_rent_change"] = next_change
+        context["next_rent_change_delta"] = (
+            next_change.amount - self.object.current_base_rent if next_change is not None else None
         )
         context["history"] = events_for_lease(self.object, limit=25)
+        context["tenancy_summary"] = directory_row(self.object)
         context["can_post_due_charges"] = ledger_services.has_due_charges_to_post(
             self.object, through=ledger_services.charges_due()
         )
@@ -234,6 +297,32 @@ class LeaseDetailView(ManagerRequiredMixin, DetailView):
             "document", "reviewed_by"
         ).order_by("-submitted_at", "-pk")
         return context
+
+
+class LeaseArchiveView(ManagerRequiredMixin, View):
+    http_method_names = ["post"]
+
+    def post(self, request, pk):
+        lease = get_object_or_404(Lease, pk=pk)
+        try:
+            lease_services.archive_lease(lease, actor=request.user)
+        except ValidationError as exc:
+            messages.error(request, " ".join(exc.messages))
+        else:
+            messages.success(
+                request, "Tenancy archived. Its history is still available under Archived."
+            )
+        return redirect("leases:lease-detail", pk=lease.pk)
+
+
+class LeaseRestoreView(ManagerRequiredMixin, View):
+    http_method_names = ["post"]
+
+    def post(self, request, pk):
+        lease = get_object_or_404(Lease, pk=pk)
+        lease_services.restore_lease(lease, actor=request.user)
+        messages.success(request, "Tenancy restored to the working list.")
+        return redirect("leases:lease-detail", pk=lease.pk)
 
 
 class LeaseMoveOutView(LeaseDetailView):
@@ -322,6 +411,20 @@ class LeaseActivateView(ManagerRequiredMixin, View):
             messages.error(request, " ".join(exc.messages))
             return redirect("leases:lease-detail", pk=lease.pk)
 
+        if result.status == LeaseStatus.ACTIVE and (
+            result.lease.needs_starting_account or result.through is None
+        ):
+            messages.success(
+                request,
+                "Lease activated. Record its starting account balance before posting charges.",
+            )
+            if FinancialCutover.objects.exists():
+                return redirect("leases:onboard", pk=lease.pk)
+            messages.info(
+                request,
+                "RHP has no financial start date yet. Set it, then return to the lease.",
+            )
+            return redirect("leases:financial-start")
         details = []
         if result.is_future:
             details.append(f"scheduled to start {lease.start_date:%d %B %Y}")

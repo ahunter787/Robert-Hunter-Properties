@@ -1,0 +1,91 @@
+{% load rhp_format %}
+{% if is_detail %}
+<section class="property-card property-card-static" id="property-{{ p.pk }}" data-property-card="{{ p.pk }}">
+  <div class="property-card-summary">
+{% else %}
+<details class="property-card" id="property-{{ p.pk }}" data-property-card="{{ p.pk }}" {% if p.workspace_open or expanded %}open{% endif %}>
+  <summary class="property-card-summary">
+{% endif %}
+    <span class="property-card-photo">
+      {% include "components/location_image.html" with image_url=p.banner_url image_label=p.name image_class="property-card-image" %}
+    </span>
+    <span class="property-card-identity">
+      <span class="property-name-line">
+        <span class="property-kind-icon {% if p.is_commercial %}commercial{% else %}residential{% endif %}" role="img" aria-label="{% if p.is_commercial %}Commercial property{% else %}Residential property{% endif %}" title="{% if p.is_commercial %}Commercial property{% else %}Residential property{% endif %}">
+          {% if p.is_commercial %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18M5 21V7h6M11 21V3h8v18M8 11v1m0 3v1m6-9v.1m2-.1v.1m-2 3.9v.1m2-.1v.1m-2 3.9v.1m2-.1v.1m-2 3.9v.1m2-.1v.1"/></svg>{% else %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M9 21v-7h6v7"/></svg>{% endif %}
+        </span>
+        <strong>{{ p.name }}</strong>
+      </span>
+      <span>{{ p.address_line }}</span>
+      <span class="property-status" tabindex="0" aria-describedby="property-status-hint-{{ p.pk }}" aria-label="{% if p.workspace_occupied %}{{ p.workspace_occupied }} occupied{% else %}0 occupied{% endif %}, {% if p.workspace_vacant_units %}{{ p.workspace_vacant_units }} vacant{% else %}0 vacant{% endif %}, {% if p.workspace_out_of_service_units %}{{ p.workspace_out_of_service_units }} out of service{% else %}0 out of service{% endif %}">
+        <span class="property-status-bar" aria-hidden="true">
+          {% for u in p.workspace_units %}<span class="property-status-segment {% if not u.is_active %}offline{% elif u.workspace_occupied %}occupied{% else %}vacant{% endif %}"></span>{% endfor %}
+        </span>
+        <span class="property-status-hint" id="property-status-hint-{{ p.pk }}" role="tooltip">
+          <span class="property-status-hint-line"><span class="status-dot occupied"></span><span>{{ p.workspace_occupied }} Occupied</span></span>
+          <span class="property-status-hint-line"><span class="status-dot vacant"></span><span>{{ p.workspace_vacant_units }} Vacant</span></span>
+          <span class="property-status-hint-line"><span class="status-dot offline"></span><span>{{ p.workspace_out_of_service_units }} Out of service</span></span>
+        </span>
+      </span>
+      <span>{{ p.workspace_square_feet|default_if_none:0 }} sq ft total{% if p.workspace_unassigned_square_feet %} · {{ p.workspace_unassigned_square_feet }} sq ft unassigned{% endif %}</span>
+      {% if p.is_commercial %}<span class="property-commercial-features">Loading bay: {% if p.has_loading_bay %}Yes{% else %}No{% endif %} · 3-phase power: {% if p.has_three_phase_power %}Yes{% else %}No{% endif %}</span>{% endif %}
+    </span>
+    {% if not is_detail %}<span class="property-card-toggle" aria-hidden="true"></span>{% endif %}
+{% if is_detail %}
+  </div>
+{% else %}
+  </summary>
+{% endif %}
+
+  <div class="property-card-body">
+    <section class="property-units">
+      <div class="property-section-head">
+        <h2>Units</h2>
+        {% if not is_detail %}<a class="property-inline-action" href="{{ p.workspace_url }}">Open property →</a>{% endif %}
+      </div>
+      <div class="property-unit-table" role="table" aria-label="{{ p.name }} units">
+        <div class="property-unit-head" role="row">
+          <span role="columnheader">Unit <span class="property-unit-count">({{ p.workspace_units|length }} Total)</span></span>
+          <span role="columnheader">Tenant</span><span role="columnheader">Area</span><span role="columnheader">Occupancy</span><span role="columnheader">Recovery / month</span>
+        </div>
+        {% for u in p.workspace_units %}
+          <div class="property-unit-row" role="row">
+            <span role="cell" class="property-unit-name">
+              {% if u.photo %}{% url 'portfolio:unit-photo' u.pk as unit_photo %}{% else %}{% firstof '' as unit_photo %}{% endif %}
+              {% include "components/location_image.html" with image_url=unit_photo image_label=u.identifier image_class="property-unit-thumb" %}
+              <a href="{{ u.workspace_url }}"
+                 data-popout-trigger
+                 data-popout-url="{{ u.workspace_popout_url }}"
+                 hx-get="{{ u.workspace_popout_url }}"
+                 hx-target="#unit-popout"
+                 hx-swap="innerHTML">{{ u.identifier }}</a>
+            </span>
+            <span role="cell">{% if u.current_lease %}{{ u.current_lease.tenant_names }}{% else %}<span class="text-ink-muted">Vacant</span>{% endif %}</span>
+            <span role="cell">{{ u.square_feet|default_if_none:'—' }}{% if u.square_feet %} sq ft{% endif %}</span>
+            <span role="cell">{% if not u.is_active %}<span class="rhp-badge rhp-badge-danger">Out of service</span>{% elif u.current_lease %}<span class="rhp-badge rhp-badge-good">Occupied</span>{% else %}<span class="rhp-badge rhp-badge-vacant">Vacant</span>{% endif %}</span>
+            <span role="cell">{% for row in p.workspace_recoveries %}{% for share in row.shares %}{% if share.unit_id == u.pk and share.monthly_amount %}{{ share.monthly_amount|money }}{% endif %}{% endfor %}{% empty %}—{% endfor %}{% if not p.workspace_recoveries %}—{% endif %}</span>
+          </div>
+        {% empty %}<p class="property-empty">No units yet. Add the first unit to start a lease and allocate recoveries.</p>{% endfor %}
+      </div>
+    </section>
+
+    <section class="property-recoveries">
+      <div class="property-section-head"><h2>Expense recoveries</h2><a class="property-inline-action rhp-recovery-link" href="{% url 'responsibilities:overview' %}?property={{ p.pk }}">Open recoveries →</a></div>
+      <div class="property-recovery-table">
+        <div class="property-recovery-head"><span>Recovery</span><span>Building / mo.</span><span>Allocated / mo.</span><span>RHP / mo.</span><span>Status</span></div>
+        {% for row in p.workspace_recoveries %}
+          <div class="property-recovery-row"><span><strong>{{ row.label }}</strong><small>{{ row.category }}</small></span><span>{{ row.building|money }}</span><span>{{ row.tenants|money }}</span><span class="property-rhp-share">{{ row.rhp|money }}</span><span class="rhp-badge">{{ row.status }}</span></div>
+        {% empty %}<p class="property-empty">No utility or maintenance recovery is staged for this property.</p>{% endfor %}
+      </div>
+      <div class="property-nnn-row">
+        <div><span class="rhp-eyebrow">Triple net · NNN</span>{% if p.workspace_nnn %}<strong>{{ p.workspace_nnn.period_start|date:"M j, Y" }} – {{ p.workspace_nnn.period_end|date:"M j, Y" }}</strong><span class="property-nnn-status">{% if p.workspace_nnn_status == "Draft" %}Draft · preview{% else %}{{ p.workspace_nnn_status|default:"Generated" }}{% endif %}</span>{% else %}<strong>No NNN worksheet yet</strong>{% endif %}</div>
+        {% if p.workspace_nnn %}<div class="property-nnn-amount">{{ p.workspace_nnn.monthly_total|money }} <small>building / month</small></div><div class="property-nnn-split">Tenant {{ p.workspace_nnn_tenant|money }} · RHP {{ p.workspace_nnn_rhp|money }}</div>{% if p.workspace_nnn_upcoming %}<div class="property-nnn-upcoming"><span class="rhp-badge rhp-badge-warn">Upcoming draft</span> {{ p.workspace_nnn_upcoming.period_start|date:"M j, Y" }} – {{ p.workspace_nnn_upcoming.period_end|date:"M j, Y" }}</div>{% endif %}<a class="property-inline-action rhp-recovery-link" href="{% url 'responsibilities:overview' %}?property={{ p.pk }}&amp;category=nnn">Open NNN →</a>{% else %}<a class="property-inline-action rhp-recovery-link" href="{% url 'responsibilities:overview' %}?property={{ p.pk }}&amp;category=nnn">Set up NNN →</a>{% endif %}
+      </div>
+    </section>
+
+    <div class="property-card-actions property-card-footer">
+      <a class="rhp-btn rhp-btn-secondary" href="{% url 'portfolio:property-update' p.pk %}">Edit property</a>
+      <a class="rhp-btn rhp-btn-primary" href="{% url 'portfolio:unit-create' %}?property={{ p.pk }}&amp;next={% url 'portfolio:property-detail' p.pk %}">Add unit</a>
+    </div>
+  </div>
+{% if is_detail %}</section>{% else %}</details>{% endif %}

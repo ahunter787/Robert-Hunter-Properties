@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}{% if is_edit %}Edit NNN worksheet{% else %}New NNN worksheet{% endif %} — RHP{% endblock %}
+{% block content %}
+<div class="space-y-6 business-workspace">
+  <header class="rhp-page-head"><div><p class="rhp-eyebrow">Business Operations</p><h1>{% if is_edit %}Edit NNN worksheet{% else %}New NNN worksheet{% endif %}</h1><p class="rhp-page-sub">Enter the property’s annual tax, insurance and CAM/maintenance figures. The effective dates are December 1 through November 30. Generate after the preview checks the unit sizes.</p></div></header>
+  <div class="rhp-card max-w-2xl">
+    <form method="post" novalidate>{% csrf_token %}{% if is_edit %}<input type="hidden" name="version" value="{{ period.updated_at.isoformat }}">{% endif %}{% include "components/form.html" with form=form %}<div class="rhp-action-bar mt-6"><button class="rhp-btn rhp-btn-primary">{% if is_edit %}Save changes{% else %}Create worksheet{% endif %}</button><a class="rhp-btn rhp-btn-secondary" href="{% if is_edit %}{% url 'portfolio:nnn-detail' period.pk %}{% else %}{% url 'responsibilities:overview' %}?category=nnn{% endif %}">{% if is_edit %}Back to worksheet{% else %}Cancel{% endif %}</a></div></form>
+  </div>
+</div>
+{% endblock %}

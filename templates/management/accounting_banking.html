@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Banking — RHP{% endblock %}
+{% block content %}
+<div class="w-full space-y-6">
+  <header class="rhp-page-head">
+    <div>
+      <p class="rhp-eyebrow">{{ portal_domain_label|default:"Business Operations" }}</p>
+      <h1>Banking</h1>
+      <p class="rhp-page-sub">Bank accounts, cash position, deposits and reconciliation.</p>
+    </div>
+    <div class="rhp-action-bar">
+      {% if can_manage_banks %}<a class="rhp-btn rhp-btn-secondary" href="{% url 'accounting:report-cash-flow' %}">Cash flow</a>
+      <a class="rhp-btn rhp-btn-secondary" href="{% url 'accounting:report-deposits' %}">Deposit register</a>{% endif %}
+    </div>
+  </header>
+  {% include "management/partials/accounting/_banking.html" %}
+</div>
+{% endblock %}

@@ -6,6 +6,7 @@ like. Views stay thin, the management command is a wrapper, and the tenant page
 reads the same numbers as the staff ledger (ADR-008).
 """
 
+import calendar
 import datetime as dt
 from dataclasses import dataclass, field
 from decimal import Decimal
@@ -1137,6 +1138,16 @@ def charge_refusal(lease: Lease) -> str | None:
     return None
 
 
+def _proration_allowed(lease: Lease) -> bool:
+    """Only new leases after RHP's native financial start are prorated.
+
+    A tenancy placed before the cutover keeps the historical full-month behavior;
+    its opening account already describes what was owed.
+    """
+    cutover = FinancialCutover.objects.first()
+    return cutover is not None and lease.start_date >= cutover.first_native_date
+
+
 @transaction.atomic
 def generate_charges(lease: Lease, *, through: dt.date, actor=None) -> list[Charge]:
     """Create the missing rent — and NNN — charges for a lease; never duplicates.
@@ -1153,6 +1164,9 @@ def generate_charges(lease: Lease, *, through: dt.date, actor=None) -> list[Char
         if lease.uses_nnn:
             created.extend(_create_nnn_charge(lease, due, actor=actor))
         created.extend(_create_responsibility_charges(lease, due, actor=actor))
+    created.extend(_create_partial_rent_charge(lease, through=through, actor=actor))
+    if lease.uses_nnn:
+        created.extend(_create_partial_nnn_charge(lease, through=through, actor=actor))
     return created
 
 
@@ -1177,19 +1191,40 @@ def has_due_charges_to_post(lease: Lease, *, through: dt.date, charges=None) -> 
         for responsibility, _amount in responsibilities_due(lease, due):
             if (ChargeKind.RESPONSIBILITY, responsibility.pk, due) not in existing:
                 return True
+    partial_rent = _partial_rent_terms(lease, through=through)
+    if partial_rent is not None and (ChargeKind.RENT, None, partial_rent[0]) not in existing:
+        return True
+    partial = _partial_nnn_terms(lease, through=through)
+    if partial is not None and (ChargeKind.NNN, None, partial[0]) not in existing:
+        return True
     return False
 
 
 def _create_rent_charge(lease: Lease, due: dt.date, *, actor) -> list[Charge]:
     # get_or_create also absorbs a concurrent double submit: the unique
     # constraint is one rent charge per lease per due date.
+    amount = lease.rent_for(due)
+    partial = False
+    if (
+        _proration_allowed(lease)
+        and lease.start_date.year == due.year
+        and lease.start_date.month == due.month
+        and lease.start_date.day > 1
+        and due >= lease.start_date
+    ):
+        last = due.replace(day=calendar.monthrange(due.year, due.month)[1])
+        occupied = (last - lease.start_date).days + 1
+        amount = (amount * occupied / last.day).quantize(Decimal("0.01"))
+        partial = True
     charge, was_created = Charge.objects.get_or_create(
         lease=lease,
         kind=ChargeKind.RENT,
         due_date=due,
         defaults={
-            "amount": lease.rent_for(due),
-            "description": f"Rent for {due:%B %Y}",
+            "amount": amount,
+            "description": (
+                f"Rent for {due:%B %Y} (partial month)" if partial else f"Rent for {due:%B %Y}"
+            ),
             "created_by": _actor(actor),
         },
     )
@@ -1211,9 +1246,86 @@ def _create_rent_charge(lease: Lease, due: dt.date, *, actor) -> list[Charge]:
     return [charge]
 
 
+def _partial_rent_terms(lease: Lease, *, through: dt.date):
+    """The first partial month when the first rent due date is before the lease start."""
+    start = lease.start_date
+    if not _proration_allowed(lease) or start.day == 1 or start > through:
+        return None
+    if due_date_in(start.year, start.month, lease.rent_due_day) >= start:
+        return None
+    last = start.replace(day=calendar.monthrange(start.year, start.month)[1])
+    occupied = (last - start).days + 1
+    amount = (lease.rent_for(start) * occupied / last.day).quantize(Decimal("0.01"))
+    return start, amount
+
+
+def _create_partial_rent_charge(lease: Lease, *, through: dt.date, actor) -> list[Charge]:
+    terms = _partial_rent_terms(lease, through=through)
+    if terms is None:
+        return []
+    due, amount = terms
+    if amount <= ZERO:
+        return []
+    charge, was_created = Charge.objects.get_or_create(
+        lease=lease,
+        kind=ChargeKind.RENT,
+        due_date=due,
+        defaults={
+            "amount": amount,
+            "description": f"Rent for {due:%B %Y} (partial month)",
+            "created_by": _actor(actor),
+        },
+    )
+    if not was_created:
+        return []
+    record(
+        actor,
+        AuditAction.CHARGE_CREATED,
+        obj=charge,
+        lease=lease,
+        summary=f"Partial rent charge from {due:%B %d} created ({charge.amount})",
+        amount=charge.amount,
+        due_date=due,
+        source="Rent partial first month",
+    )
+    from apps.accounting.services import post_charge
+
+    post_charge(charge, actor=_actor(actor))
+    return [charge]
+
+
 def _create_nnn_charge(lease: Lease, due: dt.date, *, actor) -> list[Charge]:
-    """A triple-net month's NNN, at the rate the lease stages for that date."""
-    amount = lease.nnn_for(due)
+    """A triple-net month's NNN, at the rate the lease stages for that date.
+
+    A generated NNN rate that starts mid-month prorates the first regular month.
+    When the rent due day falls before the lease starts there is no regular month
+    to prorate; ``_create_partial_nnn_charge`` raises that partial month instead.
+    """
+    rate = lease.current_nnn_rate(today=due)
+    if rate is not None and rate.source_nnn_id:
+        source = rate.source_nnn
+        if not (source.period_start <= due <= source.period_end):
+            # An annual source expired. Do not silently carry it into the next
+            # period; the missing-period exception is surfaced on the lease.
+            return []
+    if rate is None or not rate.source_nnn_id or rate.monthly_amount <= ZERO:
+        # No generated rate: preserve the legacy/manual NNN behavior.
+        amount = lease.nnn_for(due)
+        partial = False
+    elif (
+        _proration_allowed(lease)
+        and lease.start_date.year == due.year
+        and lease.start_date.month == due.month
+        and lease.start_date.day > 1
+        and due >= lease.start_date
+    ):
+        last = due.replace(day=calendar.monthrange(due.year, due.month)[1])
+        occupied = (last - lease.start_date).days + 1
+        amount = (rate.monthly_amount * occupied / last.day).quantize(Decimal("0.01"))
+        partial = True
+    else:
+        amount = rate.monthly_amount
+        partial = False
     if amount <= ZERO:
         # No rate has been staged for this month yet. Nothing is charged, and the
         # lease's own screen says so rather than raising a silent zero.
@@ -1225,7 +1337,9 @@ def _create_nnn_charge(lease: Lease, due: dt.date, *, actor) -> list[Charge]:
         due_date=due,
         defaults={
             "amount": amount,
-            "description": f"NNN for {due:%B %Y}",
+            "description": (
+                f"NNN for {due:%B %Y} (partial month)" if partial else f"NNN for {due:%B %Y}"
+            ),
             "created_by": _actor(actor),
         },
     )
@@ -1240,6 +1354,65 @@ def _create_nnn_charge(lease: Lease, due: dt.date, *, actor) -> list[Charge]:
         amount=charge.amount,
         due_date=due,
         source="NNN generation",
+    )
+    from apps.accounting.services import post_charge
+
+    post_charge(charge, actor=_actor(actor))
+    return [charge]
+
+
+def _partial_nnn_terms(lease: Lease, *, through: dt.date):
+    """The first partial month when the first rent due date is before the lease start."""
+    if not lease.uses_nnn:
+        return None
+    start = lease.start_date
+    if not _proration_allowed(lease) or start.day == 1 or start > through:
+        return None
+    # If a regular rent due date falls in the start month on/after the start,
+    # _create_nnn_charge prorates that month; do not add a second NNN charge.
+    if due_date_in(start.year, start.month, lease.rent_due_day) >= start:
+        return None
+    rate = lease.current_nnn_rate(today=start)
+    if rate is None or not rate.source_nnn_id or rate.monthly_amount <= ZERO:
+        return None
+    if rate.source_nnn_id and not (
+        rate.source_nnn.period_start <= start <= rate.source_nnn.period_end
+    ):
+        return None
+    last = start.replace(day=calendar.monthrange(start.year, start.month)[1])
+    occupied = (last - start).days + 1
+    amount = (rate.monthly_amount * occupied / last.day).quantize(Decimal("0.01"))
+    return start, amount, rate
+
+
+def _create_partial_nnn_charge(lease: Lease, *, through: dt.date, actor) -> list[Charge]:
+    terms = _partial_nnn_terms(lease, through=through)
+    if terms is None:
+        return []
+    due, amount, _rate = terms
+    if amount <= ZERO:
+        return []
+    charge, was_created = Charge.objects.get_or_create(
+        lease=lease,
+        kind=ChargeKind.NNN,
+        due_date=due,
+        defaults={
+            "amount": amount,
+            "description": f"NNN for {due:%B %Y} (partial month)",
+            "created_by": _actor(actor),
+        },
+    )
+    if not was_created:
+        return []
+    record(
+        actor,
+        AuditAction.CHARGE_CREATED,
+        obj=charge,
+        lease=lease,
+        summary=f"Partial NNN charge from {due:%B %d} created ({charge.amount})",
+        amount=charge.amount,
+        due_date=due,
+        source="NNN partial first month",
     )
     from apps.accounting.services import post_charge
 
@@ -1695,15 +1868,21 @@ def lease_search(term: str) -> Q:
     )
 
 
-def ledger_rows(*, search: str = "", property_id=None) -> list[LeaseLedger]:
+def ledger_rows(
+    *, search: str = "", property_id=None, unit_id=None, include_archived: bool = False
+) -> list[LeaseLedger]:
     """Every lease that can owe money, with its ledger, in desk order."""
     leases = (
         Lease.objects.exclude(status=LeaseStatus.DRAFT)
         .select_related("unit__property")
         .prefetch_related("lease_tenants__person")
     )
+    if not include_archived:
+        leases = leases.filter(is_archived=False)
     if property_id:
         leases = leases.filter(unit__property_id=property_id)
+    if unit_id:
+        leases = leases.filter(unit_id=unit_id)
     if search:
         leases = leases.filter(lease_search(search)).distinct()
     return by_urgency(build_ledgers(leases).values())

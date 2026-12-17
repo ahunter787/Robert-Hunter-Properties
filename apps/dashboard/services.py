@@ -299,7 +299,7 @@ def project(user):
     if metrics["past-due"].value:
         attention.append(
             {
-                "label": "Past-due rent",
+                "label": "Past-due charges",
                 "detail": f"${metrics['past-due'].value:,.2f} is past due across "
                 f"{metrics['overdue-accounts'].value} tenanc"
                 f"{'y' if metrics['overdue-accounts'].value == 1 else 'ies'}.",

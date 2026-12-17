@@ -20,15 +20,13 @@ from apps.accounting.models import (
 )
 
 TABS = (
-    ("overview", "Overview"),
-    ("transactions", "Transactions"),
-    ("vendor-bills", "Vendor bills"),
-    ("banking", "Banking"),
-    ("bookkeeping", "Bookkeeping"),
-    ("tools", "Tools"),
+    ("income-expenses", "Income & Expenses"),
+    ("journals", "Journals"),
+    ("chart", "Chart of Accounts"),
+    ("close", "Close"),
 )
 TOOLS = (
-    ("chart", "Chart of accounts"),
+    ("tools", "Tools"),
     ("opening", "Opening balances"),
     ("exports", "Accountant exports"),
     ("owner-equity", "Owner equity"),
@@ -38,15 +36,20 @@ SECTION_KEYS = {key for key, _label in SECTIONS}
 SECTION_LABELS = dict(SECTIONS)
 TAB_FOR_SECTION = {key: key for key, _label in TABS}
 TAB_FOR_SECTION.update({key: "tools" for key, _label in TOOLS})
-#: Sections that used to exist keep working; the view redirects them to their new name.
+#: Old section URLs keep working; the view redirects them to their new tab.
 ALIASES = {
-    "journal": "transactions",
+    "overview": "income-expenses",
+    "transactions": "journals",
+    "journal": "journals",
+    "vendor-bills": "income-expenses",
+    "bookkeeping": "close",
+    "book-checks": "close",
+    "period-close": "close",
     "accounts": "chart",
-    "book-checks": "bookkeeping",
+    "chart-account": "chart",
     "starting-balances": "opening",
     "accountant-exports": "exports",
     "owner-money": "owner-equity",
-    "period-close": "bookkeeping",
 }
 TOOL_SECTION_KEYS = {key for key, _label in TOOLS}
 PAGE_SIZE = 50
@@ -55,23 +58,18 @@ PAGE_SIZE = 50
 def section_context(section, request):
     """The context for one section, or ``None`` if it has no builder here."""
     builders = {
-        "overview": _overview,
-        "transactions": _transactions,
-        "vendor-bills": _vendor_bills,
+        "income-expenses": _income_expenses,
         "banking": _banking,
-        "bookkeeping": _bookkeeping,
-        "tools": _tools,
+        "journals": _journals,
         "chart": _chart,
+        "close": _close,
+        "tools": _tools,
         "opening": _opening,
         "exports": _exports,
         "owner-equity": _owner_equity,
     }
     builder = builders.get(section)
     return builder(request) if builder else None
-
-
-def _overview(_request):
-    return {"overview": services.overview_snapshot()}
 
 
 def _transactions(request):
@@ -113,6 +111,27 @@ def _banking(_request):
         "accounts": BankAccount.objects.select_related("chart_account").filter(is_active=True),
         "banks": services.bank_snapshot(),
     }
+
+
+def _income_expenses(request):
+    context = _vendor_bills(request)
+    show_journals = request.user.is_admin_or_above
+    context["show_journals"] = show_journals
+    if show_journals:
+        context["recent_entries"] = (
+            JournalEntry.objects.select_related("lease__unit__property", "property")
+            .annotate(amount=Sum("lines__debit"))
+            .order_by("-posted_on", "-pk")[:12]
+        )
+    return context
+
+
+def _journals(request):
+    return _transactions(request)
+
+
+def _close(request):
+    return _bookkeeping(request)
 
 
 def _bookkeeping(request):

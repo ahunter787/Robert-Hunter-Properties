@@ -67,7 +67,9 @@ def test_the_lease_page_shows_the_ledger_panel(signed_in):
     make_charge(lease, amount=Decimal("1850.00"), due_date=TODAY, description="Rent for October")
     make_payment(lease, amount=Decimal("1850.00"), payment_date=TODAY)
 
-    body = signed_in.get(reverse("leases:lease-detail", args=[lease.pk])).content.decode()
+    body = signed_in.get(
+        reverse("leases:lease-detail", args=[lease.pk]), {"section": "money"}
+    ).content.decode()
 
     assert "Transactions" in body
     assert "Paid in full" in body, "the panel states the derived balance"

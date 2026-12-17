@@ -1,22 +1,64 @@
 {% extends "base.html" %}
 {% load rhp_format %}
-{% block title %}Expenses &amp; Recoveries — RHP{% endblock %}
+{% block title %}Recoveries — RHP{% endblock %}
 {% block content %}
-<div class="space-y-6">
+<div class="space-y-6 business-workspace">
   <header class="rhp-page-head">
-    <div><p class="rhp-eyebrow">Money</p><h1>Expenses &amp; Recoveries</h1><p class="rhp-page-sub">Property bills, unit shares and the RHP share.</p></div>
-    <div class="rhp-action-bar"><a class="rhp-btn rhp-btn-secondary" href="{% url 'accounting:bill-list' %}">Vendor bills</a><a class="rhp-btn rhp-btn-secondary" href="{% url 'accounting:report-ap-aging' %}">AP aging</a></div>
+    <div>
+      <p class="rhp-eyebrow">Business Operations</p>
+      <h1>Recoveries</h1>
+      <p class="rhp-page-sub">NNN, utilities and the RHP share. Allocate, post and review the source record.</p>
+    </div>
+    <div class="rhp-action-bar">
+      <a class="rhp-btn rhp-btn-secondary" href="{% url 'accounting:bill-list' %}">Vendor bills</a>
+      <a class="rhp-btn rhp-btn-secondary" href="{% url 'accounting:report-ap-aging' %}">AP aging</a>
+      {% if return_lease %}<a class="rhp-btn rhp-btn-secondary" href="{% url 'leases:lease-detail' return_lease.pk %}?from=tenancies">Return to tenancy</a>{% endif %}
+      {% if selected_property %}<a class="rhp-btn rhp-btn-secondary" href="{% url 'portfolio:property-detail' selected_property.pk %}">View property</a>{% endif %}
+      {% if selected_property and category != 'nnn' %}<a class="rhp-btn rhp-btn-primary" href="{% url 'responsibilities:responsibility-create' selected_property.pk %}?workspace=recoveries">Add expense recovery</a>{% endif %}
+      <a class="rhp-btn rhp-btn-secondary" href="{% url 'reports:index' %}">Reports</a>
+      {% if category == 'nnn' %}<a class="rhp-btn rhp-btn-primary" href="{% url 'portfolio:nnn-create' %}{% if selected_property %}?property={{ selected_property.pk }}{% endif %}">New NNN worksheet</a>{% endif %}
+    </div>
   </header>
 
-  <nav class="rhp-section-tabs" aria-label="Expense recovery properties">
-    <a href="{% url 'responsibilities:overview' %}" {% if not selected_property %}aria-current="page"{% endif %}>All properties</a>
-    {% for property in properties %}<a href="{% url 'responsibilities:overview' %}?property={{ property.pk }}" {% if property.pk == selected_property.pk %}aria-current="page"{% endif %}>{{ property.name }}</a>{% endfor %}
+  <nav class="rhp-section-tabs" aria-label="Recoveries sections">
+    <a href="{% url 'responsibilities:overview' %}{% if selected_property %}?property={{ selected_property.pk }}{% endif %}" {% if not category %}aria-current="page"{% endif %}>Utilities &amp; maintenance</a>
+    <a href="{% url 'responsibilities:overview' %}?{% if selected_property %}property={{ selected_property.pk }}&amp;{% endif %}category=nnn" {% if category == 'nnn' %}aria-current="page"{% endif %}>NNN</a>
   </nav>
 
-  {% if selected_property %}
+  <nav class="rhp-section-tabs" aria-label="Recovery properties">
+    <a href="{% url 'responsibilities:overview' %}{% if category %}?category={{ category }}{% endif %}" {% if not selected_property %}aria-current="page"{% endif %}>All properties</a>
+    {% for property in properties %}<a href="{% url 'responsibilities:overview' %}?property={{ property.pk }}{% if category %}&amp;category={{ category }}{% endif %}" {% if property.pk == selected_property.pk %}aria-current="page"{% endif %}>{{ property.name }}</a>{% endfor %}
+  </nav>
+
+  {% if category == 'nnn' %}
+    <section class="rhp-card overflow-x-auto">
+      <div class="flex flex-wrap items-baseline justify-between gap-2 px-1">
+        <div><h2 class="text-sm font-semibold">NNN worksheets</h2><p class="text-sm text-ink-muted">Property taxes, insurance and CAM/maintenance allocated by rentable square footage.</p></div>
+        {% if selected_property %}<a class="rhp-link" href="{% url 'portfolio:nnn-list' %}?property={{ selected_property.pk }}">Open NNN list →</a>{% endif %}
+      </div>
+      <table class="rhp-table mt-3">
+        <thead><tr><th>Property</th><th>Period</th><th class="text-right">Taxes</th><th class="text-right">Insurance</th><th class="text-right">CAM / maintenance</th><th class="text-right">Total</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+          {% for period in nnn_periods %}
+            <tr>
+              <td><a class="rhp-link font-semibold" href="{% url 'portfolio:nnn-detail' period.pk %}">{{ period.property.name }}</a></td>
+              <td>{{ period.period_start|date:"M j, Y" }} – {{ period.period_end|date:"M j, Y" }}</td>
+              <td class="text-right">{{ period.property_tax|money }}</td>
+              <td class="text-right">{{ period.insurance|money }}</td>
+              <td class="text-right">{{ period.cam_maintenance|money }}</td>
+              <td class="text-right font-medium">{{ period.total|money }}</td>
+              <td>{% if period.generated_at %}<span class="rhp-badge rhp-badge-good">Generated</span>{% else %}<span class="rhp-badge">Draft</span>{% endif %}</td>
+              <td class="text-right"><a class="rhp-link" href="{% url 'portfolio:nnn-detail' period.pk %}">Open →</a></td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="8" class="text-ink-muted">No NNN worksheets{% if selected_property %} for {{ selected_property.name }}{% endif %} yet. Create one for a December–November period.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </section>
+  {% elif selected_property %}
     <header class="rhp-page-head">
       <div><p class="rhp-eyebrow">Property</p><h2>{{ selected_property.name }}</h2><p class="rhp-page-sub">{{ selected_property.address_line }}</p></div>
-      <div class="rhp-action-bar"><a class="rhp-btn rhp-btn-primary" href="{% url 'responsibilities:responsibility-create' selected_property.pk %}?workspace=recoveries">Add expense recovery</a></div>
     </header>
     {% for row in recovery_rows %}
       <section class="rhp-card">
@@ -33,8 +75,8 @@
     {% empty %}<section class="rhp-card"><p class="text-sm text-ink-muted">No expense recoveries for this property. Add an expense recovery to begin.</p></section>{% endfor %}
   {% else %}
     <section class="rhp-card overflow-x-auto">
-      <table class="rhp-table"><thead><tr><th>Property</th><th>Recoveries</th><th></th></tr></thead><tbody>
-        {% for property in properties %}<tr><td><a class="rhp-link font-semibold" href="{% url 'responsibilities:overview' %}?property={{ property.pk }}">{{ property.name }}</a><span class="block text-xs text-ink-muted">{{ property.address_line }}</span></td><td>{{ property.responsibilities.count }} configured</td><td class="text-right"><a class="rhp-link" href="{% url 'responsibilities:overview' %}?property={{ property.pk }}">Open recoveries →</a></td></tr>{% empty %}<tr><td colspan="3" class="text-ink-muted">No properties yet.</td></tr>{% endfor %}
+      <table class="rhp-table"><thead><tr><th>Property</th><th>Recoveries</th><th>NNN</th><th></th></tr></thead><tbody>
+        {% for property in properties %}<tr><td><a class="rhp-link font-semibold" href="{% url 'responsibilities:overview' %}?property={{ property.pk }}">{{ property.name }}</a><span class="block text-xs text-ink-muted">{{ property.address_line }}</span></td><td>{{ property.responsibility_count }} configured</td><td>{% if property.has_nnn %}Configured{% else %}Not set up{% endif %}</td><td class="text-right"><a class="rhp-link" href="{% url 'responsibilities:overview' %}?property={{ property.pk }}">Open recoveries →</a></td></tr>{% empty %}<tr><td colspan="4" class="text-ink-muted">No properties yet.</td></tr>{% endfor %}
       </tbody></table>
     </section>
   {% endif %}

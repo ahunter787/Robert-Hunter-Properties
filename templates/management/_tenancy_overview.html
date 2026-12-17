@@ -1,0 +1,84 @@
+{% load rhp_format %}
+<div class="tenancy-overview-grid">
+  {% include "management/_tenancy_term_card.html" with wide=True %}
+  <section class="rhp-card tenancy-overview-card tenancy-current-agreement">
+    <div class="flex flex-wrap items-baseline justify-between gap-2">
+      <h2 class="rhp-record-heading">Current agreement</h2>
+      <p class="rhp-record-meta">Due on the {{ lease.rent_due_day|ordinal_day }}</p>
+    </div>
+    <div>
+      <p class="rhp-record-label">{{ tenancy_summary.rent_label }}</p>
+      <p class="rhp-record-amount">{{ tenancy_summary.rent_amount|money }}</p>
+      {% if tenancy_overview.rent_period_note %}<p class="rhp-record-meta">{{ tenancy_overview.rent_period_note }}</p>{% endif %}
+    </div>
+    <dl class="rhp-record-facts">
+      {% if tenancy_overview.has_nnn %}<div><dt>Triple net (NNN)</dt><dd>{{ tenancy_overview.nnn|money }}</dd></div>{% endif %}
+      {% if tenancy_overview.has_utilities %}<div><dt>Utilities this month</dt><dd>{{ tenancy_overview.utilities|money }}</dd></div>{% endif %}
+      {% if not tenancy_overview.has_nnn and not tenancy_overview.has_utilities %}<div><dt>NNN and utilities</dt><dd>Not carried</dd></div>{% endif %}
+    </dl>
+    {% if tenancy_overview.current_bill %}
+      <div class="tenancy-current-total"><span>{{ tenancy_overview.bill_label }}</span><span>{{ tenancy_overview.bill_total|money }}</span></div>
+    {% elif financial_summary.scheduled_date %}
+      <p class="tenancy-current-note">Scheduled base rent: {{ financial_summary.scheduled_amount|money }} expected {{ financial_summary.scheduled_date|date:"M j, Y" }}. It is not recorded as a bill yet.</p>
+    {% endif %}
+    {% if lease.opening_record %}
+      <p class="tenancy-current-note">Starting account: {{ lease.opening_record.get_kind_display|default:"recorded" }}. This is a manager-entered opening position, not a receipt.</p>
+    {% endif %}
+    {% if lease.needs_starting_account %}
+      <p class="tenancy-current-note">Starting account balance has not been recorded. <a class="rhp-link" href="{{ lease_tabs.1.url }}">Set it in Lease →</a></p>
+    {% endif %}
+    <div class="rhp-record-action-row tenancy-card-foot">
+      <a class="rhp-record-action" href="{{ lease_tabs.1.url }}">View lease →</a>
+      {% if lease.uses_nnn and lease.unit.property_id %}<a class="rhp-record-action rhp-recovery-link" href="{% url 'responsibilities:overview' %}?property={{ lease.unit.property_id }}&amp;category=nnn&amp;return=tenancy&amp;tenancy={{ lease.pk }}">Recoveries ↗</a>{% endif %}
+    </div>
+  </section>
+
+  <section class="rhp-card tenancy-overview-card tenancy-rent-payments">
+    <div class="flex flex-wrap items-baseline justify-between gap-2">
+      <h2 class="rhp-record-heading">Rent &amp; Payments</h2>
+      <span class="rhp-badge {% if tenancy_overview.bill_badge_tone == 'good' %}rhp-badge-good{% elif tenancy_overview.bill_badge_tone == 'warn' %}rhp-badge-warn{% elif tenancy_overview.bill_badge_tone == 'info' %}rhp-badge-info{% endif %}">{{ tenancy_overview.bill_badge }}</span>
+    </div>
+    {% if lease.status == "FUTURE" %}
+      <p class="rhp-record-row text-ink-muted">Nothing is due before the lease starts.</p>
+    {% elif tenancy_overview.current_bill %}
+      <div>
+        <p class="rhp-record-label">Due now</p>
+        <p class="rhp-record-amount {% if ledger.due_now %}money-owed{% endif %}">{{ ledger.due_now|money }}</p>
+        <p class="rhp-record-meta">{{ tenancy_overview.bill_due_note }}</p>
+      </div>
+      <span class="rhp-record-meter" role="progressbar" aria-label="This bill {{ tenancy_overview.bill_paid_percent }}% paid" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ tenancy_overview.bill_paid_percent }}">
+        {% if tenancy_overview.bill_paid_percent > 0 %}<i class="paid" style="width: {{ tenancy_overview.bill_paid_percent }}%"></i>{% endif %}
+        {% if tenancy_overview.bill_left_percent > 0 %}<i class="remaining" style="width: {{ tenancy_overview.bill_left_percent }}%"></i>{% endif %}
+      </span>
+      <div class="tenancy-due-labels">
+        <span><i class="tenancy-due-dot" aria-hidden="true"></i><b>{{ tenancy_overview.bill_paid|money }}</b> paid</span>
+        <span><i class="tenancy-due-dot remaining" aria-hidden="true"></i><b>{{ tenancy_overview.bill_left|money }}</b> remaining</span>
+      </div>
+      {% if tenancy_overview.bill_credit > 0 %}<p class="tenancy-current-note">Credit applied to this bill: {{ tenancy_overview.bill_credit|money }}. It is not a payment received.</p>{% endif %}
+      {% if tenancy_overview.due_now_differs %}
+        <p class="tenancy-current-note">This bill has {{ tenancy_overview.bill_left|money }} remaining; account due now is {{ ledger.due_now|money }}.{% if tenancy_overview.due_now_extra > 0 %} The difference is {{ tenancy_overview.due_now_extra|money }} from other charges.{% endif %}</p>
+      {% endif %}
+      <dl class="rhp-record-facts">
+        <div><dt>Past due</dt><dd class="{% if ledger.arrears %}money-owed{% endif %}">{{ ledger.arrears|money }}</dd></div>
+      </dl>
+    {% elif financial_summary.empty %}
+      <p class="rhp-record-row text-ink-muted">No charges have been recorded yet.</p>
+    {% else %}
+      <div>
+        <p class="rhp-record-label">Due now</p>
+        <p class="rhp-record-amount {% if ledger.due_now %}money-owed{% endif %}">{{ ledger.due_now|money }}</p>
+        <p class="rhp-record-meta">No bill has been posted yet.</p>
+      </div>
+      <dl class="rhp-record-facts">
+        <div><dt>Past due</dt><dd class="{% if ledger.arrears %}money-owed{% endif %}">{{ ledger.arrears|money }}</dd></div>
+      </dl>
+    {% endif %}
+    <div class="rhp-record-action-row tenancy-card-foot">
+      <a class="rhp-record-action" href="{{ lease_tabs.2.url }}">View bill &amp; payments →</a>
+    </div>
+  </section>
+
+  <div class="tenancy-overview-wide">
+    {% include "management/_tenancy_history.html" with recent_only=True %}
+  </div>
+</div>
