@@ -19,6 +19,26 @@ volumes or ports.
 Either way, read that runbook before acting. It holds the traps in both products and the manual
 fallback for every automated step, so nobody has to improvise.
 
+## Read-only Brainstorming collection
+
+Outline has a separate **Brainstorming** collection (collection id
+`7ac77e6c-989e-41e5-bd7d-bf4a63ac37c3`) that belongs to the owner. Treat every document in it as
+owner-authored, read-only, non-authoritative discussion.
+
+- **Never create, update, move, comment on, delete or otherwise modify** a Brainstorming document.
+  Never point `docs-sync` at it (for example with `--collection Brainstorming`) or add its documents to
+  the sync state.
+- `docs-sync` and `verify` are scoped to the **RHP Engineering** collection. Brainstorming is not part
+  of the plan of record, the docs state or the verification count; its absence there is expected.
+- You may read Brainstorming for insight, but do not treat it as a decision, requirement, fact or
+  answer, and do not quote private tenant or personal names into a repository record, Outline
+  Engineering document or Plane. Approved decisions remain in the records, decision sheets and Plane.
+  If an idea is to become a decision, the decision maker records it through the normal process.
+- Do not append brainstorming or other owner-only notes to an RHP Engineering document in Outline: that
+  collection is a mirror and the next `docs-sync` can overwrite it. The separate Brainstorming
+  collection is the safe unmirrored space.
+- If a read needs a local snapshot, keep it outside the repository and remove it after use.
+
 ## What is true in both shapes
 
 - The **plan of record** is `docs/roadmap.md` (the phases) and `docs/extensions.md` (the register) in
