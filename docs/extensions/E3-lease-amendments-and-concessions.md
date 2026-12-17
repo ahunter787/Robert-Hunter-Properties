@@ -8,7 +8,7 @@
 **Plane:** [RHPDEV-106 — E3](http://10.60.0.227:8080/rhp/browse/RHPDEV-106/)
 **Plain-language brief:** [e3-concessions-brief.md](../design/e3-concessions-brief.md)
 **Prior discovery:** [15 December 2026 archive](../design/archive/e3-concessions-2026-12-15/README.md)
-**Workflow baseline:** `rhp-e3` documentation branch from `rhp-e23@cbbbb33`; `main@9969298` does not contain E23.
+**Workflow baseline:** the E3 decisions were recorded on the `rhp-e3` documentation branch from `rhp-e23@cbbbb33` and are now in `main` with the E23 design.
 **Assignment:** decision record and documentation, 17 December 2026. This pass implements nothing. The first increment and WP3 technical investigation are approved scope, not started work.
 
 > This record preserves the existing E3 identifier and history and records the decisions made on 17 December 2026. It is not an implementation specification. Recommendations were not answers; the recorded answers in the [decision sheet](../design/e3-concessions-decisions.md) are the decisions. The 2022 example and tenant-wording decision are preserved.

@@ -60,4 +60,4 @@ Lease Responsibilities remains outside E3 implementation and outside E3's approv
 
 A signed agreement may eventually establish several types of change in one document — for example a revised rental amount, an additional room, a change in property-tax responsibility and a change in HVAC maintenance responsibility. E3's [amendment history](E3-lease-amendments-and-concessions.md) must be able to link future responsibility-change components to the same signed-agreement identity, evidence and dates without rewriting earlier history. That is a future seam only: E3 does not implement responsibility data, assignment, approvals, defaults, maintenance associations or automatic liability/charges.
 
-No E24 implementation, migration, ticket slice or date is created by this discovery. The record lives on a documentation-only branch; that does not authorize implementation. The E3 first increment does not depend on E24.
+No E24 implementation, migration, ticket slice or date is created by this discovery. The record was prepared on the E24 documentation branch and is now in `main`; that does not authorize implementation. The E3 first increment does not depend on E24.

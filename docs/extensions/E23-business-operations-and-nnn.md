@@ -1,6 +1,6 @@
 # E23 — Business Operations, team access and NNN
 
-**Status:** Building on `rhp-e23` — E23-A/B/C and the NNN worksheet/lifecycle are implemented, together with the approved shared staff styling, the Individual Tenancy workspace and the contact focus card. E23-E business records and the final audit/open items remain. The clean `rhp_live` environment is active with Robert/Austin accounts.
+**Status:** Building in `main` — E23-A/B/C and the NNN worksheet/lifecycle are implemented, together with the approved shared staff styling, the Individual Tenancy workspace and the contact focus card. E23-E business records and the final audit/open items remain. The clean `rhp_live` environment is active with Robert/Austin accounts.
 **Kind:** Core-semantic and presentation — one team, two purpose workspaces, and a property-level NNN model
 **Register:** `docs/extensions.md` §18
 **Decisions:** [ADR-044](../decisions/ADR-044-shared-team-and-purpose-workspaces.md) · [ADR-045](../decisions/ADR-045-annual-nnn.md)
@@ -203,4 +203,4 @@ navigation, cleanup and query-growth defects. The corrective decisions are in
 
 ## Related E3 discovery
 
-The 17 December 2026 decisions approve the expanded [E3 Lease Amendments and Concessions scope](E3-lease-amendments-and-concessions.md) and its first increment: WP1 plus a staff-only, read-only prospective rent preview from WP2. E3 is Next; nothing is implemented yet. WP3 technical investigation may proceed, but its implementation requires later approval. E3 changes no E23 NNN source, rate, vacancy share, allocation or worksheet behavior. E3 and E23 remain separate: E23 is building on `rhp-e23`.
+The 17 December 2026 decisions approve the expanded [E3 Lease Amendments and Concessions scope](E3-lease-amendments-and-concessions.md) and its first increment: WP1 plus a staff-only, read-only prospective rent preview from WP2. E3 is Next; nothing is implemented yet. WP3 technical investigation may proceed, but its implementation requires later approval. E3 changes no E23 NNN source, rate, vacancy share, allocation or worksheet behavior. E3 and E23 remain separate: E23 is building in `main`.
