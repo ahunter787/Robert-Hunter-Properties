@@ -3,10 +3,8 @@
 RHP is the self-hosted **property-management and tenant portal for Robert Hunter Properties**.
 This file is the operating contract for any coding agent working in this repository.
 
-**New agents and parallel workstreams start with
-[agent onboarding](docs/harness/agent-onboarding.md) and the `rhp-onboarding` skill.** The guide
-defines the owner-approved UX & Design and Business engineering & design tracks, their worktrees,
-their seam and their handoff contract.
+Delegated DSH subagents start with [agent onboarding](docs/harness/agent-onboarding.md). RHP has
+one development path; helpers do not own teams, tracks or branches.
 
 - Full product specification (vision, non-goals, domain model, Phases 0–12, security rules):
   `docs/harness/master-spec.md`
@@ -20,8 +18,6 @@ their seam and their handoff contract.
 ## How work happens
 
 Work **one phase at a time**. Never start a later phase's features while a phase is open.
-Owner-authorised parallel team tracks are the stated exception; they never authorise an unassigned
-phase, extension or feature.
 
 Before changing anything:
 
@@ -98,11 +94,14 @@ that this checkout and the published copies agree. Agents that do not read skill
    before the merge.
 5. Never rewrite `main`'s history (no force pushes), and do not commit or push unless asked.
 
-For owner-authorised parallel team work, use the owner-provisioned worktree and one branch per
-approved work item. Never write in root `main` as an unassigned agent, another agent's worktree, the
-shared live database, the 8000 stack or the ecosystem from a branch. Agents do not merge or push;
-only the owner or a delegated integrator publishes. The full ownership, isolation and handoff rules
-are in [agent onboarding](docs/harness/agent-onboarding.md).
+## Delegated subagents
+
+A DSH subagent is a temporary helper under its parent's assignment, not a separate team, track or
+owner. It follows this contract and the relevant skills. Its parent supplies the scope and expected
+return; it reports findings or a proposed change for the parent to review, test and integrate.
+Unless explicitly assigned a bounded file set, a subagent is read-only. It does not create a branch
+or worktree, commit, merge, push, run ecosystem sync, or change the shared database or web stack.
+See [agent onboarding](docs/harness/agent-onboarding.md) for the working rules and handoff wording.
 
 ## Records belong in context
 

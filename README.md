@@ -5,8 +5,8 @@ tenants sign in to see their lease, rent due, payments, documents, and maintenan
 requests; the RHP team manages properties, units, tenants, leases, balances, and
 communication from one place.
 
-Working as an agent? Start with [`AGENTS.md`](AGENTS.md); new sessions and parallel workstreams start
-with [agent onboarding](docs/harness/agent-onboarding.md) and the `rhp-onboarding` skill.
+Working as a delegated DSH helper? Start with [`AGENTS.md`](AGENTS.md) and the
+[agent onboarding guide](docs/harness/agent-onboarding.md).
 
 The product specification, non-goals, and phased plan live in
 [`docs/harness/master-spec.md`](docs/harness/master-spec.md) and

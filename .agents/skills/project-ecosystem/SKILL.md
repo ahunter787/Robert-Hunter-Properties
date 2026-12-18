@@ -100,10 +100,9 @@ nothing to do — the documentation sync `would create 0 and update 0`, the road
   the tooling repository's `secrets/`, `.env` and `plane/plane-app/` where it is not.
 - The ecosystem's own files are not yours to change as a side effect of other work. If a change there
   looks necessary, stop and ask.
-- **Publishing is an integration action.** In parallel work, only the owner or a delegated integrator
-  runs `docs-sync` or `plane-sync` after the branch is merged to `main`. Do not run them from a team
-  worktree or branch, change `RHP_REPO`, or alter `ecosystem/` from a branch. Write documentation
-  changes on your branch; they publish after merge.
+- **Publishing belongs to the lead agent.** A delegated subagent does not run `docs-sync` or
+  `plane-sync`, change `RHP_REPO`, or alter `ecosystem/`. It reports documentation changes to its
+  parent, which publishes them from `main`.
 
 ## Handing over
 
