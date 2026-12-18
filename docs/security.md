@@ -207,11 +207,14 @@ In force since Phase 2's banner photos and extended in Phase 3 by the lease docu
 moved into `apps/common/files.py` in Phase 6 ([ADR-022](decisions/ADR-022-documents.md)), and maintenance
 photos arrive in Phase 7:
 
-- Allow-list extensions and content types; reject everything else. Banners and tenant photos accept
-  JPEG, PNG, and WebP only — SVG is refused because it can carry script. Documents accept PDF, JPEG,
-  PNG, WebP, Word, Excel, CSV and plain text (`DOCUMENT_EXTENSIONS`). The image rules are implemented
-  once, in `apps/common/images.py`; the document rules once, in
-  `apps/common/files.py::validate_document_upload`, which the upload form calls.
+- Allow-list decoded image formats and document extensions; reject everything else. Banners, tenant
+  photos and maintenance photos accept JPEG, PNG and WebP. JPEG-family MPO containers from some
+  iPhones are accepted as JPEG and stored under the extension of the decoded format; HEIC/HEIF are
+  not accepted. Browser MIME types and upload filenames are advisory — SVG is refused because it can
+  carry script. Documents accept PDF, JPEG, PNG, WebP, Word, Excel, CSV and plain text
+  (`DOCUMENT_EXTENSIONS`). The image rules are implemented once, in `apps/common/images.py`; the
+  document rules once, in `apps/common/files.py::validate_document_upload`, which the upload form
+  calls.
 - Enforce a maximum size at the form (`RHP_MAX_UPLOAD_MB`, default 5) for documents as well as images,
   plus a maximum pixel dimension for images; the reverse-proxy body limit is Phase 12.
 - Store under a randomized filename (`property_banners/<uuid>.<ext>`, `tenant_photos/<uuid>.<ext>`,

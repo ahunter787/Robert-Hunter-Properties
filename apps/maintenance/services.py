@@ -3,7 +3,6 @@
 from contextvars import ContextVar
 from decimal import Decimal, InvalidOperation
 from functools import wraps
-from pathlib import Path
 from uuid import uuid4
 
 from django.conf import settings
@@ -13,7 +12,6 @@ from django.core.mail import send_mail
 from django.db import transaction
 from django.urls import reverse
 from django.utils import timezone
-from PIL import Image
 
 from apps.accounts.models import Role, User
 from apps.audit.models import AuditAction
@@ -115,11 +113,6 @@ def validate_files(files, *, invoices=False):
             upload.seek(0)
         else:
             validate_image_upload(upload, max_bytes=limit)
-            with Image.open(upload) as image:
-                if image.format not in ("JPEG", "PNG", "WEBP") or Path(
-                    upload.name
-                ).suffix.lower() not in (".jpg", ".jpeg", ".png", ".webp"):
-                    raise ValidationError("Upload a JPEG, PNG, or WebP photo.")
             upload.seek(0)
     return files
 

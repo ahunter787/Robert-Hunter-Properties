@@ -35,10 +35,11 @@ separate addressed update, never changes its historical visibility. Permission t
 defaults to No and changes retain an actor/time. Raw audits are never a tenant timeline.
 
 Attachments use random storage names and UUID routes, with readable original names. Photos
-are JPEG/PNG/WebP; managers can attach PDF cost evidence. Existing per-file size and image
-dimension limits apply, with at most ten files per act. Downloads authorize through their
-parent update/audience or manager-only expense. Admin-only erroneous-upload removal needs a
-reason and keeps metadata/audit history; requests have no deletion route.
+are JPEG/PNG/WebP (JPEG-family MPO from some iPhones is accepted as JPEG and stored under the
+extension of the decoded format; HEIC/HEIF is not accepted); managers can attach PDF cost evidence.
+Existing per-file size and image dimension limits apply, with at most ten files per act. Downloads
+authorize through their parent update/audience or manager-only expense. Admin-only erroneous-upload
+removal needs a reason and keeps metadata/audit history; requests have no deletion route.
 
 Costs are append-only Decimal entries with dated, reasoned corrections. Totals are derived.
 Vendor records contain name, contact, trades and active status; used vendors are retired.

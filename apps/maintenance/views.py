@@ -226,7 +226,10 @@ def create(request):
             )
             return done(request, ticket, f"Maintenance request “{ticket.title}” submitted.")
         except ValidationError as error:
-            form.add_error(None, error)
+            form.add_error(
+                None,
+                ValidationError([*error.messages, "The maintenance request was not created."]),
+            )
     location_summary = {}
     if not request.user.is_tenant:
         selected_location = forms.LocationForm(

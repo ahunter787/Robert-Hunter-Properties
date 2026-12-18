@@ -76,6 +76,24 @@ def photo(name="leak.png"):
     return SimpleUploadedFile(name, data.getvalue(), content_type="image/png")
 
 
+def iphone_mpo_photo(name="roof.jpg", content_type="image/jpeg"):
+    data = BytesIO()
+    primary = Image.new("RGB", (12, 12), "white")
+    primary.save(
+        data,
+        format="MPO",
+        save_all=True,
+        append_images=[Image.new("RGB", (12, 12), "red")],
+    )
+    return SimpleUploadedFile(name, data.getvalue(), content_type=content_type)
+
+
+def jpeg_photo(name="roof.jpg", content_type="image/jpeg"):
+    data = BytesIO()
+    Image.new("RGB", (12, 12), "white").save(data, format="JPEG")
+    return SimpleUploadedFile(name, data.getvalue(), content_type=content_type)
+
+
 def expense(world, **kwargs):
     manager, _, _, _, _, _, _, ticket = world
     return s.record_cost(
@@ -416,6 +434,94 @@ def test_upload_guards(world, mode):
     with pytest.raises(ValidationError):
         s.add_update(ticket, actor=tenant, lease_id=lease.pk, body="Photo", files=files)
     assert ticket.updates.count() == before
+    assert not Attachment.objects.exists()
+
+
+def test_iphone_mpo_photo_is_accepted_as_jpeg(world):
+    manager, _, _, _, _, _, _, ticket = world
+
+    update = s.add_update(ticket, actor=manager, body="Roof photo", files=[iphone_mpo_photo()])
+
+    attachment = update.attachments.get()
+    assert attachment.original_name == "roof.jpg"
+    assert attachment.file.name.endswith(".jpg")
+
+
+def test_safari_jpeg_mime_alias_is_accepted(world):
+    manager, _, _, _, _, _, _, ticket = world
+
+    update = s.add_update(
+        ticket, actor=manager, body="Roof photo", files=[jpeg_photo(content_type="image/jpg")]
+    )
+
+    assert update.attachments.get().file.name.endswith(".jpg")
+
+
+def test_mislabelled_supported_image_gets_the_right_extension(world):
+    manager, _, _, _, _, _, _, ticket = world
+
+    update = s.add_update(
+        ticket, actor=manager, body="Roof photo", files=[jpeg_photo(name="roof.HEIC")]
+    )
+
+    assert update.attachments.get().original_name == "roof.jpg"
+
+
+def test_heic_photo_is_rejected_with_an_actionable_message(world):
+    manager, _, _, _, _, _, _, ticket = world
+    files = [SimpleUploadedFile("roof.heic", b"not an image", content_type="image/heic")]
+
+    with pytest.raises(ValidationError) as error:
+        s.add_update(ticket, actor=manager, body="Roof photo", files=files)
+
+    assert "HEIC/HEIF" in error.value.messages[0]
+    assert "JPEG" in error.value.messages[0]
+    assert not ticket.updates.filter(body="Roof photo").exists()
+
+
+def test_staff_create_for_draft_lease_succeeds_without_a_photo(client):
+    manager = make_manager()
+    lease = make_lease(tenants=[make_tenant()], status="DRAFT")
+    client.force_login(manager)
+
+    response = client.post(
+        reverse("maintenance:create"),
+        {
+            "property": lease.unit.property_id,
+            "unit": lease.unit_id,
+            "title": "Roof leak",
+            "description": "Water is coming into the unit.",
+            "category": "structural",
+        },
+    )
+
+    assert response.status_code == 302
+    ticket = MaintenanceRequest.objects.get()
+    assert ticket.reporting_lease is None
+    assert not ticket.audiences.exists()
+
+
+def test_staff_image_rejection_says_the_request_was_not_created(client):
+    manager = make_manager()
+    unit = make_unit()
+    client.force_login(manager)
+
+    response = client.post(
+        reverse("maintenance:create"),
+        {
+            "property": unit.property_id,
+            "unit": unit.pk,
+            "title": "Roof leak",
+            "description": "Water is coming into the unit.",
+            "category": "structural",
+            "files": [SimpleUploadedFile("roof.heic", b"not an image", content_type="image/heic")],
+        },
+    )
+
+    assert response.status_code == 200
+    assert b"HEIC/HEIF" in response.content
+    assert b"The maintenance request was not created." in response.content
+    assert not MaintenanceRequest.objects.exists()
     assert not Attachment.objects.exists()
 
 

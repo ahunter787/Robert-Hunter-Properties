@@ -46,7 +46,10 @@ class UploadForm(forms.Form):
         label="Photos",
         required=False,
         widget=MultipleFileInput(attrs={"accept": "image/jpeg,image/png,image/webp"}),
-        help_text="Up to ten JPEG, PNG, or WebP photos. Maximum 5 MB each.",
+        help_text=(
+            "Photos are optional. Up to ten JPEG, PNG, or WebP photos, maximum 5 MB each. "
+            "iPhone HEIC/HEIF photos must be exported as JPEG first."
+        ),
     )
 
 
