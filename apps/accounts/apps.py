@@ -10,3 +10,6 @@ class AccountsConfig(AppConfig):
     # (`accounts.User` / `accounts_user`) regardless of the package path.
     label = "accounts"
     verbose_name = "Accounts"
+
+    def ready(self):
+        from apps.accounts import signals  # noqa: F401

@@ -1,8 +1,12 @@
 """B2 vendor bills and AP: expense first, payment later, control must tie."""
 
+from concurrent.futures import ThreadPoolExecutor
 from decimal import Decimal
+from threading import Barrier
 
 import pytest
+from django.core.exceptions import ValidationError
+from django.db import close_old_connections, connections
 from django.urls import reverse
 from django.utils import timezone
 
@@ -149,3 +153,35 @@ def test_tenants_cannot_reach_vendor_bills(client):
     client.force_login(make_tenant(username="bill-outsider"))
     assert client.get(reverse("accounting:bill-list")).status_code == 403
     assert client.get(reverse("accounting:bill-create")).status_code == 403
+
+
+@pytest.mark.django_db(transaction=True, serialized_rollback=True)
+def test_concurrent_payments_cannot_overpay_one_bill():
+    recorded = bill(amount=Decimal("100.00"))
+    actor = manager()
+    ready = Barrier(2)
+
+    def pay(_):
+        close_old_connections()
+        try:
+            ready.wait(timeout=10)
+            services.pay_vendor_bill(
+                recorded,
+                amount=Decimal("100.00"),
+                paid_on=TODAY,
+                actor=actor,
+            )
+            return "paid"
+        except ValidationError as error:
+            assert "remaining balance" in str(error)
+            return "rejected"
+        finally:
+            connections.close_all()
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        outcomes = list(pool.map(pay, range(2)))
+
+    assert sorted(outcomes) == ["paid", "rejected"]
+    recorded.refresh_from_db()
+    assert recorded.payments.count() == 1
+    assert recorded.balance == ZERO

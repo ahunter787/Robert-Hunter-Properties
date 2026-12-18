@@ -204,7 +204,14 @@ LOGGING = {
         },
     },
     "handlers": {
-        "console": {"class": "logging.StreamHandler", "formatter": "verbose"},
+        "console": {
+            "class": "logging.StreamHandler",
+            "formatter": "verbose",
+            "filters": ["redact_credentials"],
+        },
+    },
+    "filters": {
+        "redact_credentials": {"()": "config.log_safety.CredentialRedactionFilter"},
     },
     "root": {"handlers": ["console"], "level": LOG_LEVEL},
     "loggers": {

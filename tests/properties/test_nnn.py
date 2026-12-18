@@ -328,6 +328,104 @@ def test_a_mid_month_lease_gets_a_partial_first_nnn_charge():
     assert rate.monthly_amount == Decimal("1000.00")
 
 
+@pytest.mark.django_db(transaction=True)
+def test_nnn_reset_and_charge_generation_cannot_diverge_concurrently(monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Event
+    from time import sleep
+
+    from django.db import close_old_connections, connections
+
+    from apps.leases.models import Lease, LeaseStatus
+    from apps.ledger.models import ChargeKind
+    from apps.ledger.services import generate_charges
+    from apps.properties.nnn import reset_nnn
+
+    property_ = make_property(name="NNN race")
+    unit = make_unit(property_, identifier="A", square_feet=1000)
+    period = period_for(property_)
+    period.full_clean()
+    period.save()
+    lease = make_lease(
+        unit,
+        carries_nnn=True,
+        start_date=period.period_start,
+        end_date=period.period_end,
+        rent_due_day=1,
+        status=LeaseStatus.ACTIVE,
+    )
+    generate_nnn(period)
+
+    original_rate = Lease.current_nnn_rate
+    rate_read = Event()
+    release = Event()
+
+    def slow_rate(self, *, today=None):
+        value = original_rate(self, today=today)
+        if not rate_read.is_set():
+            rate_read.set()
+            assert release.wait(timeout=10)
+        return value
+
+    monkeypatch.setattr(Lease, "current_nnn_rate", slow_rate)
+    actor = make_manager(username="nnn-race-manager")
+
+    def generate():
+        close_old_connections()
+        try:
+            return generate_charges(lease, through=period.period_start, actor=actor)
+        finally:
+            connections.close_all()
+
+    def reset():
+        close_old_connections()
+        try:
+            reset_nnn(period, actor=actor)
+            return None
+        except ValidationError as error:
+            return error
+        finally:
+            connections.close_all()
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        generated = pool.submit(generate)
+        assert rate_read.wait(timeout=10)
+        reset_result = pool.submit(reset)
+        sleep(0.2)
+        release.set()
+
+    assert any(charge.kind == ChargeKind.NNN for charge in generated.result())
+    assert isinstance(reset_result.result(), ValidationError)
+    assert NnnRate.objects.filter(lease=lease, source_nnn=period).exists()
+    assert Charge.objects.filter(lease=lease, kind=ChargeKind.NNN).exists()
+
+
+def test_a_reset_is_visible_to_a_caller_with_a_warmed_rate_cache():
+    property_ = make_property(name="NNN cache")
+    unit = make_unit(property_, identifier="A", square_feet=1000)
+    period = period_for(property_)
+    period.full_clean()
+    period.save()
+    lease = make_lease(
+        unit,
+        carries_nnn=True,
+        start_date=period.period_start,
+        end_date=period.period_end,
+        rent_due_day=1,
+    )
+    generate_nnn(period)
+    assert lease.current_nnn_rate(today=period.period_start) is not None
+
+    from apps.ledger.models import ChargeKind
+    from apps.ledger.services import generate_charges
+    from apps.properties.nnn import reset_nnn
+
+    reset_nnn(period)
+    created = generate_charges(lease, through=period.period_start)
+
+    assert not any(charge.kind == ChargeKind.NNN for charge in created)
+
+
 def test_property_total_includes_unassigned_space_in_nnn():
     property_ = make_property(name="910 SE Stark", rentable_square_feet=4900)
     make_unit(property_, identifier="Suite 1", square_feet=2800)

@@ -196,6 +196,11 @@ class LoginAttempt(models.Model):
     cache would throttle each worker separately.
     """
 
+    class Kind(models.TextChoices):
+        LOGIN = "LOGIN", "Login"
+        PASSWORD_RESET = "PASSWORD_RESET", "Password reset"
+
+    kind = models.CharField(max_length=20, choices=Kind.choices, default=Kind.LOGIN, db_index=True)
     username = models.CharField(max_length=150, db_index=True)
     ip = models.GenericIPAddressField(null=True, blank=True)
     successful = models.BooleanField(default=False)

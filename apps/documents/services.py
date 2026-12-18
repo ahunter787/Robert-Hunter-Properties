@@ -7,6 +7,7 @@ event that makes either act legible afterwards.
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.db.models import ProtectedError
 
 from apps.audit.models import AuditAction
 from apps.audit.services import record
@@ -108,11 +109,13 @@ def remove_document(document: Document, *, note: str, actor=None) -> None:
     lease = document.lease
     document_id = document.pk
 
-    # The file first: if storage refuses, the row must not vanish with the file left
-    # behind and no way to find it.
-    if document.file:
-        document.file.delete(save=False)
-    document.delete()
+    try:
+        document.delete()
+    except ProtectedError as error:
+        raise ValidationError(
+            "This document is still referenced by evidence that must be retained. "
+            "Record a correction instead of removing it."
+        ) from error
 
     record(
         _actor(actor),
@@ -123,3 +126,5 @@ def remove_document(document: Document, *, note: str, actor=None) -> None:
         document_id=document_id,
         **metadata,
     )
+    # The post-delete signal queues removal of the stored file only for this
+    # transaction's successful commit. A rollback keeps both the row and its file.

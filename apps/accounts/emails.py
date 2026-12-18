@@ -61,9 +61,8 @@ def send_invitation(user, base_url: str) -> bool:
 
     if is_console_backend():
         logger.warning(
-            "invitation for user=%s went to the console backend (no email delivered): %s",
+            "invitation for user=%s went to the console backend (no email delivered)",
             user.pk,
-            url,
         )
         return False
 

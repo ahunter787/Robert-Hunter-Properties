@@ -143,6 +143,13 @@ def test_production_refuses_incomplete_smtp_configuration():
     assert "DJANGO_EMAIL_HOST" in result.stderr
 
 
+def test_production_refuses_console_email():
+    result = boot_production(DJANGO_EMAIL_BACKEND="django.core.mail.backends.console.EmailBackend")
+
+    assert result.returncode != 0
+    assert "console backend" in result.stderr
+
+
 def test_production_hardens_cookies_and_transport():
     result = run_settings(
         "config.settings.production",

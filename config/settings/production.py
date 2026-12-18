@@ -79,20 +79,15 @@ SECURE_REFERRER_POLICY = "same-origin"
 X_FRAME_OPTIONS = "DENY"
 
 # --- Email ----------------------------------------------------------------
-# Console email is a development default. It is not unsafe, just nonfunctional,
-# so it is a loud warning rather than a failed boot: Phase 1 sends invitations
-# and password resets, which is when SMTP configuration becomes mandatory.
-# Selecting SMTP without complete credentials, on the other hand, is a
-# configuration mistake and aborts the boot.
+# Console email is a development default that writes live invitation and
+# password-reset links to the log. Production must have a real delivery backend.
 MAILER_BACKEND = MAILERS["default"]["BACKEND"]  # noqa: F405
 MAILER_OPTIONS = MAILERS["default"].get("OPTIONS", {})  # noqa: F405
 
 if MAILER_BACKEND == EMAIL_BACKEND_CONSOLE:  # noqa: F405
-    import logging
-
-    logging.getLogger("apps.startup").warning(
-        "DJANGO_EMAIL_BACKEND is the console backend: RHP cannot deliver real email yet. "
-        "Configure SMTP before Phase 1 sends invitations or password resets."
+    raise ImproperlyConfigured(
+        "DJANGO_EMAIL_BACKEND is the console backend: production must use a real mail "
+        "delivery backend so invitation and password-reset links are not written to logs."
     )
 elif MAILER_BACKEND == EMAIL_BACKEND_SMTP:  # noqa: F405
     _missing_mail_settings = [
@@ -107,5 +102,5 @@ elif MAILER_BACKEND == EMAIL_BACKEND_SMTP:  # noqa: F405
     if _missing_mail_settings:
         raise ImproperlyConfigured(
             "SMTP email is configured but these settings are empty: "
-            f"{', '.join(_missing_mail_settings)}. Set them, or use the console backend."
+            f"{', '.join(_missing_mail_settings)}. Set them before starting production."
         )

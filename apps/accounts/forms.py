@@ -7,6 +7,7 @@ server-side validation messages stay in one place.
 
 from django import forms
 from django.conf import settings
+from django.contrib.admin.forms import AdminAuthenticationForm
 from django.contrib.auth.forms import AuthenticationForm, SetPasswordForm
 from django.core.exceptions import ValidationError
 
@@ -69,6 +70,29 @@ class ThrottledLoginForm(StyledAuthenticationForm):
             for errors in form.errors.as_data().values()
             for error in errors
         )
+
+
+class ThrottledAdminAuthenticationForm(AdminAuthenticationForm):
+    """The Django admin login uses the same failure budget as the portal."""
+
+    error_messages = {
+        **AdminAuthenticationForm.error_messages,
+        "throttled": (
+            "Too many unsuccessful sign-in attempts. Please wait a few minutes and try again."
+        ),
+    }
+
+    def __init__(self, *args, request=None, **kwargs):
+        super().__init__(*args, request=request, **kwargs)
+        self.request = request
+        self.throttle = LoginThrottle()
+        self.client_ip = client_ip(request) if request is not None else None
+
+    def clean(self):
+        submitted = (self.data.get("username") or "").strip()
+        if submitted and self.throttle.state(submitted, self.client_ip).locked:
+            raise ValidationError(self.error_messages["throttled"], code="throttled")
+        return super().clean()
 
 
 class ProfileForm(StyledModelForm):

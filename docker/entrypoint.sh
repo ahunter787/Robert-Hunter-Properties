@@ -21,6 +21,7 @@ case "${1:-web}" in
       --workers "${GUNICORN_WORKERS:-3}" \
       --timeout "${GUNICORN_TIMEOUT:-60}" \
       --access-logfile - \
+      --logger-class config.gunicorn_logging.CredentialSafeLogger \
       --error-logfile - \
       "$@"
     ;;

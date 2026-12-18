@@ -163,6 +163,18 @@ def test_a_reconciled_statement_is_closed_to_matching():
         services.unmatch_statement_line(statement, line, actor=manager())
 
 
+def test_a_reconciled_statement_is_closed_to_auto_matching():
+    b = bank()
+    movement = a_late_cheque(b)
+    statement = statement_with(b)
+    line = statement.lines.get()
+    services.match_statement_line(statement, line, bank_line(movement), actor=manager())
+    services.reconcile_bank_statement(statement, actor=manager())
+
+    with pytest.raises(ValidationError, match="reconciled"):
+        services.auto_match_statement(statement)
+
+
 def test_one_movement_matches_one_line():
     b = bank()
     movement = a_late_cheque(b)
@@ -253,3 +265,53 @@ def test_a_file_without_transactions_is_refused():
 def test_a_bad_amount_is_refused():
     with pytest.raises(ValidationError, match="not a number"):
         bank_ofx.parse("<OFX><ACCTID>1<STMTTRN><DTPOSTED>20261201<TRNAMT>abc</STMTTRN></OFX>")
+
+
+@pytest.mark.django_db(transaction=True, serialized_rollback=True)
+def test_reconciliation_and_unmatch_cannot_both_succeed_concurrently():
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Barrier
+
+    from django.db import close_old_connections, connections
+
+    b = bank()
+    movement = a_late_cheque(b)
+    statement = statement_with(b)
+    line = statement.lines.get()
+    services.match_statement_line(statement, line, bank_line(movement), actor=manager())
+    actor = manager()
+    ready = Barrier(2)
+
+    def reconcile():
+        close_old_connections()
+        try:
+            ready.wait(timeout=10)
+            services.reconcile_bank_statement(statement, actor=actor)
+            return "reconciled"
+        except ValidationError:
+            return "reconcile-rejected"
+        finally:
+            connections.close_all()
+
+    def unmatch():
+        close_old_connections()
+        try:
+            ready.wait(timeout=10)
+            services.unmatch_statement_line(statement, line, actor=actor)
+            return "unmatched"
+        except ValidationError:
+            return "unmatch-rejected"
+        finally:
+            connections.close_all()
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        outcomes = list(pool.map(lambda action: action(), (reconcile, unmatch)))
+
+    assert sorted(outcomes) in (
+        ["reconcile-rejected", "unmatched"],
+        ["reconciled", "unmatch-rejected"],
+    )
+    statement.refresh_from_db()
+    line.refresh_from_db()
+    assert ("reconciled" in outcomes) == hasattr(statement, "reconciliation")
+    assert (line.matched_journal_line_id is None) == ("unmatched" in outcomes)

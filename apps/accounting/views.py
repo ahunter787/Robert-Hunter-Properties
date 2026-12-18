@@ -363,8 +363,12 @@ class BankStatementDetailView(CompanyFinanceRequiredMixin, View):
         statement = self._statement(pk)
         action = request.POST.get("action")
         if action == "match":
-            matched = services.auto_match_statement(statement)
-            messages.success(request, f"{matched} line(s) matched.")
+            try:
+                matched = services.auto_match_statement(statement)
+            except ValidationError as exc:
+                messages.error(request, " ".join(exc.messages))
+            else:
+                messages.success(request, f"{matched} line(s) matched.")
         elif action == "manual-match":
             line = get_object_or_404(
                 StatementLine, pk=request.POST.get("line"), statement=statement

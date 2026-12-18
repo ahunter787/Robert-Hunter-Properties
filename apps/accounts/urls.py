@@ -38,7 +38,7 @@ urlpatterns = [
     ),
     path(
         "password-reset/",
-        auth_views.PasswordResetView.as_view(
+        views.ThrottledPasswordResetView.as_view(
             template_name="account/password_reset.html",
             email_template_name="account/email/password_reset_body.txt",
             subject_template_name="account/email/password_reset_subject.txt",

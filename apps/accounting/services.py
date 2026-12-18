@@ -870,12 +870,14 @@ def pay_vendor_bill(
     actor=None,
 ):
     """Pay a vendor bill: Dr accounts payable / Cr undeposited funds until B3."""
-    from apps.accounting.models import VendorPayment
+    from apps.accounting.models import VendorBill, VendorPayment
     from apps.audit.models import AuditAction
     from apps.audit.services import record
     from apps.ledger.models import MINIMUM_AMOUNT
 
     amount = _money(amount)
+    # Another payment transaction must not read the same remaining balance.
+    bill = VendorBill.objects.select_for_update().get(pk=bill.pk)
     if amount < MINIMUM_AMOUNT:
         raise ValidationError("A payment must be at least one cent.")
     if amount > bill.balance:
@@ -1047,13 +1049,25 @@ def import_bank_statement(
     return statement
 
 
+@transaction.atomic
 def auto_match_statement(statement) -> int:
     """Match statement lines to bank GL movements by exact amount and nearby date."""
-    from apps.accounting.models import StatementLine
+    from apps.accounting.models import BankStatement, StatementLine
 
+    statement = BankStatement.objects.select_for_update().get(pk=statement.pk)
+    if hasattr(statement, "reconciliation"):
+        raise ValidationError("This statement is reconciled; matching is closed.")
     bank_account = statement.bank_account
-    gl_lines = JournalLine.objects.select_related("entry").filter(
-        account=bank_account.chart_account
+    statement_lines = list(
+        statement.lines.select_for_update()
+        .filter(matched_journal_line__isnull=True)
+        .order_by("date", "pk")
+    )
+    gl_lines = list(
+        JournalLine.objects.select_for_update(of=("self",))
+        .select_related("entry")
+        .filter(account=bank_account.chart_account)
+        .order_by("pk")
     )
     taken = set(
         StatementLine.objects.exclude(matched_journal_line__isnull=True).values_list(
@@ -1067,9 +1081,7 @@ def auto_match_statement(statement) -> int:
         signed = line.debit - line.credit
         candidates.append((line, signed))
     matched = 0
-    for statement_line in statement.lines.filter(matched_journal_line__isnull=True).order_by(
-        "date", "pk"
-    ):
+    for statement_line in statement_lines:
         best = None
         best_distance = None
         for line, signed in candidates:
@@ -1097,14 +1109,17 @@ def match_statement_line(statement, line, journal_line, *, actor=None):
     The guard rails stay: same account, same signed amount, one-to-one, and the statement
     must not be reconciled yet.
     """
-    from apps.accounting.models import StatementLine
+    from apps.accounting.models import BankStatement, JournalLine, StatementLine
     from apps.audit.models import AuditAction
     from apps.audit.services import record
 
+    statement = BankStatement.objects.select_for_update().get(pk=statement.pk)
     if hasattr(statement, "reconciliation"):
         raise ValidationError("This statement is reconciled; matching is closed.")
+    line = StatementLine.objects.select_for_update().get(pk=line.pk)
     if line.statement_id != statement.pk:
         raise ValidationError("That line does not belong to this statement.")
+    journal_line = JournalLine.objects.select_for_update().get(pk=journal_line.pk)
     if line.matched_journal_line_id is not None:
         raise ValidationError("That statement line is already matched. Unmatch it first.")
     if journal_line.account_id != statement.bank_account.chart_account_id:
@@ -1130,11 +1145,14 @@ def match_statement_line(statement, line, journal_line, *, actor=None):
 @transaction.atomic
 def unmatch_statement_line(statement, line, *, actor=None):
     """Take back a manual match, before the statement is reconciled."""
+    from apps.accounting.models import BankStatement, StatementLine
     from apps.audit.models import AuditAction
     from apps.audit.services import record
 
+    statement = BankStatement.objects.select_for_update().get(pk=statement.pk)
     if hasattr(statement, "reconciliation"):
         raise ValidationError("This statement is reconciled; matching is closed.")
+    line = StatementLine.objects.select_for_update().get(pk=line.pk)
     if line.statement_id != statement.pk:
         raise ValidationError("That line does not belong to this statement.")
     if line.matched_journal_line_id is None:
@@ -1156,10 +1174,11 @@ def unmatch_statement_line(statement, line, *, actor=None):
 @transaction.atomic
 def reconcile_bank_statement(statement, *, actor=None):
     """Reconcile only when every statement line is matched and the balances agree."""
-    from apps.accounting.models import BankReconciliation
+    from apps.accounting.models import BankReconciliation, BankStatement
     from apps.audit.models import AuditAction
     from apps.audit.services import record
 
+    statement = BankStatement.objects.select_for_update().get(pk=statement.pk)
     if hasattr(statement, "reconciliation"):
         raise ValidationError("This statement is already reconciled.")
     if statement.lines.filter(matched_journal_line__isnull=True).exists():

@@ -9,7 +9,7 @@ from django.utils import timezone
 
 from apps.accounts.models import LoginAttempt
 from apps.accounts.throttle import LoginThrottle, client_ip
-from tests.factories import DEFAULT_PASSWORD, make_admin, make_tenant
+from tests.factories import DEFAULT_PASSWORD, make_admin, make_superadmin, make_tenant
 
 pytestmark = pytest.mark.django_db
 
@@ -159,3 +159,97 @@ def test_staff_accounts_run_out_of_budget_too(client, settings):
     )
 
     assert "Too many unsuccessful sign-in attempts" in response.content.decode()
+
+
+def test_admin_login_and_portal_login_share_a_failure_budget(client, settings):
+    settings.RHP_LOGIN_MAX_ATTEMPTS = 2
+    make_superadmin(username="shared-admin")
+
+    for _ in range(2):
+        client.post(
+            reverse("admin:login"), {"username": "shared-admin", "password": "wrong-password"}
+        )
+
+    response = client.post(
+        reverse("accounts:login"),
+        {"username": "shared-admin", "password": DEFAULT_PASSWORD},
+    )
+
+    assert response.status_code == 200
+    assert "Too many unsuccessful sign-in attempts" in response.content.decode()
+
+
+def test_portal_failures_also_lock_the_admin_login(client, settings):
+    settings.RHP_LOGIN_MAX_ATTEMPTS = 2
+    make_superadmin(username="portal-locked-admin")
+
+    fail_login(client, "portal-locked-admin", 2)
+    response = client.post(
+        reverse("admin:login"),
+        {"username": "portal-locked-admin", "password": DEFAULT_PASSWORD},
+    )
+
+    assert response.status_code == 200
+    assert "Too many unsuccessful sign-in attempts" in response.content.decode()
+
+
+def test_admin_login_still_works_with_the_shared_throttle(client):
+    make_superadmin(username="working-superadmin")
+
+    response = client.post(
+        reverse("admin:login"),
+        {"username": "working-superadmin", "password": DEFAULT_PASSWORD},
+    )
+
+    assert response.status_code == 302
+    assert "_auth_user_id" in client.session
+
+
+def test_an_overlong_login_name_is_bounded_in_the_attempt_ledger(client, settings):
+    settings.RHP_LOGIN_MAX_ATTEMPTS = 2
+    submitted = "x" * 400
+
+    response = client.post(
+        reverse("accounts:login"), {"username": submitted, "password": "wrong-password"}
+    )
+
+    assert response.status_code == 200
+    attempt = LoginAttempt.objects.get(kind=LoginAttempt.Kind.LOGIN)
+    assert attempt.username.startswith("sha256:")
+    assert len(attempt.username) <= 150
+
+
+def test_equivalent_unicode_usernames_share_the_same_budget():
+    from apps.accounts.throttle import LoginThrottle
+
+    throttle = LoginThrottle(max_attempts=1)
+    throttle.record_failure("jos\u00e9", None)
+
+    assert throttle.state("jose\u0301", None).locked is True
+
+
+@pytest.mark.django_db(transaction=True, serialized_rollback=True)
+def test_password_reset_admission_serializes_concurrent_requests(settings):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Barrier
+
+    from django.db import close_old_connections, connections
+
+    from apps.accounts.throttle import LoginThrottle
+
+    settings.RHP_LOGIN_MAX_ATTEMPTS = 2
+    throttle = LoginThrottle(kind=LoginAttempt.Kind.PASSWORD_RESET)
+    ready = Barrier(5)
+
+    def consume(_):
+        close_old_connections()
+        try:
+            ready.wait(timeout=10)
+            return throttle.consume("race@example.com", "10.0.0.8")
+        finally:
+            connections.close_all()
+
+    with ThreadPoolExecutor(max_workers=5) as pool:
+        outcomes = list(pool.map(consume, range(5)))
+
+    assert sum(outcomes) == 2

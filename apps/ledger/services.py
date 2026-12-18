@@ -1079,8 +1079,10 @@ NOT_CHARGEABLE = {
 
 def refuse_if_account_settled(lease: Lease) -> None:
     """Require an explicit, audited financial reopening before any ledger write."""
+    # NO KEY UPDATE still serializes writers while allowing the KEY SHARE lock
+    # an incoming FK check needs (worksheet generation references these leases).
     current = (
-        Lease.objects.select_for_update()
+        Lease.objects.select_for_update(no_key=True)
         .only("status", "account_status", "financial_ready", "billing_start_date")
         .get(pk=lease.pk)
     )
@@ -1157,6 +1159,22 @@ def generate_charges(lease: Lease, *, through: dt.date, actor=None) -> list[Char
     rent and its NNN (E1, ADR-013).
     """
     refuse_if_not_chargeable(lease)
+    if lease.uses_nnn:
+        from apps.properties.models import PropertyNnnPeriod
+
+        # A reset locks the worksheet. Lock the whole property's worksheet rows
+        # before reading generated rates; reset never waits for a lease, so this
+        # order cannot cycle. Re-read the lease afterwards to drop stale prefetches.
+        list(
+            PropertyNnnPeriod.objects.select_for_update()
+            .filter(property_id=lease.unit.property_id)
+            .order_by("period_start", "pk")
+            .values_list("pk", flat=True)
+        )
+        lease.refresh_from_db()
+        from apps.leases.services import _forget_cached
+
+        _forget_cached(lease)
 
     created: list[Charge] = []
     for due in rent_due_dates(lease, through=through):
@@ -1345,6 +1363,13 @@ def _create_nnn_charge(lease: Lease, due: dt.date, *, actor) -> list[Charge]:
     )
     if not was_created:
         return []
+    provenance = {}
+    if rate is not None:
+        provenance = {
+            "nnn_rate": str(rate.monthly_amount),
+            "nnn_effective_from": rate.effective_from.isoformat(),
+            "nnn_source_period": rate.source_nnn_id,
+        }
     record(
         actor,
         AuditAction.CHARGE_CREATED,
@@ -1354,6 +1379,7 @@ def _create_nnn_charge(lease: Lease, due: dt.date, *, actor) -> list[Charge]:
         amount=charge.amount,
         due_date=due,
         source="NNN generation",
+        **provenance,
     )
     from apps.accounting.services import post_charge
 
@@ -1389,7 +1415,7 @@ def _create_partial_nnn_charge(lease: Lease, *, through: dt.date, actor) -> list
     terms = _partial_nnn_terms(lease, through=through)
     if terms is None:
         return []
-    due, amount, _rate = terms
+    due, amount, rate = terms
     if amount <= ZERO:
         return []
     charge, was_created = Charge.objects.get_or_create(
@@ -1404,6 +1430,13 @@ def _create_partial_nnn_charge(lease: Lease, *, through: dt.date, actor) -> list
     )
     if not was_created:
         return []
+    provenance = {}
+    if rate is not None:
+        provenance = {
+            "nnn_rate": str(rate.monthly_amount),
+            "nnn_effective_from": rate.effective_from.isoformat(),
+            "nnn_source_period": rate.source_nnn_id,
+        }
     record(
         actor,
         AuditAction.CHARGE_CREATED,
@@ -1413,6 +1446,7 @@ def _create_partial_nnn_charge(lease: Lease, *, through: dt.date, actor) -> list
         amount=charge.amount,
         due_date=due,
         source="NNN partial first month",
+        **provenance,
     )
     from apps.accounting.services import post_charge
 

@@ -243,8 +243,8 @@ class DocumentRemoveView(AdminRequiredMixin, View):
                 logger.info("document removed pk=%s by=%s", pk, request.user.pk)
                 messages.success(
                     request,
-                    f"{document.title} was removed, and its file with it. The removal is in "
-                    "the history.",
+                    f"{document.title} was removed. Its file deletion was queued, and the "
+                    "removal is in the history.",
                 )
                 return redirect("documents:list")
         return render(request, self.template_name, {"document": document, "form": form})

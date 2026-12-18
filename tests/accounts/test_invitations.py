@@ -151,7 +151,7 @@ def test_create_tenant_command_refuses_a_duplicate(mailoutbox):
     assert "already exists" in str(error.value)
 
 
-def test_console_backend_is_reported_as_undelivered(settings, mailoutbox):
+def test_console_backend_is_reported_as_undelivered(settings, mailoutbox, caplog):
     settings.MAILERS = {
         "default": {
             "BACKEND": "django.core.mail.backends.console.EmailBackend",
@@ -162,6 +162,8 @@ def test_console_backend_is_reported_as_undelivered(settings, mailoutbox):
 
     assert emails.is_console_backend() is True
     assert emails.send_invitation(user, "http://localhost:8000") is False
+    assert "console backend" in caplog.text
+    assert "/account/invite/" not in caplog.text
 
 
 def test_deactivated_tenant_cannot_sign_in_even_with_a_password(client):

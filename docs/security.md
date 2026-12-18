@@ -298,6 +298,13 @@ that the production settings reject at startup.
   four default validators (length, common passwords, numeric-only, similarity to the account).
 - Sign-in failures always return the same generic message, whether the account exists, is inactive,
   or the password is wrong - no user enumeration. Successful and failed attempts are logged.
+- The Django admin sign-in uses the same failure ledger and pre-authentication check as the portal,
+  so failures on either sign-in route consume one budget.
+- Password-reset requests have a separate per-address budget in the same ledger. Exhausting it does
+  not lock anybody out of signing in.
+- Credential-bearing invitation and reset paths are redacted from application logs. Gunicorn access
+  logs omit request targets and referrers entirely. Production refuses the console mail backend,
+  which would write live links to the process output.
 - Password reset returns the same page and the same message for a known and an unknown address, and
   the link is single-use and expires (see the rate-limiting section below and ADR-004).
 - Sign-out requires a POST, so a link or image cannot sign a user out.

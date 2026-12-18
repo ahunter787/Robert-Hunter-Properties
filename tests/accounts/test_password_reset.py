@@ -3,6 +3,7 @@
 import pytest
 from django.urls import reverse
 
+from apps.accounts.models import LoginAttempt
 from tests.factories import make_tenant, password_reset_path_from_email
 
 pytestmark = pytest.mark.django_db
@@ -35,6 +36,31 @@ def test_done_page_repeats_the_generic_message(client, mailoutbox):
     body = client.get(reverse("accounts:password-reset-done")).content.decode()
 
     assert "If an RHP account exists for that address" in body
+
+
+def test_password_reset_requests_have_their_own_failure_budget(client, settings, mailoutbox):
+    settings.RHP_LOGIN_MAX_ATTEMPTS = 2
+    make_tenant(username="reset-rate-limited", email="reset-rate-limited@example.com")
+
+    for _ in range(2):
+        client.post(reverse("accounts:password-reset"), {"email": "reset-rate-limited@example.com"})
+    response = client.post(
+        reverse("accounts:password-reset"), {"email": "reset-rate-limited@example.com"}
+    )
+
+    assert response.status_code == 200
+    assert "Too many password reset requests" in response.content.decode()
+    assert len(mailoutbox) == 2
+    assert not LoginAttempt.objects.filter(kind=LoginAttempt.Kind.LOGIN).exists()
+    assert LoginAttempt.objects.filter(kind=LoginAttempt.Kind.PASSWORD_RESET).count() == 2
+
+
+def test_a_malformed_email_is_never_stored_as_a_reset_attempt(client, mailoutbox):
+    response = client.post(reverse("accounts:password-reset"), {"email": "bad\x00@example.com"})
+
+    assert response.status_code == 200
+    assert not LoginAttempt.objects.filter(kind=LoginAttempt.Kind.PASSWORD_RESET).exists()
+    assert mailoutbox == []
 
 
 def test_reset_link_sets_a_new_password(client, mailoutbox):

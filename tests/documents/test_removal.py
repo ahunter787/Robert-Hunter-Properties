@@ -6,13 +6,17 @@ history. A manager cannot do it, a note is not optional, and a superseded docume
 not removed by any of this: the point of keeping it is the point of the rule.
 """
 
+import logging
+
 import pytest
 from django.core.exceptions import ValidationError
+from django.db import transaction
 from django.urls import reverse
 
 from apps.audit.models import AuditAction, AuditEvent
 from apps.documents.models import Document, DocumentCategory
 from apps.documents.services import remove_document
+from apps.insurance.models import InsuranceProof
 from tests.documents.helpers import make_document, upload
 from tests.factories import make_admin, make_lease, make_manager, make_tenant, make_unit
 
@@ -74,17 +78,84 @@ def test_the_note_is_required_and_nothing_is_removed_without_one(as_admin, setti
     assert not AuditEvent.objects.filter(action=AuditAction.DOCUMENT_REMOVED).exists()
 
 
-def test_removal_deletes_the_row_and_the_bytes(as_admin, settings):
+def test_removal_deletes_the_row_and_the_bytes(
+    as_admin, settings, django_capture_on_commit_callbacks
+):
     _, lease = a_tenancy()
     document = make_document(title="Signed lease", lease=lease)
     stored = settings.MEDIA_ROOT / document.file.name
     assert stored.exists()
 
-    response = as_admin.post(removal_url(document), {"note": "Filed against the wrong tenancy."})
+    with django_capture_on_commit_callbacks(execute=True):
+        response = as_admin.post(
+            removal_url(document), {"note": "Filed against the wrong tenancy."}
+        )
 
     assert response.status_code == 302
     assert not Document.objects.filter(pk=document.pk).exists()
     assert not stored.exists()
+
+
+def test_rolled_back_removal_keeps_the_row_and_the_bytes(
+    settings, django_capture_on_commit_callbacks
+):
+    _, lease = a_tenancy()
+    document = make_document(title="Signed lease", lease=lease)
+    document_id = document.pk
+    stored = settings.MEDIA_ROOT / document.file.name
+    assert stored.exists()
+
+    with django_capture_on_commit_callbacks(execute=True):
+        with pytest.raises(RuntimeError), transaction.atomic():
+            remove_document(
+                document,
+                note="Uploaded in error.",
+                actor=make_admin(username="rollback-admin"),
+            )
+            raise RuntimeError("cancel removal")
+
+    assert Document.objects.filter(pk=document_id).exists()
+    assert stored.exists()
+    assert not AuditEvent.objects.filter(action=AuditAction.DOCUMENT_REMOVED).exists()
+
+
+def test_protected_evidence_refuses_removal_without_deleting_the_file(
+    as_admin, settings, django_capture_on_commit_callbacks
+):
+    tenant, lease = a_tenancy()
+    document = make_document(
+        title="Insurance proof", category=DocumentCategory.INSURANCE, lease=lease
+    )
+    InsuranceProof.objects.create(lease=lease, document=document, submitted_by=tenant)
+    stored = settings.MEDIA_ROOT / document.file.name
+
+    with django_capture_on_commit_callbacks(execute=True):
+        response = as_admin.post(removal_url(document), {"note": "Uploaded in error."})
+
+    assert response.status_code == 200
+    assert "still referenced by evidence" in response.content.decode()
+    assert Document.objects.filter(pk=document.pk).exists()
+    assert stored.exists()
+
+
+def test_failed_file_cleanup_is_logged_and_does_not_undo_the_removal(
+    as_admin, settings, django_capture_on_commit_callbacks, monkeypatch, caplog
+):
+    _, lease = a_tenancy()
+    document = make_document(title="Signed lease", lease=lease)
+    stored = settings.MEDIA_ROOT / document.file.name
+
+    def refuse(name):
+        raise OSError("storage unavailable")
+
+    monkeypatch.setattr(document.file.storage, "delete", refuse)
+    with django_capture_on_commit_callbacks(execute=True), caplog.at_level(logging.ERROR):
+        response = as_admin.post(removal_url(document), {"note": "Uploaded in error."})
+
+    assert response.status_code == 302
+    assert not Document.objects.filter(pk=document.pk).exists()
+    assert stored.exists()
+    assert "could not remove stored file" in caplog.text
 
 
 def test_removal_leaves_a_record_of_what_went(as_admin):

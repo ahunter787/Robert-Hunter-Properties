@@ -8,6 +8,8 @@ floor.
 """
 
 import datetime as dt
+import hashlib
+import unicodedata
 from dataclasses import dataclass
 
 from django.conf import settings
@@ -54,21 +56,32 @@ class LoginThrottle:
     def __init__(
         self,
         *,
+        kind: str = LoginAttempt.Kind.LOGIN,
         max_attempts: int | None = None,
         window_minutes: int | None = None,
         lockout_minutes: int | None = None,
     ) -> None:
+        self.kind = kind
         self.max_attempts = max_attempts or settings.RHP_LOGIN_MAX_ATTEMPTS
         self.window = dt.timedelta(minutes=window_minutes or settings.RHP_LOGIN_WINDOW_MINUTES)
         self.lockout = dt.timedelta(minutes=lockout_minutes or settings.RHP_LOGIN_LOCKOUT_MINUTES)
 
     @staticmethod
     def normalize_username(username: str | None) -> str:
-        return (username or "").strip().lower()
+        normalized = unicodedata.normalize("NFKC", username or "").strip().lower()
+        normalized = normalized.replace("\x00", "\ufffd")
+        if len(normalized) > 150:
+            # The attempt ledger keeps the key inspectable but bounded. A hash
+            # keeps distinct overlong submissions separate without a DB error.
+            digest = hashlib.sha256(normalized.encode()).hexdigest()
+            return f"sha256:{digest}"[:150]
+        return normalized
 
     def _recent_failures(self, username: str, ip: str | None):
         since = timezone.now() - self.window
-        attempts = LoginAttempt.objects.filter(successful=False, created_at__gte=since)
+        attempts = LoginAttempt.objects.filter(
+            kind=self.kind, successful=False, created_at__gte=since
+        )
         if ip:
             return attempts.filter(Q(username=username) | Q(ip=ip))
         return attempts.filter(username=username)
@@ -88,21 +101,47 @@ class LoginThrottle:
 
     def record_failure(self, username: str | None, ip: str | None) -> None:
         LoginAttempt.objects.create(
-            username=self.normalize_username(username), ip=ip, successful=False
+            kind=self.kind,
+            username=self.normalize_username(username),
+            ip=ip,
+            successful=False,
         )
         self.prune()
 
     def record_success(self, username: str | None, ip: str | None) -> None:
         """Clear this account's failures and note the successful attempt."""
         name = self.normalize_username(username)
-        LoginAttempt.objects.filter(username=name, successful=False).delete()
-        LoginAttempt.objects.create(username=name, ip=ip, successful=True)
+        LoginAttempt.objects.filter(kind=self.kind, username=name, successful=False).delete()
+        LoginAttempt.objects.create(kind=self.kind, username=name, ip=ip, successful=True)
+
+    def consume(self, username: str | None, ip: str | None) -> bool:
+        """Atomically spend one attempt from this bucket.
+
+        The database row alone cannot make the count-then-insert sequence safe:
+        two new requests can both see an old count. PostgreSQL transaction
+        advisory locks serialize admissions for the two keys the budget uses.
+        """
+        from django.db import connection, transaction
+
+        with transaction.atomic():
+            keys = [self.normalize_username(username)]
+            if ip:
+                keys.append(f"ip:{ip}")
+            for key in sorted({f"{self.kind}:{value}" for value in keys if value}):
+                digest = hashlib.blake2b(key.encode(), digest_size=8).digest()
+                lock_id = int.from_bytes(digest, "big", signed=True)
+                with connection.cursor() as cursor:
+                    cursor.execute("SELECT pg_advisory_xact_lock(%s)", [lock_id])
+            if self.state(username, ip).locked:
+                return False
+            self.record_failure(username, ip)
+            return True
 
     def reset(self, username: str | None = None, ip: str | None = None) -> int:
         """Support escape hatch: forget attempts for an account or an address."""
         if not username and not ip:
             return 0
-        queryset = LoginAttempt.objects.all()
+        queryset = LoginAttempt.objects.filter(kind=self.kind)
         if username:
             queryset = queryset.filter(username=self.normalize_username(username))
         if ip:

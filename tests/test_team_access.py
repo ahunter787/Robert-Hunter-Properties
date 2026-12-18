@@ -3,6 +3,7 @@
 import pytest
 from django.urls import reverse
 
+from apps.accounts.models import Role
 from tests.factories import make_manager, make_property, make_superadmin
 
 pytestmark = pytest.mark.django_db
@@ -43,3 +44,39 @@ def test_owner_flag_is_visible_and_team_label_is_shared(client):
     client.force_login(consultant)
     body = client.get(reverse("manage:home")).content.decode()
     assert "Team" in body
+
+
+def test_a_team_manager_cannot_change_their_own_role(client):
+    manager = make_manager(username="team-manager-self", is_team_member=True)
+    client.force_login(manager)
+
+    response = client.post(
+        reverse("manage:account-role", args=[manager.pk]), {"role": Role.SUPERADMIN}
+    )
+
+    assert response.status_code == 403
+    manager.refresh_from_db()
+    assert manager.role == Role.MANAGER
+
+
+def test_a_team_manager_cannot_change_another_accounts_role(client):
+    manager = make_manager(username="team-manager-other", is_team_member=True)
+    target = make_manager(username="team-role-target")
+    client.force_login(manager)
+
+    response = client.post(reverse("manage:account-role", args=[target.pk]), {"role": Role.ADMIN})
+
+    assert response.status_code == 403
+    target.refresh_from_db()
+    assert target.role == Role.MANAGER
+
+
+def test_a_team_manager_does_not_see_the_role_editor(client):
+    manager = make_manager(username="team-manager-viewer", is_team_member=True)
+    target = make_manager(username="team-role-view")
+    client.force_login(manager)
+
+    response = client.get(reverse("manage:account-detail", args=[target.pk]), {"section": "access"})
+
+    assert response.status_code == 200
+    assert "Change role" not in response.content.decode()

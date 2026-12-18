@@ -497,7 +497,10 @@ def activate_lease(lease: Lease, *, actor=None, automatic: bool = False) -> Acti
     """
     from apps.ledger import services as ledger_services
 
-    lease = Lease.objects.select_for_update().get(pk=lease.pk)
+    # Activating changes lease columns, not its identity. NO KEY UPDATE still
+    # excludes concurrent activation but lets a worksheet FK insert take its
+    # KEY SHARE lock; a full UPDATE can deadlock with worksheet generation.
+    lease = Lease.objects.select_for_update(no_key=True).get(pk=lease.pk)
     today = timezone.localdate()
     if automatic:
         # The calendar starts the tenancy; no person is the actor, even if a page read

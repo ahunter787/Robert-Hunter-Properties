@@ -115,6 +115,7 @@ class SuperadminRequiredMixin(RoleRequiredMixin):
     """Role changes and other privileged operations."""
 
     allowed_roles = frozenset({Role.SUPERADMIN})
+    allow_team = False
 
 
 def role_required(*roles: str) -> Callable:

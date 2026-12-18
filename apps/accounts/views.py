@@ -10,7 +10,7 @@ from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth.mixins import LoginRequiredMixin
-from django.contrib.auth.views import LoginView
+from django.contrib.auth.views import LoginView, PasswordResetView
 from django.core.exceptions import PermissionDenied
 from django.db.models import Q
 from django.http import FileResponse, Http404
@@ -31,11 +31,12 @@ from apps.accounts.forms import (
     TenantRoleForm,
     ThrottledLoginForm,
 )
-from apps.accounts.models import Role, TenantProfile, User
+from apps.accounts.models import LoginAttempt, Role, TenantProfile, User
 from apps.accounts.permissions import (
     AdminRequiredMixin,
     ManagerRequiredMixin,
     StaffRequiredMixin,
+    SuperadminRequiredMixin,
 )
 from apps.accounts.throttle import LoginThrottle, client_ip
 from apps.accounts.tokens import invitation_token_generator
@@ -74,8 +75,6 @@ class ThrottledLoginView(LoginView):
     redirect_authenticated_user = True
 
     def form_valid(self, form):
-        username = form.cleaned_data.get("username", "")
-        LoginThrottle().record_success(username, client_ip(self.request))
         logger.info("login success user=%s", form.get_user().pk)
         return super().form_valid(form)
 
@@ -84,9 +83,27 @@ class ThrottledLoginView(LoginView):
         # would extend the lockout every time the user retries.
         if not ThrottledLoginForm.is_throttle_error(form):
             username = self.request.POST.get("username", "")
-            LoginThrottle().record_failure(username, client_ip(self.request))
             logger.warning("login failure username=%r", username[:150])
         return super().form_invalid(form)
+
+
+class ThrottledPasswordResetView(PasswordResetView):
+    """Bound repeated password-reset requests without creating a login lockout."""
+
+    def post(self, request, *args, **kwargs):
+        form = self.get_form()
+        if not form.is_valid():
+            return self.form_invalid(form)
+        throttle = LoginThrottle(kind=LoginAttempt.Kind.PASSWORD_RESET)
+        email = (form.cleaned_data.get("email") or "").strip().lower()
+        ip = client_ip(request)
+        if not throttle.consume(email, ip):
+            form.add_error(
+                "email",
+                "Too many password reset requests. Please wait a few minutes and try again.",
+            )
+            return self.form_invalid(form)
+        return super().post(request, *args, **kwargs)
 
 
 class TenantDashboardView(LoginRequiredMixin, View):
@@ -464,9 +481,7 @@ class TenantAccountDetailView(ManagerRequiredMixin, DetailView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context["role_form"] = TenantRoleForm(instance=self.object)
-        context["can_change_roles"] = bool(
-            self.request.user.is_superadmin or getattr(self.request.user, "is_team_member", False)
-        )
+        context["can_change_roles"] = self.request.user.is_superadmin
         profile = getattr(self.object, "tenant_profile", None)
         context["profile"] = profile
         context["photo_form"] = AccountPhotoForm(instance=self.object)
@@ -631,14 +646,12 @@ class TenantAccountResendInviteView(ManagerRequiredMixin, View):
         return redirect(reverse("manage:account-detail", args=[account.pk]) + "?section=access")
 
 
-class TenantRoleChangeView(AdminRequiredMixin, View):
+class TenantRoleChangeView(SuperadminRequiredMixin, View):
     """Role changes are privileged: only a superadmin may perform them."""
 
     http_method_names = ["post"]
 
     def post(self, request, pk):
-        if not (request.user.is_superadmin or getattr(request.user, "is_team_member", False)):
-            raise PermissionDenied("Only the RHP team may change roles.")
         account = get_object_or_404(User, pk=pk)
         # Captured before the form is bound: a ModelForm mutates its instance
         # during validation, so reading it afterward would report the new role.

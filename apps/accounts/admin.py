@@ -35,8 +35,8 @@ class TenantProfileAdmin(admin.ModelAdmin):
 
 @admin.register(LoginAttempt)
 class LoginAttemptAdmin(admin.ModelAdmin):
-    list_display = ("created_at", "username", "ip", "successful")
-    list_filter = ("successful",)
+    list_display = ("created_at", "kind", "username", "ip", "successful")
+    list_filter = ("kind", "successful")
     search_fields = ("username", "ip")
     date_hierarchy = "created_at"
 

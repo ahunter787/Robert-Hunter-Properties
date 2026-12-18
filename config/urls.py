@@ -8,7 +8,10 @@ remains available for the back office.
 from django.contrib import admin
 from django.urls import include, path
 
+from apps.accounts.forms import ThrottledAdminAuthenticationForm
 from config import views
+
+admin.site.login_form = ThrottledAdminAuthenticationForm
 
 urlpatterns = [
     path("", views.home, name="home"),
