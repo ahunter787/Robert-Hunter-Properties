@@ -3,6 +3,11 @@
 RHP is the self-hosted **property-management and tenant portal for Robert Hunter Properties**.
 This file is the operating contract for any coding agent working in this repository.
 
+**New agents and parallel workstreams start with
+[agent onboarding](docs/harness/agent-onboarding.md) and the `rhp-onboarding` skill.** The guide
+defines the owner-approved UX & Design and Business engineering & design tracks, their worktrees,
+their seam and their handoff contract.
+
 - Full product specification (vision, non-goals, domain model, Phases 0–12, security rules):
   `docs/harness/master-spec.md`
 - Phase plan and current status: `docs/roadmap.md`
@@ -15,6 +20,8 @@ This file is the operating contract for any coding agent working in this reposit
 ## How work happens
 
 Work **one phase at a time**. Never start a later phase's features while a phase is open.
+Owner-authorised parallel team tracks are the stated exception; they never authorise an unassigned
+phase, extension or feature.
 
 Before changing anything:
 
@@ -90,6 +97,12 @@ that this checkout and the published copies agree. Agents that do not read skill
    deleted), which is where review happens. A pull request is the alternative when review is wanted
    before the merge.
 5. Never rewrite `main`'s history (no force pushes), and do not commit or push unless asked.
+
+For owner-authorised parallel team work, use the owner-provisioned worktree and one branch per
+approved work item. Never write in root `main` as an unassigned agent, another agent's worktree, the
+shared live database, the 8000 stack or the ecosystem from a branch. Agents do not merge or push;
+only the owner or a delegated integrator publishes. The full ownership, isolation and handoff rules
+are in [agent onboarding](docs/harness/agent-onboarding.md).
 
 ## Records belong in context
 

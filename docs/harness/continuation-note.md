@@ -1,5 +1,10 @@
 # note
 
+> **Historical snapshot — 14 October 2026.** This note is preserved for provenance. Its branch,
+> permissions, task context and code state are not current instructions; do not use it to decide
+> what may be implemented or what branch to work on. Start with
+> [agent onboarding](agent-onboarding.md), `AGENTS.md`, the current roadmap and the relevant records.
+
 ```yaml
 kind: harness_continuation
 snapshot_date: 2026-10-14
