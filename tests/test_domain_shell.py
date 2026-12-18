@@ -120,6 +120,33 @@ def test_search_is_in_the_header_and_settings_is_neutral(client):
     assert 'class="portal-search"' in search.content.decode()
 
 
+def test_sidebar_footer_follows_navigation_with_profile_and_settings(client):
+    """The profile and Settings stay in the footer after the scrolling destination list."""
+    response = signed_in(client, make_manager()).get(reverse("manage:home"))
+    body = response.content.decode()
+
+    nav_end = body.index("</nav>")
+    footer_start = body.index('class="portal-utilities"')
+
+    assert footer_start > nav_end
+    footer = body[footer_start:]
+    assert 'class="portal-account-summary"' in footer
+    assert 'class="portal-settings"' in footer
+    assert "portal-settings-menu" in footer
+    assert "portal-account-summary--stacked" not in body
+
+
+def test_long_staff_name_stacks_the_profile_photo_above_the_text(client):
+    manager = make_manager(
+        username="long-profile-name",
+        first_name="Alexandria",
+        last_name="Montgomery",
+    )
+    response = signed_in(client, manager).get(reverse("manage:home"))
+
+    assert "portal-account-summary--stacked" in response.content.decode()
+
+
 def test_banking_is_a_standalone_blue_page_and_is_admin_only(client):
     property_obj = make_property(name="Bank Court")
     make_unit(property_obj, identifier="1")

@@ -39,7 +39,7 @@
       {% if user.is_staff %}<a href="{% url 'admin:index' %}">Site administration</a>{% endif %}
       <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button type="submit">Sign out</button></form>
     {% else %}
-      <a class="portal-account-summary" href="{% url 'accounts:profile' %}" aria-label="My Account">
+      <a class="portal-account-summary{% if user.display_name|length > 18 %} portal-account-summary--stacked{% endif %}" href="{% url 'accounts:profile' %}" aria-label="My Account">
         {% if user.photo %}{% url 'accounts:photo' as account_photo %}{% else %}{% firstof '' as account_photo %}{% endif %}
         {% include "components/avatar.html" with photo_url=account_photo size="sm" %}
         <span><strong>{{ user.display_name }}</strong><small>{% if user.is_owner %}Owner{% elif user.is_team_member %}Team{% else %}{{ user.get_role_display }}{% endif %}</small></span>

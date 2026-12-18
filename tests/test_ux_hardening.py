@@ -108,7 +108,7 @@ def test_sidebar_account_is_one_profile_link_with_avatar(client):
     client.force_login(manager)
     response = client.get(reverse("manage:home"))
     assert response.status_code == 200
-    assert b'class="portal-account-summary"' in response.content
+    assert b'class="portal-account-summary' in response.content
     assert reverse("accounts:profile").encode() in response.content
     assert b"Profile &amp; account" not in response.content
     assert b'aria-label="No photo"' in response.content
